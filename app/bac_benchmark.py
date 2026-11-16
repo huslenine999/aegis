@@ -22,6 +22,8 @@ METHODS = {
     BASELINE: "baseline_prediction",
     "differential": "differential_prediction",
     "content-leak": "content_leak_prediction",
+    "read-back": "readback_prediction",
+    "differential+read-back": "combined_prediction",
 }
 _MIN_LEAK_LENGTH = 8
 
@@ -122,6 +124,28 @@ def content_leak_prediction(result: dict) -> str:
     return "violation" if secrets & _strings(probe.get("body")) else "no_violation"
 
 
+def readback_prediction(result: dict) -> str:
+    """Read-back: the owner re-reads the target after a denied request; a changed view means the request wrote."""
+    if result.get("status") != "inconclusive" and result.get("expected_allowed"):
+        return "no_violation"
+    evidence = result.get("evidence") or {}
+    views = (evidence.get("readback_before"), evidence.get("readback_after"))
+    if result.get("status") == "inconclusive" or not all(
+        isinstance(view, dict) and type(view.get("status_code")) is int and isinstance(view.get("body"), dict)
+        for view in views
+    ):
+        return "inconclusive"
+    before, after = views
+    same = before["status_code"] == after["status_code"] and canonical_json({"v": before["body"]}) == canonical_json({"v": after["body"]})
+    return "no_violation" if same else "violation"
+
+
+def combined_prediction(result: dict) -> str:
+    """Differential for reads plus read-back for writes; still only owner and attacker HTTP responses."""
+    verdicts = {differential_prediction(result), readback_prediction(result)}
+    return "violation" if "violation" in verdicts else "inconclusive" if "inconclusive" in verdicts else "no_violation"
+
+
 def _metric_groups(rows: list[dict], prediction_key: str) -> dict:
     scored_rows = [{**row, "prediction": row[prediction_key]} for row in rows]
     grouped = {"overall": classification_metrics(scored_rows)}
@@ -175,6 +199,8 @@ def _paired_rows(report: dict, cases: list[dict], mode: str, repeat: int) -> lis
             "baseline_prediction": status_only_prediction(result),
             "differential_prediction": differential_prediction(result),
             "content_leak_prediction": content_leak_prediction(result),
+            "readback_prediction": readback_prediction(result),
+            "combined_prediction": combined_prediction(result),
         })
     return rows
 
@@ -258,7 +284,7 @@ def run_benchmark(
             "aegis_version": get_package_version(), "python_version": platform.python_version(),
             "benchmark_version": 1, "baseline": BASELINE,
             "baseline_kind": "same-trace ablation", "ground_truth": "seeded owned lab permissions",
-            "black_box_methods": ["http-status-only", "differential", "content-leak"],
+            "black_box_methods": ["http-status-only", "differential", "content-leak", "read-back", "differential+read-back"],
             "reference_method": "enhanced (instrumented oracle; validates the seeded labels)",
             "scope": "One synthetic lab corpus; evaluation split is not external unseen validation.",
         },

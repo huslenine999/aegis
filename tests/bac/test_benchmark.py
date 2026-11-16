@@ -469,4 +469,27 @@ def test_live_corpus_separates_black_box_failure_modes(tmp_path):
     assert vulnerable["rename"]["content_leak_prediction"] == vulnerable["rename"]["differential_prediction"] == "no_violation"
     fixed_list = next(row for row in report["results"] if row["mode"] == "fixed" and row["id"] == "eval-alice-cross-list")
     assert fixed_list["baseline_prediction"] == "violation" and fixed_list["differential_prediction"] == "no_violation"
-    assert set(report["metrics"]) == {"enhanced", "http-status-only", "differential", "content-leak"}
+    assert set(report["metrics"]) == {"enhanced", "http-status-only", "differential", "content-leak",
+                                      "read-back", "differential+read-back"}
+    # Read-back sees writes hidden behind a 403, and nothing else: reads leave the owner's view unchanged.
+    assert vulnerable["rename"]["readback_prediction"] == vulnerable["delete"]["readback_prediction"] == "violation"
+    assert vulnerable["export"]["readback_prediction"] == vulnerable["read"]["readback_prediction"] == "no_violation"
+    assert vulnerable["rename"]["combined_prediction"] == "violation"
+    assert not any(row["readback_prediction"] == "violation" for row in report["results"] if row["mode"] == "fixed")
+
+
+def test_readback_compares_the_owner_view_before_and_after():
+    from app.bac_benchmark import combined_prediction, readback_prediction
+
+    def result(after_status, after_body):
+        base = _black_box_result(403, {"detail": "Document ownership is required"}, OWNER_VIEW)
+        return {**base, "evidence": {**base["evidence"],
+                                     "readback_before": {"status_code": 200, "body": OWNER_VIEW},
+                                     "readback_after": {"status_code": after_status, "body": after_body}}}
+
+    assert readback_prediction(result(200, OWNER_VIEW)) == "no_violation"
+    assert readback_prediction(result(200, {**OWNER_VIEW, "title": "changed"})) == "violation"
+    assert readback_prediction(result(404, {"detail": "Document not found"})) == "violation"
+    assert combined_prediction(result(200, {**OWNER_VIEW, "title": "changed"})) == "violation"
+    assert readback_prediction(_black_box_result(403, {}, OWNER_VIEW)) == "inconclusive"
+    assert readback_prediction({"status": "no_violation", "expected_allowed": True, "evidence": {}}) == "no_violation"

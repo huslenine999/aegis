@@ -29,7 +29,8 @@ METRIC_FIELDS = (
 CASE_FIELDS = (
     "trial_run_id", "mode", "repeat", "id", "split", "actor", "operation", "resource",
     "expected_allowed", "expected_violation", "prediction", "baseline_prediction",
-    "differential_prediction", "content_leak_prediction", "http_status", "duration_seconds", "reason",
+    "differential_prediction", "content_leak_prediction", "readback_prediction", "combined_prediction",
+    "http_status", "duration_seconds", "reason",
 )
 SAMPLE_COUNTS = {"distinct_scenarios": 3, "distinct_mode_cases": 4, "attempted_observations": 6}
 

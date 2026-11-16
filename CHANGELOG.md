@@ -6,6 +6,16 @@ All notable changes to the Aegis project will be documented in this file.
 
 ### Added
 
+- `aegis bac verify --target FILE` checks permission cases against a reviewed
+  numeric-loopback API with HTTP only, judged by the differential and
+  read-back methods. Tokens come from environment variables named in the
+  target file; state-changing cases need `--allow-writes`; evidence is signed.
+- `aegis bac benchmark` scores two more black-box methods. `read-back`
+  re-reads the target as its owner before and after a denied request and
+  reports a changed view; `differential+read-back` reports a violation when
+  either method does. Case evidence gains `readback_before` and
+  `readback_after`; `case-results.csv` gains `readback_prediction` and
+  `combined_prediction`.
 - Suppressions can name one finding with `fingerprint:` instead of a whole
   file and rule. The fingerprint hashes the tool, rule, repository-relative
   path and flagged line text, so it survives line moves but not edits or

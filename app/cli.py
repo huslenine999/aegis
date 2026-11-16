@@ -362,6 +362,11 @@ def main():
     bac_run.add_argument("--mode", choices=("fixed", "vulnerable"), required=True, help="Explicit synthetic lab variant")
     bac_benchmark = bac_commands.add_parser("benchmark", help="Evaluate paired fixed/vulnerable lab trials")
     bac_freeze = bac_commands.add_parser("freeze", help="Sign a local study definition without running the lab")
+    bac_verify = bac_commands.add_parser("verify", help="Check a reviewed numeric-loopback API against its permission target file")
+    bac_verify.add_argument("--target", required=True, help="Reviewed JSON target file (schema_version 2)")
+    bac_verify.add_argument("--allow-writes", action="store_true", help="Run state-changing cases; the target must be disposable")
+    bac_verify.add_argument("--output", help="Output directory (new or empty)")
+    bac_verify.add_argument("--json", action="store_true", help="Print the complete machine-readable research report")
     for command in (bac_benchmark, bac_freeze):
         command.add_argument("--repeats", type=int, default=3, help="Paired repeats (1–20; repeated trials are not independent cases)")
     bac_benchmark.add_argument("--protocol", help="Signed study-protocol.json; refuse input/software drift before starting")
@@ -475,10 +480,14 @@ def main():
         from .bac import load_matrix, run_research
         from .bac_benchmark import run_benchmark
         from .bac_reports import freeze_protocol
+        from .bac_target import load_target, run_target
 
         try:
-            matrix = load_matrix(args.matrix)
-            if args.bac_command == "run":
+            matrix = None if args.bac_command == "verify" else load_matrix(args.matrix)
+            if args.bac_command == "verify":
+                output = args.output or str(Path.cwd() / ".aegis" / "bac-verify" / uuid.uuid4().hex)
+                result = run_target(target=load_target(args.target), allow_writes=args.allow_writes, output_dir=output)
+            elif args.bac_command == "run":
                 output = args.output or str(Path.cwd() / ".aegis" / "bac-runs" / uuid.uuid4().hex)
                 result = run_research(mode=args.mode, matrix=matrix, split=args.split, output_dir=output)
             elif args.bac_command == "freeze":

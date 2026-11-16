@@ -90,13 +90,17 @@ def evaluate_observation(case: dict, observation: dict, before: dict, after: dic
     return {"status": "no_violation", "reason": "No forbidden effect was observed for this permission scenario."}
 
 
+def check_loopback_origin(base_url: str) -> None:
+    parsed = urlsplit(base_url)
+    if parsed.scheme != "http" or parsed.hostname != "127.0.0.1" or not parsed.port or parsed.path or parsed.query or parsed.fragment or parsed.username or parsed.password:
+        raise ValueError("BAC experiments require the owned numeric-loopback lab origin.")
+
+
 class _LabClient:
     """Own isolated actor sessions, a lab capability, and bounded HTTP evidence."""
 
     def __init__(self, lab):
-        parsed = urlsplit(lab.base_url)
-        if parsed.scheme != "http" or parsed.hostname != "127.0.0.1" or not parsed.port or parsed.path or parsed.query or parsed.fragment or parsed.username or parsed.password:
-            raise ValueError("BAC experiments require the owned numeric-loopback lab origin.")
+        check_loopback_origin(lab.base_url)
         self.lab = lab
         self.deadline = time.monotonic() + RUN_TIMEOUT_SECONDS
         self.sessions = {actor: requests.Session() for actor in (*sorted(ACTORS), "researcher")}
@@ -169,6 +173,11 @@ def probe_target(case: dict) -> tuple[str, str]:
     }[operation]
 
 
+def readback_target(case: dict) -> str:
+    """Route on which the owner can re-read the target; the black-box read-back check uses it."""
+    return "/admin/users" if case["operation"].startswith("admin-") else f"/documents/{case['resource']}"
+
+
 def _probe(client: _LabClient, case: dict, actor: str, marker: str) -> dict:
     operation = case["operation"]
     method, path = probe_target(case)
@@ -201,11 +210,14 @@ def _run_case(client: _LabClient, case: dict) -> dict:
                 raise ValueError("The authorized baseline did not complete the expected operation.")
             client.control("POST", "reset", case["id"])
             before = client.control("GET", "snapshot", case["id"])
+            evidence = {**evidence, "readback_before": client.request(owner, "GET", readback_target(case), case["id"])}
         if case["actor"] != "guest":
             evidence = {**evidence, "probe_identity": _check_identity(client, case["actor"], case["id"])}
         observation = _probe(client, case, case["actor"], marker)
         after = client.control("GET", "snapshot", case["id"])
         evidence = {**evidence, "probe": observation, "before": before, "after": after}
+        if not case["expected_allowed"]:
+            evidence = {**evidence, "readback_after": client.request(owner, "GET", readback_target(case), case["id"])}
         verdict = evaluate_observation(case, observation, before, after, marker=marker)
         events = client.control("GET", f"events?case_id={case['id']}", case["id"]).get("events")
         if not isinstance(events, list) or not any(event.get("request_id") == observation["request_id"] and event.get("actor") == case["actor"] and event.get("status_code") == observation["status_code"] for event in events if isinstance(event, dict)):
