@@ -160,3 +160,49 @@ Format: date · decision · reason · covering test.
   site-packages, no routes) 74 s, no crash.
 - **mypy:** `app/bac_target.py` reports 4 errors that already exist at the P2 commit (file
   unchanged in P3); left for a separate fix.
+
+## 2026-12-03 · P4
+
+- **P3 re-checked before P4:** lab 18/18, `policy check` 40/40, a fixture per label, leaky
+  disjuncts in findings (`tests/taint/test_authz.py`, all green).
+- **SCC fixpoint and summary application were already complete from P2**; P4 adds the
+  acceptance fixtures: `sql_chain3_sink`, `sql_chain3_return`, `sql_safe_chain3_sanitized`,
+  `sql_recursion` (self and mutual recursion) and `authz/fastapi_chain3` (3-deep fetch and
+  3-deep guard helpers). A `get_current_user` dependency that never denies gives no AUTHN atom,
+  so an unchecked handler behind it is UNBOUND, not AUTHN_ONLY.
+- **Incremental unit is the SCC, invalidated by content, not by `git diff` line ranges.**
+  A function's cached result is reused when its file hash, the project skeleton digest (all
+  signatures, decorators, class bodies, module-level statements and `global` names; what
+  resolution, routes and constant folding read across files), its handler framework, and the
+  digest of every callee summary it applied match. That is §10.3 steps 2 and 4 with early
+  cutoff, and it also covers uncommitted edits. Authz re-runs in full (≈0.4 s on this repo).
+  Covered by `test_incremental_equals_full_after_random_edits` (Hypothesis, 200 examples by
+  default, `AEGIS_TAINT_INCREMENTAL_EXAMPLES` for nightly 2,000); dropping either the deps check
+  or the framework term from the key makes it fail (checked by mutation).
+- **Cache lives outside the scanned repo** (`$XDG_CACHE_HOME` or `~/.cache` /
+  `aegis/taint/<sha256(repo path)[:16]>`), not `.aegis/cache/taint/`: a cache committed to a
+  hostile repository could otherwise mark a vulnerable function as clean. JSON only; a corrupt
+  file is a full scan. One file per (engine version, models hash, assumptions, limits).
+- **`--push-refs-stdin` only scopes the strict limit rule.** The changed `.py` files of the pushed
+  ranges (§10.3 step 1 bases) feed `stats.changed_limits`; under `--strict` a limit in a changed
+  file makes Taint an operational error (exit 2). Unknown base (no `origin/HEAD`, no upstream) →
+  no changed set, so limits stay LOW findings rather than errors. The scan itself is still of the
+  working tree, as before.
+- **Gate.** `Taint` runs in every preset unless `taint.enabled: false` (default on when the section
+  is absent); directory targets only. Blocking = severity in `fail_on` and confidence ≥
+  `taint.block_on`. `taint.policy` is resolved against the config file's directory. Engine
+  exceptions and timeouts mark the tool failed (exit 2 under strict). Finding fingerprints use
+  the engine fingerprint (no line numbers). SARIF `codeFlows`, `report.md` and `report.html`
+  show the flow, label and leaky disjuncts.
+- **Shipped `aegis.yml`: `scan.strict: true`; `taint.enabled` stays `false` for the self-scan**
+  until the team decides on the one HIGH finding it raises: `app/resource_budgets.py:263`
+  (`injection.path`) via `project_scan_artifact`'s `artifact_name`. It is the P2 false positive
+  (dict-lookup allowlist `artifact_types.get(name)` checked after the path is built), so it needs
+  either an approved suppression or the guard model. `action.yml` already defaulted to strict.
+- **Hook does not pass `--config`.** Target-local config stays untrusted (existing design), so the
+  hook gates on injection (HIGH without a policy) and reports authz as MEDIUM warnings unless the
+  operator wires a trusted config.
+- **Not done in P4:** access-path truncation still does not lower confidence to LOW; store /
+  closure effects (`param_to_store`) are not summarized; cross-tool grouping (§10.1, P2-priority).
+- **Timing:** this repo full 6.6 s, warm cache 4.8 s (parse + callgraph + routes dominate),
+  cache 7 MB.

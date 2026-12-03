@@ -11,7 +11,7 @@ from .finding_queries import FINDING_STATUSES, SEVERITIES, query_findings, query
 
 
 PRESET_RANK = {"quick": 0, "standard": 1, "deep": 2}
-ACTIVE_TOOLS = {"Ruff", "Semgrep", "OSV", "Secrets", "YARA", "CodeQL"}
+ACTIVE_TOOLS = {"Ruff", "Semgrep", "OSV", "Secrets", "YARA", "CodeQL", "Taint"}
 ALLOWED_TRANSITIONS = {
     "open": {"acknowledged", "accepted", "false_positive", "resolved"},
     "acknowledged": {"open", "accepted", "false_positive", "resolved"},
@@ -207,6 +207,21 @@ def extract_findings(result: dict | None) -> list[dict]:
                 item.get("fingerprint") or item.get("partial_fingerprint")
                 or (item.get("line_number"), item.get("issue_text")),
             ),
+            raw=item,
+        )
+
+    for item in (result.get("taint") or {}).get("findings", []):
+        if not isinstance(item, dict):
+            continue
+        add(
+            "Taint",
+            item.get("rule_id"),
+            f"{item.get('label') or 'Injection'}: {item.get('function')}",
+            item.get("severity"),
+            path=item.get("path"),
+            line_number=item.get("line"),
+            # The engine fingerprint covers function, sink, source and label, never line numbers.
+            identity=(item.get("fingerprint"),),
             raw=item,
         )
 

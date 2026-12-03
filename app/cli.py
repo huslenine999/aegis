@@ -338,6 +338,12 @@ def main():
         default=None,
         help="Fail with exit code 2 when a requested scanner cannot complete reliably",
     )
+    scan_parser.add_argument("--no-strict", dest="strict", action="store_false", help="Opt out of a configured strict mode")
+    scan_parser.add_argument("--changed", action="store_true", help="Reuse cached taint summaries of unchanged code")
+    scan_parser.add_argument(
+        "--push-refs-stdin", action="store_true",
+        help="Read git pre-push refs from stdin; an analysis limit in a pushed file is an error under --strict",
+    )
     scan_parser.add_argument(
         "--fast",
         action="store_true",
@@ -435,6 +441,7 @@ def main():
     args = parser.parse_args()
 
     if args.command == "scan":
+        push_refs = sys.stdin.read() if args.push_refs_stdin else None
         try:
             if args.json or args.quiet:
                 sink = sys.stderr if args.json else open(os.devnull, "w")
@@ -455,6 +462,8 @@ def main():
                             sarif=args.sarif,
                             strict=args.strict,
                             codeql_sarif=args.codeql_sarif,
+                            changed=args.changed,
+                            push_refs=push_refs,
                             return_summary=True,
                         )
                 finally:
@@ -476,6 +485,8 @@ def main():
                 sarif=args.sarif,
                 strict=args.strict,
                 codeql_sarif=args.codeql_sarif,
+                changed=args.changed,
+                push_refs=push_refs,
             )
         except Exception as exc:
             error_summary = {

@@ -53,10 +53,10 @@ docs/                  Operations, security, and deployment documentation
 docs/research/         Thesis outline, team guide, BAC protocol, capstone review
 ```
 
-## Current verification status (2026-12-03, `taint-engine` @ P3)
+## Current verification status (2026-12-03, `taint-engine` @ P4)
 
 ```
-pytest:      1345 passed, 20 skipped (opt-in or root-only)
+pytest:      1367 passed, 20 skipped (opt-in or root-only)
              includes Hypothesis fuzz tests and a 500-request API monkey test
 PostgreSQL:  the full suite passes with AEGIS_TEST_POSTGRES_URL on PostgreSQL 16
              (Linux x86_64), including per-service login checks
@@ -97,7 +97,15 @@ Run everything: `make verify` (adds e2e; needs `npm ci` + `npx playwright instal
      dict stores / SQLAlchemy / DB-API, `rules/taint/policies/bac-lab.authz.yml`,
      `aegis taint scan --policy`, `aegis taint policy check`. Lab 18/18. The lab policy has
      `approved_by: null` until a team member approves it (findings stay MEDIUM).
-   - **Next: P4** (SCC fixpoint, confidence, gate integration, pre-push, incremental).
+   - **P4 done** (`taint(p4):` commit): 3-deep and recursion fixtures, `Taint` in every
+     `aegis scan` preset (`analyze_taint`, `taint.block_on`, suppressions, SARIF `codeFlows`,
+     flow in `report.md` / `report.html`, `taint-report.json` signed), `scan --changed
+     --push-refs-stdin --no-strict`, strict pre-push hook, SCC summary cache outside the repo
+     (`app/taint/incremental.py`; Hypothesis `incremental == full`). `aegis.yml` now has
+     `scan.strict: true`; its `taint.enabled` stays `false` until the team approves a
+     suppression for (or fixes) the `app/resource_budgets.py` path false positive
+     (see `TAINT_DECISIONS.md` P4).
+   - **Next: P5** (aiohttp, Django / DRF, Django ORM fetches, raw-SQL scoping, `policy infer`).
    - **Stream B** (eval harness, branch `taint-eval`) not started:
      `git worktree add ../aegis-eval -b taint-eval taint-engine`. B0 must pin
      OWASP Benchmark Python and append the split hash to `TAINT_DECISIONS.md`.

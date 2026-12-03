@@ -19,6 +19,7 @@ import re
 import string
 import time
 from dataclasses import dataclass, field
+from functools import cache
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
@@ -29,11 +30,12 @@ from app.taint.callgraph import CallGraph, Function, _params, build_callgraph, o
 from app.taint.cfg import ENTRY, Node, build_cfg
 from app.taint.confidence import tier
 from app.taint.consts import UNKNOWN, Lookup, assumption_lookup, evaluate, prune
+from app.taint import incremental
 from app.taint.frameworks import discover_routes
 from app.taint.loader import load_project
 from app.taint.model import Finding, Kind, Step, TaintReport
 
-ENGINE_VERSION = "0.3.0"
+ENGINE_VERSION = "0.4.0"
 MODEL_FILES = ("deny_exits.yml", "fetches.yml", "propagators.yml", "sanitizers.yml", "sinks.yml", "sources.yml")
 ALL = "all"
 MAX_FACTS = 20_000
@@ -65,6 +67,7 @@ class Models:
     digest: str
 
 
+@cache
 def load_models() -> Models:
     base = files("rules").joinpath("taint", "models")
     texts = {name: base.joinpath(name).read_text() for name in MODEL_FILES}
@@ -148,6 +151,7 @@ class _Analysis:
         self.returns: Value = {}
         self.hits: dict[HitKey, Hit] = {}
         self.limit = ""
+        self.used: set[str] = set()  # callees whose summaries this analysis applied
         self.types: dict[str, str | None] = {}
         self._local_types()
 
@@ -553,6 +557,7 @@ class _Analysis:
         """Substitute this call's arguments into the callee summary (plan §6.8)."""
         callee = self.cg.functions[target]
         summary = self.e.summaries[target]
+        self.used.add(target)
         bound: dict[str, Value] = {}
         if not isinstance(callee.node, ast.Module):
             spec = callee.node.args
@@ -594,7 +599,8 @@ class _Analysis:
 
 
 class Engine:
-    def __init__(self, root: Path, config: Any, policy: Any = None) -> None:
+    def __init__(self, root: Path, config: Any, policy: Any = None, *, changed: frozenset[str] | None = None,
+                 cache_dir: Path | None = None) -> None:
         self.config = config
         self.policy = policy
         self.models = load_models()
@@ -606,7 +612,15 @@ class Engine:
             self.handlers.setdefault(route.handler, route.framework)
         self.summaries: dict[str, Summary] = {}
         self.limits: dict[str, str] = {}
-        self.analyses: dict[str, _Analysis] = {}
+        self.hits: dict[str, dict[HitKey, Hit]] = {}
+        self.changed = changed
+        self.cache_path = None
+        if cache_dir is not None:
+            setup = [ENGINE_VERSION, self.models.digest, sorted(map(str, config.assume.items())),
+                     config.max_access_path, config.max_summary_iterations]
+            self.cache_path = Path(cache_dir) / f"summaries-{incremental.digest(setup)[:24]}.json"
+        self.digests: dict[str, str] = {}
+        self.deps: dict[str, set[str]] = {}
 
     # -- handler parameter sources (plan §9.1) --------------------------------
     def handler_sources(self, fn: Function) -> dict[str, tuple[str, frozenset[str]]]:
@@ -699,39 +713,77 @@ class Engine:
     def run(self) -> TaintReport:
         deadline = time.monotonic() + self.config.timeout_seconds
         edges = self.cg.edges()
+        cached = incremental.load(self.cache_path) if self.cache_path else {}
+        skeleton = incremental.skeleton_digest(self.index) if self.cache_path else ""
+        entries: dict[str, dict[str, Any]] = {}
         for component in self.cg.sccs():
-            recursive = len(component) > 1 or component[0] in edges.get(component[0], ())
-            for name in component:
-                self.summaries[name] = Summary()
-            for _ in range(self.config.max_summary_iterations if recursive else 1):
-                if time.monotonic() > deadline:
-                    raise TimeoutError(f"taint analysis exceeded {self.config.timeout_seconds}s")
-                changed = False
+            if time.monotonic() > deadline:
+                raise TimeoutError(f"taint analysis exceeded {self.config.timeout_seconds}s")
+            base = {n: incremental.digest([skeleton, self.cg.functions[n].module.sha256, self.handlers.get(n)]) for n in component}
+            if self.cache_path and all(self._reusable(cached.get(n), base[n], component) for n in component):
                 for name in component:
-                    analysis = _Analysis(self, self.cg.functions[name])
-                    try:
-                        analysis.run()
-                    except RecursionError:
-                        analysis.limit = "recursion_limit"
-                    if analysis.limit:
-                        self.limits[name] = analysis.limit
-                    summary = Summary(analysis.returns, {k: h for k, h in analysis.hits.items() if k[5].startswith("p:")})
-                    changed |= summary != self.summaries[name]
-                    self.summaries[name] = summary
-                    self.analyses[name] = analysis
-                if not changed:
-                    break
+                    self._restore(name, cached[name])
             else:
-                if recursive:
-                    self.limits.update(dict.fromkeys(component, "iteration_cap"))
+                self._analyze(component, edges, deadline)
+            if self.cache_path:
+                for name in component:
+                    summary = self.summaries[name]
+                    returns, hits = incremental.encode_value(summary.returns), incremental.encode_hits(self.hits[name])
+                    self.digests[name] = incremental.digest([returns, incremental.encode_hits(summary.hits)])
+                    deps = {d: self.digests[d] for d in sorted(self.deps[name]) if d not in component}
+                    entries[name] = {"base": base[name], "deps": deps, "returns": returns, "hits": hits,
+                                     "limit": self.limits.get(name, "")}
+        if self.cache_path:
+            incremental.save(self.cache_path, entries)
         return self._report()
+
+    def _reusable(self, entry: dict[str, Any] | None, base: str, component: tuple[str, ...]) -> bool:
+        return (
+            entry is not None and entry.get("base") == base and isinstance(entry.get("deps"), dict)
+            and all(d in component or self.digests.get(d) == h for d, h in entry["deps"].items())
+        )
+
+    def _restore(self, name: str, entry: dict[str, Any]) -> None:
+        hits = incremental.decode_hits(entry["hits"])
+        self.hits[name] = hits
+        self.summaries[name] = Summary(incremental.decode_value(entry["returns"]), {k: h for k, h in hits.items() if k[5].startswith("p:")})
+        self.deps[name] = set(entry["deps"])
+        if entry["limit"]:
+            self.limits[name] = entry["limit"]
+
+    def _analyze(self, component: tuple[str, ...], edges: dict[str, tuple[str, ...]], deadline: float) -> None:
+        recursive = len(component) > 1 or component[0] in edges.get(component[0], ())
+        for name in component:
+            self.summaries[name] = Summary()
+        for _ in range(self.config.max_summary_iterations if recursive else 1):
+            if time.monotonic() > deadline:
+                raise TimeoutError(f"taint analysis exceeded {self.config.timeout_seconds}s")
+            changed = False
+            for name in component:
+                analysis = _Analysis(self, self.cg.functions[name])
+                try:
+                    analysis.run()
+                except RecursionError:
+                    analysis.limit = "recursion_limit"
+                if analysis.limit:
+                    self.limits[name] = analysis.limit
+                summary = Summary(analysis.returns, {k: h for k, h in analysis.hits.items() if k[5].startswith("p:")})
+                changed |= summary != self.summaries[name]
+                self.summaries[name] = summary
+                self.hits[name] = analysis.hits
+                self.deps[name] = analysis.used
+            if not changed:
+                break
+        else:
+            if recursive:
+                self.limits.update(dict.fromkeys(component, "iteration_cap"))
 
     def _report(self) -> TaintReport:
         from app.taint.authz import Authz
 
         findings: dict[str, Finding] = {f.fingerprint: f for f in Authz(self, self.policy).analyze()}
-        for name in sorted(self.analyses):
-            for (index, *_), ((origin, _, _), chain, base, sink_fn) in sorted(self.analyses[name].hits.items()):
+        for name in sorted(self.hits):
+            for (index, *_), ((origin, _, _), chain, base, sink_fn) in sorted(self.hits[name].items()):
                 if origin.startswith("p:"):
                     continue
                 finding = self._finding(name, self.models.sinks[index], chain, base, sink_fn)
@@ -751,6 +803,8 @@ class Engine:
                 "functions": len(self.cg.functions),
                 "routes": len(self.routes),
                 "unresolved_calls": sum(1 for c in self.cg.calls if c.callee is None),
+                **({"changed_limits": sum(1 for n in self.limits if self.cg.functions[n].module.path in self.changed)}
+                   if self.changed is not None else {}),
             },
             policy_hash=self.policy.digest if self.policy else "",
         )

@@ -21,11 +21,21 @@ class TaintConfig:
     timeout_seconds: int = 120
 
 
-def analyze_project(root: Path, config: TaintConfig, *, policy: AuthzPolicy | None = None) -> TaintReport:
-    """Statically analyze every Python file under `root`; target code is parsed, never imported or run."""
+def analyze_project(
+    root: Path,
+    config: TaintConfig,
+    *,
+    policy: AuthzPolicy | None = None,
+    changed: frozenset[str] | None = None,
+    cache_dir: Path | None = None,
+) -> TaintReport:
+    """Statically analyze every Python file under `root`; target code is parsed, never imported or run.
+
+    `changed` (root-relative paths) adds `stats["changed_limits"]`; `cache_dir` enables incremental reuse.
+    """
     from app.taint.engine import Engine
 
     root = Path(root)
     if not root.is_dir():
         raise ValueError(f"not a directory: {root}")
-    return Engine(root, config, policy).run()
+    return Engine(root, config, policy, changed=changed, cache_dir=cache_dir).run()

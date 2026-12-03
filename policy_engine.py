@@ -210,6 +210,11 @@ def enrich_finding(tool: str, issue: Dict[str, Any]) -> Dict[str, Any]:
             "fix": "Quarantine the file, inspect its origin, and replace it from a trusted source.",
             "suggestion": "# Remove the suspicious file and restore from trusted source control\ngit restore path/to/file",
         })
+    elif tool == "Taint":
+        guidance.update({
+            "why": "Request data or a caller-chosen object reaches this operation without a check the policy requires.",
+            "fix": str(issue.get("fix_hint") or "Follow the flow and add the missing sanitizer or authorization check."),
+        })
     elif tool == "CodeQL":
         guidance.update({
             "why": "CodeQL identified a potentially unsafe data or control path that requires review.",
@@ -439,6 +444,43 @@ def analyze_codeql(report: Any, fail_on: set[str] | None = None) -> Dict[str, An
     }
 
 
+CONFIDENCE_RANK = {"LOW": 0, "MEDIUM": 1, "HIGH": 2}
+
+
+def analyze_taint(report: Any, fail_on: set[str] | None = None, block_on: str = "high") -> Dict[str, Any]:
+    """Block on severity in fail_on and confidence at or above block_on; lower tiers are warnings (plan §10.1)."""
+    error = {"tool": "Taint", "total_issues": 0, "blocking_issues": 0, "status": "ERROR", "examples": [], "findings": []}
+    if not isinstance(report, dict) or not isinstance(report.get("findings"), list):
+        return error
+    threshold = fail_on if fail_on is not None else FAIL_ON_SEVERITIES
+    floor = CONFIDENCE_RANK[block_on.upper()]
+    findings = []
+    for item in report["findings"]:
+        if not isinstance(item, dict) or item.get("confidence") not in CONFIDENCE_RANK or not isinstance(item.get("flow"), list):
+            return error
+        flow = item["flow"]
+        title = f"{item.get('label') or 'Injection'}: {flow[0]['note']} reaches {flow[-1]['note']}" if flow else str(item.get("rule_id"))
+        finding = enrich_finding("Taint", {
+            **item,
+            "test_id": item.get("rule_id"),
+            "issue_text": title,
+            "filename": item.get("path"),
+            "line_number": item.get("line"),
+            "occurrence": item.get("aegis_occurrence"),
+        })
+        finding["blocking"] = finding["severity"] in threshold and CONFIDENCE_RANK[item["confidence"]] >= floor
+        findings.append(finding)
+    blocking = [item for item in findings if item["blocking"]]
+    return {
+        "tool": "Taint", "total_issues": len(findings),
+        "blocking_issues": len(blocking),
+        "status": "FAIL" if blocking else "PASS",
+        "severity_counts": _severity_counts(findings),
+        "examples": (blocking if blocking else findings)[:5],
+        "findings": findings,
+    }
+
+
 def analyze_secrets(
     report: Dict[str, Any] | None,
     fail_on: set[str] | None = None,
@@ -522,6 +564,7 @@ def analyze_yara(
 def analyze_report_set(
     reports: Dict[str, Any],
     fail_on: set[str] | None = None,
+    taint_block_on: str = "high",
 ) -> List[Dict[str, Any]]:
     """Normalize scanner reports through the canonical analyzer set."""
 
@@ -532,6 +575,7 @@ def analyze_report_set(
         analyze_secrets(reports.get("secrets"), fail_on),
         *([analyze_yara(reports.get("yara"), fail_on)] if "yara" in reports else []),
         *([analyze_codeql(reports.get("codeql"), fail_on)] if "codeql" in reports else []),
+        *([analyze_taint(reports.get("taint"), fail_on, taint_block_on)] if "taint" in reports else []),
     ]
 
 
@@ -1346,6 +1390,13 @@ def generate_reports(
                 f"- **Why it matters:** {example.get('why_it_matters', 'Review before release.')}",
                 f"- **How to fix:** {example.get('remediation', 'Apply the scanner recommendation and rerun Aegis.')}",
             ])
+            if example.get("flow"):
+                md_lines.extend(["- **Flow:**", *(
+                    f"  {i}. `{step['file']}:{step['line']}` {step['role']}: {step['note']}"
+                    for i, step in enumerate(example["flow"], 1)
+                )])
+            if example.get("leaky"):
+                md_lines.append("- **Disjuncts that bind nothing:** " + "; ".join(f"`{d}`" for d in example["leaky"]))
             if example.get("fix_suggestion"):
                 md_lines.extend(["", "```", str(example["fix_suggestion"]), "```"])
             if example.get("suppression_example"):
@@ -1446,6 +1497,7 @@ def run_policy_engine(
     fail_on_scanner_errors: bool = True,
     output_root: SafeOutputRoot | None = None,
     baseline_fingerprints: set[str] | None = None,
+    taint_block_on: str = "high",
 ) -> int:
     effective_operational_failures = list(operational_failures or [])
     if dependency_manifests is None:
@@ -1468,6 +1520,7 @@ def run_policy_engine(
     semgrep_report = load_json(scan_dir / "semgrep-report.json")
     yara_report = load_json(scan_dir / "yara-report.json") if (scan_dir / "yara-report.json").exists() else None
     codeql_report = load_json(scan_dir / "codeql-report.json") if (scan_dir / "codeql-report.json").exists() else None
+    taint_report = load_json(scan_dir / "taint-report.json") if (scan_dir / "taint-report.json").exists() else None
 
     osv_report_path = output_root.file("osv-report.json") if output_root else scan_dir / "osv-report.json"
     cached_osv_report = load_json(osv_report_path)
@@ -1519,6 +1572,8 @@ def run_policy_engine(
         report_set["yara"] = yara_report
     if (tool_states is None and codeql_report is not None) or (tool_states or {}).get("CodeQL") in {"completed", "failed"}:
         report_set["codeql"] = codeql_report
+    if (tool_states is None and taint_report is not None) or (tool_states or {}).get("Taint") in {"completed", "failed"}:
+        report_set["taint"] = taint_report
 
     # Diff-aware gating: tag raw entries with their durable fingerprints, then
     # exclude findings that already exist in the project baseline from the
@@ -1537,6 +1592,7 @@ def run_policy_engine(
     results = analyze_report_set(
         report_set,
         fail_on_severities,
+        taint_block_on,
     )
 
     state_aliases = {
@@ -1546,6 +1602,7 @@ def run_policy_engine(
         "Secrets Scanner": "Secrets",
         "YARA Scanner": "YARA",
         "CodeQL": "CodeQL",
+        "Taint": "Taint",
     }
     for result in results:
         scanner_state = (tool_states or {}).get(state_aliases[result["tool"]])

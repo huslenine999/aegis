@@ -29,6 +29,26 @@ All notable changes to the Aegis project will be documented in this file.
   message (up to 20; the full list stays in the report). Progress lines use
   one style. Color follows `NO_COLOR`, `FORCE_COLOR` and whether stdout is a
   terminal (always on in GitHub Actions).
+- `aegis scan` runs the authorization-aware taint engine (`Taint`) in every
+  preset. A finding blocks when its severity is in `fail_on` and its
+  confidence is at least `taint.block_on` (default `high`); lower tiers are
+  warnings with their flow in `report.md` and SARIF `codeFlows`.
+  `taint-report.json` is signed into the evidence manifest, and Taint
+  findings take the usual suppressions. Configure it in the `taint:` section
+  (`enabled`, `policy`, `assume`, `block_on`, `timeout`).
+- `aegis scan --changed` reuses cached taint summaries of unchanged code (JSON
+  under `~/.cache/aegis/taint`, outside the scanned repository). With
+  `--push-refs-stdin`, an analysis limit in a pushed file is an operational
+  error under `--strict`.
+
+### Changed
+
+- The pre-push hook from `aegis install-hook` now runs `aegis scan --preset
+  quick --changed --push-refs-stdin --strict`, so a scanner that cannot finish
+  blocks the push instead of letting it through. Reinstall the hook to pick
+  this up.
+- The shipped `aegis.yml` sets `scan.strict: true`. `aegis scan --no-strict`
+  opts out of a configured strict mode.
 
 ### Fixed
 
