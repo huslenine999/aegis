@@ -1,7 +1,7 @@
 # Aegis — Engineering Handoff
 
-Date: 2026-10-16
-Branch: `main`. Version 2.5.0 (tagged locally as `v2.5.0`; see `CHANGELOG.md`). MIT.
+Date: 2026-12-03
+Branch: `taint-engine` (worktree `../aegis-taint`), from `main` @ `ea83a7f`. Version 2.6.0 (tagged as `v2.6.0`; see `CHANGELOG.md`). MIT.
 Author: Khuslen Gan-Ochir.
 
 ## What Aegis is
@@ -53,15 +53,15 @@ docs/                  Operations, security, and deployment documentation
 docs/research/         Thesis outline, team guide, BAC protocol, capstone review
 ```
 
-## Current verification status (2026-10-26)
+## Current verification status (2026-12-03, `taint-engine` @ P0)
 
 ```
-pytest:      1162 passed, 11 skipped (opt-in or root-only)
+pytest:      1173 passed, 11 skipped (opt-in or root-only)
              includes Hypothesis fuzz tests and a 500-request API monkey test
 PostgreSQL:  the full suite passes with AEGIS_TEST_POSTGRES_URL on PostgreSQL 16
              (Linux x86_64), including per-service login checks
 e2e:         35 passed (Playwright, Chromium; also 35 with AEGIS_E2E_DEEP=1)
-coverage:    89.4% over the gated modules
+coverage:    90.5% over the gated modules
 ruff:        clean
 mypy:        clean (configured modules)
 ```
@@ -74,11 +74,29 @@ Run everything: `make verify` (adds e2e; needs `npm ci` + `npx playwright instal
 
 ## Open work
 
+0. **Authorization-aware taint engine (thesis, due 2026-12-11).** Plan:
+   `docs/research/TAINT_ENGINE_PLAN.md` — run one phase per session with the
+   §0.4 prompt; each phase ends at its §14 acceptance criteria. State:
+   - **P0 done** (`208a7ae`, tag `taint-protocol-v1`, both local, not pushed).
+     `bac-phase0-target-runner` fast-forwarded in (`aegis bac verify --target`
+     now on this branch); its 4 mypy errors fixed. `app/taint/` holds
+     docstring-only skeletons; `aegis.yml` `taint.enabled: false`.
+   - **Next: P1** (loader, cfg, dominance, consts, callgraph; Flask / FastAPI /
+     connexion route discovery). Add `app.taint` to coverage `source` then.
+   - **Stream B** (eval harness, branch `taint-eval`) not started:
+     `git worktree add ../aegis-eval -b taint-eval taint-engine`. B0 must pin
+     OWASP Benchmark Python and append the split hash to `TAINT_DECISIONS.md`.
+   - Team should review `docs/research/TAINT_PROTOCOL.md` before pushing the
+     protocol tag (re-tag is cheap while local).
+   - Deviations go in `docs/research/TAINT_DECISIONS.md`.
+   - `main` checkout has unrelated uncommitted edits (21 files, incl.
+     `app/findings.py`, `policy_engine.py`, `app/cli_runner.py`, which P4
+     touches); commit or rebase them before P4 to avoid conflicts.
 1. **Thesis evaluation.** Confirm the reframed question (black-box methods vs.
    instrumented oracle) with the professor, freeze, run the final BAC
    evaluation, and fill the `RESULTS_PENDING` / `CONCLUSION_PENDING` markers in
-   `docs/research/THESIS_OUTLINE.md`. External targets (crAPI, VAmPI) are
-   planned, not implemented; the runner still accepts only its own loopback lab.
+   `docs/research/THESIS_OUTLINE.md`. The generic loopback target runner is on
+   `taint-engine`; VAmPI targets come in taint P6 (plan §11).
    Training runs and passing tests are not final results.
 2. **Drop the semgrep-bound dependency suppressions.** Both CI pins point at
    reviewed commit `bcca71d` (2026-10-28). `certifi` is upgraded. `mcp` 1.29.0
@@ -122,5 +140,9 @@ Run everything: `make verify` (adds e2e; needs `npm ci` + `npx playwright instal
 ## Environment gotchas
 
 - macOS/zsh; Makefile recipes use `/bin/sh` (no process substitution).
+- `uv` may be missing from PATH. Workaround: a shim that drops `run`, sets
+  `PYTHONPATH` to the worktree and execs `../aegis/.venv/bin/<cmd>`, then
+  `make verify-fast UV=<shim>`. The shared `.venv` is an editable install of
+  the main checkout, so `PYTHONPATH` must point at the worktree.
 - `uv export` writes its own output path into the file header — never byte-compare two exports from different paths (see `lock-check` for the normalized header filter).
 - Dynamic mock patching on `app.cli`: submodules look up attributes via `sys.modules.get("app.cli")` during scan execution so `unittest.mock.patch("app.cli.<func>")` takes effect.
