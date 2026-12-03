@@ -354,3 +354,42 @@ Format: date · decision · reason · covering test.
   tests/taint_eval -rs`: 255 passed, 1 skipped (VAmPI smoke). No fixes needed. Held-out repos were only run
   through the existing route-list and no-crash tests; no authorization label or finding was printed or read.
 - **VAmPI smoke not run:** the Docker daemon was down. Nothing recorded.
+
+## 2026-12-03 · Pre-freeze fixes (branch `taint-engine`)
+
+Dev fixtures only. full-stack-fastapi-template was run only through its route golden and the
+no-crash test; no authz finding was printed or read.
+
+- **PEP 758 `except A, B:` parses.** On a `SyntaxError` the loader retries once with every
+  unparenthesized `except[*] A, B:` header rewritten to `except (A, B):`; if the retry also fails,
+  the original error is listed. Module hash stays that of the original bytes; columns after the
+  inserted `(` on a rewritten line shift by one. The template's `backend/app/api/deps.py` now parses
+  (0 parse errors); its route golden (no dependencies) is unchanged. Supersedes the P1 entry.
+  Covered by `test_pep758_unparenthesized_except_parses`.
+- **Dict-key allowlists are USER guards.** `if x not in M: deny`, `if not M.get(x): deny` and
+  `v = M.get(x)` … `if not v: deny` clean `x` on the allow edge when `M`'s keys are fixed: a set /
+  tuple / list constant, a dict literal with constant keys, a single-assigned name for one of those
+  (followed through imports), or `a if c else b` of two such. `.get` with a truthy default is not a
+  guard. The `v` form needs `v` single-assigned in the same function and outside any loop, and `x`
+  never rebound after the lookup (a parameter: no store at all; a local: one store). Known gap:
+  mutation of the map (`M[k] = …`, `M.update`) is not detected, as for set allowlists before.
+- **A guard on an unrebound parameter also cleans values derived from it.** A parameter with no
+  store anywhere in the function holds one value, so its source facts (by origin) are cleaned in every
+  variable on the guard's allow edge, e.g. `path = BASE / name` computed before the check. Other
+  variables keep the old per-path cleaning.
+  Covered by `path_safe_map_get_guard`, `path_safe_not_in_map` (safe) and `path_map_get_default`,
+  `path_map_get_reassigned`, `path_map_get_param_rebound` (vulnerable).
+- **Self-scan:** the P4 `app/resource_budgets.py:263` `injection.path` finding is gone; Taint passes
+  (23 findings, 0 blocking: authz MEDIUM confidence, no policy). So `aegis.yml` `taint.enabled: true`.
+  The full `aegis scan . --preset quick` still blocks on pre-existing, unrelated items: Ruff S607 in
+  `app/taint/incremental.py` and Secrets hits in `benchmarks/taint/*.json`. No suppression was added
+  (needs an owner's approval).
+- **REL binds the sink's own object** (replaces P3 "REL binds any object fetched in the handler").
+  REL atoms carry the oids of their object side; a read sink binds through a REL atom only if the
+  returned data comes from one of those objects, a write only if it stores into one. A REL with no
+  known object, or a write that names its object by key (an OBJ_REF or a collection, as in the lab's
+  `delete_document`), binds as before. Lab 18/18 unchanged. Covered by
+  `authz/flask_two_objects` (wrong object checked → AUTHN_ONLY for read and write; right object
+  checked but the other object's data returned → AUTHN_ONLY; both checked → nothing).
+- `ENGINE_VERSION` 0.5.1 (invalidates incremental caches). No policy approved, no target file
+  marked reviewed.

@@ -3,6 +3,7 @@
 import ast
 import hashlib
 import os
+import re
 import warnings
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
@@ -141,6 +142,15 @@ def _imports(index: ModuleIndex, module: Module) -> dict[str, str]:
     return out
 
 
+_PEP758 = re.compile(rb"^([ \t]*except\*?[ \t]+)([^\s(#][^:#\n]*,[^:#\n]*?)([ \t]*:)", re.M)
+
+
+def _parse(data: bytes, filename: str) -> ast.Module:
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return ast.parse(data, filename=filename)
+
+
 def load_project(root: Path, *, exclude_paths: tuple[str, ...] = (), max_file_bytes: int = 1_000_000) -> ModuleIndex:
     """Parse every Python file under `root` without importing or executing any of it."""
     root = Path(root)
@@ -156,10 +166,14 @@ def load_project(root: Path, *, exclude_paths: tuple[str, ...] = (), max_file_by
             continue
         data = path.read_bytes()
         try:
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                tree = ast.parse(data, filename=str(rel))
-        except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:
+            tree = _parse(data, str(rel))
+        except SyntaxError as exc:
+            try:  # PEP 758 (3.14) `except A, B:` is the parenthesized form without parentheses
+                tree = _parse(_PEP758.sub(rb"\1(\2)\3", data), str(rel))
+            except (SyntaxError, ValueError, RecursionError, MemoryError):
+                errors.append((str(rel), f"{type(exc).__name__}: {exc}"))
+                continue
+        except (ValueError, RecursionError, MemoryError) as exc:
             errors.append((str(rel), f"{type(exc).__name__}: {exc}"))
             continue
         name = _module_name(rel, package_dirs, root)

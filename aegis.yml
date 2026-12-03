@@ -162,7 +162,7 @@ scan:
       ticket: AEGIS-RISK-023
       expires_at: 2027-07-20
 taint:
-  enabled: false
+  enabled: true
   block_on: high
   assume: {}
   principal_sources: []

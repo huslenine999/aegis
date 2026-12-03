@@ -1,3 +1,4 @@
+import ast
 import hashlib
 import os
 
@@ -107,3 +108,16 @@ def test_engine_survives_heldout_repositories(repo, name):
     report = analyze_project(repo(name), TaintConfig())
     assert report.stats["routes"] > 0
     assert all(isinstance(path, str) and message for path, message in report.parse_errors)
+
+
+def test_pep758_unparenthesized_except_parses(tmp_path):
+    source = (
+        "try:\n    pass\nexcept ValueError, KeyError:\n    pass\n"
+        "try:\n    pass\nexcept* OSError, mod.Err:  # note\n    pass\n"
+    )
+    _write(tmp_path, {"m.py": source, "broken.py": "except A, B:\n"})
+    index = load_project(tmp_path)
+    handlers = [n for n in ast.walk(index.modules["m"].tree) if isinstance(n, ast.ExceptHandler)]
+    assert [ast.unparse(h.type) for h in handlers] == ["(ValueError, KeyError)", "(OSError, mod.Err)"]
+    assert index.modules["m"].sha256 == hashlib.sha256(source.encode()).hexdigest()
+    assert [path for path, _ in index.parse_errors] == ["broken.py"]

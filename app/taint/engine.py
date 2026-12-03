@@ -18,6 +18,7 @@ import json
 import re
 import string
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 from functools import cache
 from importlib.resources import files
@@ -36,7 +37,7 @@ from app.taint.loader import load_project
 from app.taint.model import Finding, Kind, Step, TaintReport
 from app.taint.principal import Shape, shape, source_shapes
 
-ENGINE_VERSION = "0.5.0"
+ENGINE_VERSION = "0.5.1"
 MODEL_FILES = ("deny_exits.yml", "fetches.yml", "propagators.yml", "sanitizers.yml", "sinks.yml", "sources.yml")
 ALL = "all"
 MAX_FACTS = 20_000
@@ -158,6 +159,8 @@ class _Analysis:
         self.used: set[str] = set()  # callees whose summaries this analysis applied
         self.types: dict[str, str | None] = {}
         self._local_types()
+        self.stores = Counter(n.id for n in ast.walk(fn.node) if isinstance(n, ast.Name) and not isinstance(n.ctx, ast.Load))
+        self.fixed_params = set() if isinstance(fn.node, ast.Module) else {a.arg for a in _params(fn.node) if not self.stores[a.arg]}
 
     def run(self) -> None:
         succ: dict[int, list[tuple[int, str]]] = {}
@@ -322,10 +325,14 @@ class _Analysis:
             return state
         state = dict(state)
         for path, classes in cleans:
-            if path in state:
-                state[path] = _clean(state[path], classes)
-                if not state[path]:
-                    del state[path]
+            # A parameter never rebound holds one value, so the guard also cleans everything derived from it.
+            origins = {key[0] for key in state.get(path, {})} if path in self.fixed_params else set()
+            for p, value in list(state.items()):
+                hit = {key: chain for key, chain in value.items() if p == path or key[0] in origins}
+                if hit:
+                    state[p] = _join(_clean(hit, classes), {k: c for k, c in value.items() if k not in hit})
+                    if not state[p]:
+                        del state[p]
         return state
 
     def _guard(self, test: Any, truth: bool) -> Cleans:
@@ -334,11 +341,21 @@ class _Analysis:
             return self._guard(test.operand, not truth)
         if isinstance(test, ast.BoolOp):
             return [c for value in test.values for c in self._guard(value, truth)] if isinstance(test.op, ast.And) == truth else []
+        if isinstance(test, ast.Name) and truth:
+            # `v = MAP.get(x)` then `if not v: deny`: x is a key, if neither x nor v can change in between.
+            assigned = self.cg.values.get(self.cg.qualify(self.fn, test) or "")
+            if assigned and assigned[0] is self.fn and isinstance(assigned[1], ast.Call):
+                call = assigned[1]
+                key = call.args[0] if call.args else None
+                loops = [n for n in ast.walk(self.fn.node) if isinstance(n, (ast.For, ast.AsyncFor, ast.While))]
+                params = set() if isinstance(self.fn.node, ast.Module) else {a.arg for a in _params(self.fn.node)}
+                if isinstance(key, ast.Name) and self.stores[key.id] <= (key.id not in params) and not any(call in ast.walk(n) for n in loops):
+                    return self._guard_call(call)
         if isinstance(test, ast.Call) and truth:
             return self._guard_call(test)
         if isinstance(test, ast.Compare) and len(test.ops) == 1:
             op, left, right = test.ops[0], test.left, test.comparators[0]
-            if isinstance(op, (ast.In, ast.NotIn)) and truth == isinstance(op, ast.In) and self._constant(right):
+            if isinstance(op, (ast.In, ast.NotIn)) and truth == isinstance(op, ast.In) and self._constant_keys(right):
                 return self._guarded(left)
             if isinstance(op, (ast.Eq, ast.NotEq, ast.Is)) and truth != isinstance(op, ast.NotEq):
                 if self._constant(right):
@@ -359,6 +376,12 @@ class _Analysis:
                     made = assigned[1].func
                     if self.cg.qualify(assigned[0], made) in _NORMALIZERS or (isinstance(made, ast.Attribute) and made.attr == "resolve"):
                         return [(path, frozenset(["path"]))]
+        if (
+            isinstance(func, ast.Attribute) and func.attr == "get" and call.args and not call.keywords
+            and (len(call.args) == 1 or isinstance(call.args[1], ast.Constant) and not call.args[1].value)
+            and len(call.args) <= 2 and self._constant_keys(func.value)
+        ):
+            return self._guarded(call.args[0])
         qual = self.cg.qualify(self.fn, func)
         if qual in ("re.fullmatch", "re.match", "re.search") and len(call.args) > 1:
             path = self._path(call.args[1])
@@ -381,6 +404,18 @@ class _Analysis:
 
     def _constant(self, expr: ast.expr) -> bool:
         return evaluate(expr, self.lookup) is not UNKNOWN
+
+    def _constant_keys(self, expr: ast.expr, scope: Function | None = None, hops: int = 0) -> bool:
+        """Membership in `expr` is fixed: a constant collection, a dict with literal keys, or a choice of those."""
+        scope = scope or self.fn
+        if isinstance(expr, ast.Dict):
+            return all(isinstance(k, ast.Constant) for k in expr.keys)
+        if isinstance(expr, ast.IfExp):
+            return self._constant_keys(expr.body, scope, hops) and self._constant_keys(expr.orelse, scope, hops)
+        assigned = self.cg.values.get(self.cg.qualify(scope, expr) or "") if isinstance(expr, (ast.Name, ast.Attribute)) else None
+        if assigned and hops < 8:
+            return self._constant_keys(assigned[1], assigned[0], hops + 1)
+        return evaluate(expr, self.lookup if scope is self.fn else lambda _e: UNKNOWN) is not UNKNOWN
 
     # -- local type inference (plan §6.7) -------------------------------------
     def _local_types(self) -> None:

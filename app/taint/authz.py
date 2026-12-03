@@ -790,21 +790,27 @@ class Authz:
             if isinstance(stmt, ast.Return):
                 write = False
                 if kind == "function":
-                    conds, oids = [scope.cond(node_id)], set()
+                    conds, oids = [(scope.cond(node_id), EMPTY)], set()
                 else:
                     data = [
                         t for t in scope.tags(stmt.value)
                         if t[0] == "data" and not (op and t[2] in op.otherwise_fields)
                     ]
-                    conds = [conj(scope.cond(node_id), *(scope.cond(m) for m in sorted(t[3]) if m != node_id)) for t in data]
+                    conds = [
+                        (conj(scope.cond(node_id), *(scope.cond(m) for m in sorted(t[3]) if m != node_id)), frozenset({t[1]}))
+                        for t in data
+                    ]
                     oids = {t[1] for t in data}
             elif self._write(scope, stmt, declared, kind == "function"):
                 write = True
-                conds = [scope.cond(node_id)]
                 oids = {t[1] for n in _walk(stmt) if isinstance(n, ast.Name) for t in scope.env.get(n.id, EMPTY) if t[0] in ("obj", "coll", "data")}
+                # A write through a collection or an OBJ_REF names its object by key, not by a fetched oid: any REL binds.
+                tags = [t for n in _walk(stmt) if isinstance(n, ast.Name) for t in scope.env.get(n.id, EMPTY)]
+                by_key = any(t[0] in ("coll", "objref") for t in tags) or any(scope.objref(n) for n in _walk(stmt))
+                conds = [(scope.cond(node_id), frozenset() if by_key else frozenset(oids))]
             else:
                 continue
-            verdict = self._label(scope, node_id, [conj(start, c) for c in conds], write, kind, allow)
+            verdict = self._label(scope, node_id, [(conj(start, c), o) for c, o in conds], write, kind, allow)
             if verdict:
                 yield self._finding(scope, route, op, kind, stmt, oids, bound, *verdict)
 
@@ -844,18 +850,18 @@ class Authz:
         )
         return hit and (function or touches(stmt))
 
-    def _label(self, scope: Scope, node_id: int, conds: list[DNF], write: bool, kind: str,
+    def _label(self, scope: Scope, node_id: int, conds: list[tuple[DNF, frozenset]], write: bool, kind: str,
                allow: tuple[str, ...]) -> tuple[str, list[str], int | None] | None:
         best: tuple[str, list[str], int | None] | None = None
-        for condition in conds:
-            failing = [d for d in condition if not binds(d, allow, kind)]
+        for condition, oids in conds:
+            failing = [d for d in condition if not binds(d, allow, kind, oids)]
             if not failing:
                 continue
             atoms = [a for d in failing for a in d]
             late = None
             if any(a.kind == "OPAQUE" for a in atoms):
                 label = "OPAQUE"
-            elif write and (late := self._late(scope, node_id, kind, allow)) is not None:
+            elif write and (late := self._late(scope, node_id, kind, allow, oids)) is not None:
                 label = "LATE"
             elif any(a.kind == "AUTHN" and a.positive for a in atoms):
                 label = "AUTHN_ONLY"
@@ -865,7 +871,7 @@ class Authz:
                 best = (label, sorted(render(d) for d in failing), late)
         return best
 
-    def _late(self, scope: Scope, sink: int, kind: str, allow: tuple[str, ...]) -> int | None:
+    def _late(self, scope: Scope, sink: int, kind: str, allow: tuple[str, ...], oids: frozenset) -> int | None:
         """A binding check reached on every path after the sink: the write-before-check pattern."""
         dom = scope.dom
         for b in sorted(scope.branches):
@@ -875,7 +881,7 @@ class Authz:
                 condition = classify(scope, scope.cfg.nodes[b].ast, label == "T")  # type: ignore[arg-type]
                 denied = scope.region(b, other)
                 exits = [a for a, _ in scope._exits() if a in denied and not scope.deny_return(a)]
-                if condition and all(binds(d, allow, kind) for d in condition) and not exits:
+                if condition and all(binds(d, allow, kind, oids) for d in condition) and not exits:
                     return scope.cfg.nodes[b].line
         return None
 

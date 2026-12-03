@@ -102,9 +102,7 @@ Run everything: `make verify` (adds e2e; needs `npm ci` + `npx playwright instal
      flow in `report.md` / `report.html`, `taint-report.json` signed), `scan --changed
      --push-refs-stdin --no-strict`, strict pre-push hook, SCC summary cache outside the repo
      (`app/taint/incremental.py`; Hypothesis `incremental == full`). `aegis.yml` now has
-     `scan.strict: true`; its `taint.enabled` stays `false` until the team approves a
-     suppression for (or fixes) the `app/resource_budgets.py` path false positive
-     (see `TAINT_DECISIONS.md` P4).
+     `scan.strict: true`; `taint.enabled` was `false` until the pre-freeze guard fix.
    - **P5 done** (`taint(p5):` commit): aiohttp and Django / DRF routes (urls, CBVs, routers,
      `@action`), synthetic generic-view handlers, DRF permissions, Django ORM fetches, placeholder-aware
      raw-SQL scoping, `aegis taint policy infer`. Engine survives pygoat / dvpwa (no labels read).
@@ -115,9 +113,13 @@ Run everything: `make verify` (adds e2e; needs `npm ci` + `npx playwright instal
      `scripts/vampi_setup.sh` + `benchmarks/taint/targets/vampi-v1.json` (`reviewed: false`, team must review);
      VAmPI smoke ran end to end, no verdict recorded.
    - **Next: Checkpoint B / FREEZE** (tag `taint-freeze-v1`), then P7 held-out runs.
-   - **Stream B** (eval harness, branch `taint-eval`) not started:
-     `git worktree add ../aegis-eval -b taint-eval taint-engine`. B0 must pin
-     OWASP Benchmark Python and append the split hash to `TAINT_DECISIONS.md`.
+   - **Stream B** (eval harness, branch `taint-eval`): B0–B1 done and merged (`aaef3ab`,
+     merge `07014ac`): OWASP Benchmark Python pinned, split hash in `TAINT_DECISIONS.md`,
+     `scripts/run_taint_benchmark.py`, baselines, stats. Open: B2 truth labels, B3
+     advisories, B4 dry run.
+   - **Pre-freeze fixes** (`taint(pre-freeze):` commit): PEP 758 parse, `MAP.get` / `not in MAP`
+     allowlist guards, REL bound to the sink's object. `aegis.yml` `taint.enabled: true` (the
+     `app/resource_budgets.py` false positive is gone; Taint passes the self-scan).
    - Team should review `docs/research/TAINT_PROTOCOL.md` before pushing the
      protocol tag (re-tag is cheap while local).
    - Deviations go in `docs/research/TAINT_DECISIONS.md`.

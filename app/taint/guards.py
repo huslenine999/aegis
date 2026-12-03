@@ -29,6 +29,7 @@ class Atom:
     text: str
     positive: bool = True
     role: str = ""
+    oids: tuple = ()  # REL: the fetched objects it relates to the principal (empty: unknown, binds any)
 
     def __str__(self) -> str:
         return f"{'' if self.positive else '¬'}{self.kind}({self.text})"
@@ -90,13 +91,14 @@ def conj(*parts: DNF) -> DNF:
     return acc
 
 
-def binds(c: Conj, allow: Iterable[str], op: str) -> bool:
-    allow = frozenset(allow)
+def binds(c: Conj, allow: Iterable[str], op: str, oids: Iterable = ()) -> bool:
+    """`c` binds the sink; a REL atom binds only the sink's own objects `oids` (any, when either is unknown)."""
+    allow, oids = frozenset(allow), frozenset(oids)
     if "any" in allow:
         return True
     return any(
         a.positive and (
-            (a.kind == "REL" and "owner" in allow) or (a.kind == "ROLE" and a.role in allow)
+            (a.kind == "REL" and "owner" in allow and (not a.oids or not oids or bool(oids & set(a.oids)))) or (a.kind == "ROLE" and a.role in allow)
             or (a.kind == "PUBLIC" and "public" in allow and op in ("read", "list"))
             or (a.kind == "AUTHN" and "authenticated" in allow)
         )
@@ -122,6 +124,10 @@ def _principal(tags: frozenset[tuple]) -> bool:
 
 def _object(tags: frozenset[tuple]) -> bool:
     return any(t[0] in ("obj", "field") for t in tags)
+
+
+def _oids(tags: frozenset[tuple]) -> tuple:
+    return tuple(sorted({t[1] for t in tags if t[0] in ("obj", "field")}))
 
 
 def _owner(tags: frozenset[tuple], v: Vocab) -> bool:
@@ -169,7 +175,7 @@ def _compare(scope: Scope, expr: ast.Compare, truth: bool) -> DNF:
             return disj(*parts) if holds else conj(*parts)
         lt, rt = scope.tags(left, False), scope.tags(right, False)
         related = (_principal(lt) and _object(rt)) or (_object(lt) and _principal(rt))
-        return lit(Atom("REL" if related else "OTHER", f"{text(left)} in {text(right)}", holds))
+        return lit(Atom("REL" if related else "OTHER", f"{text(left)} in {text(right)}", holds, oids=_oids(lt | rt)))
     if isinstance(op, (ast.Eq, ast.NotEq, ast.Is, ast.IsNot)):
         return lit(_equal(scope, left, right, truth == isinstance(op, (ast.Eq, ast.Is))))
     return lit(Atom("OTHER", text(expr), truth))
@@ -189,7 +195,7 @@ def _equal(scope: Scope, a: ast.expr, b: ast.expr, holds: bool) -> Atom:
             if other is None or other in v.authn_literals:
                 return Atom("AUTHN", f"{text(x)} {'is not' if other is None else '!='} {text(y)}", not holds)
         elif _owner(scope.tags(y, False), v):
-            return Atom("REL", f"{text(x)} == {text(y)}", holds)
+            return Atom("REL", f"{text(x)} == {text(y)}", holds, oids=_oids(scope.tags(y, False)))
     for x, y in ((a, b), (b, a)):
         if _public(scope.tags(x, False), v) and scope.const(y) in (True, "public"):
             return Atom("PUBLIC", text(x), holds)
