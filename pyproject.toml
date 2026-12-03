@@ -137,6 +137,7 @@ source = [
   "app.resource_budgets",
   "app.github_lifecycle",
   "app.service_rpc",
+  "app.taint",
 ]
 
 [tool.coverage.report]

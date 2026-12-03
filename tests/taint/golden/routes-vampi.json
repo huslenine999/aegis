@@ -1,0 +1,16 @@
+[
+ ["GET", "/", "api_views.main.basic"],
+ ["GET", "/books/v1", "api_views.books.get_all_books"],
+ ["POST", "/books/v1", "api_views.books.add_new_book"],
+ ["GET", "/books/v1/{book_title}", "api_views.books.get_by_title"],
+ ["GET", "/createdb", "api_views.main.populate_db"],
+ ["GET", "/me", "api_views.users.me"],
+ ["GET", "/users/v1", "api_views.users.get_all_users"],
+ ["GET", "/users/v1/_debug", "api_views.users.debug"],
+ ["POST", "/users/v1/login", "api_views.users.login_user"],
+ ["POST", "/users/v1/register", "api_views.users.register_user"],
+ ["DELETE", "/users/v1/{username}", "api_views.users.delete_user"],
+ ["GET", "/users/v1/{username}", "api_views.users.get_by_username"],
+ ["PUT", "/users/v1/{username}/email", "api_views.users.update_email"],
+ ["PUT", "/users/v1/{username}/password", "api_views.users.update_password"]
+]

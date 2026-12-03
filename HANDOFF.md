@@ -81,8 +81,13 @@ Run everything: `make verify` (adds e2e; needs `npm ci` + `npx playwright instal
      `bac-phase0-target-runner` fast-forwarded in (`aegis bac verify --target`
      now on this branch); its 4 mypy errors fixed. `app/taint/` holds
      docstring-only skeletons; `aegis.yml` `taint.enabled: false`.
-   - **Next: P1** (loader, cfg, dominance, consts, callgraph; Flask / FastAPI /
-     connexion route discovery). Add `app.taint` to coverage `source` then.
+   - **P1 done** (`taint(p1):` commit): loader, CFG, dominance, consts
+     (assumption pruning), callgraph (closures, imports, MRO, partial,
+     decorators, `Depends`, SCCs) and Flask / FastAPI / connexion route
+     discovery. `tests/taint/` runs the real-repo goldens and survival tests only
+     with `AEGIS_TAINT_REPOS=<dir>` holding the pinned checkouts of
+     `benchmarks/repositories-v1.json` (otherwise skipped).
+   - **Next: P2** (engine + USER kind, models YAML, report, `aegis taint scan`).
    - **Stream B** (eval harness, branch `taint-eval`) not started:
      `git worktree add ../aegis-eval -b taint-eval taint-engine`. B0 must pin
      OWASP Benchmark Python and append the split hash to `TAINT_DECISIONS.md`.

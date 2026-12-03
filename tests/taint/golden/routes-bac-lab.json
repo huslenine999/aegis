@@ -1,0 +1,16 @@
+[
+ ["GET", "/_research/events", "app.bac_lab.create_bac_app.<locals>.audit_events", ["app.bac_lab.create_bac_app.<locals>.require_control"]],
+ ["GET", "/_research/info", "app.bac_lab.create_bac_app.<locals>.info", ["app.bac_lab.create_bac_app.<locals>.require_control"]],
+ ["POST", "/_research/reset", "app.bac_lab.create_bac_app.<locals>.reset", ["app.bac_lab.create_bac_app.<locals>.require_control"]],
+ ["GET", "/_research/snapshot", "app.bac_lab.create_bac_app.<locals>.snapshot", ["app.bac_lab.create_bac_app.<locals>.require_control"]],
+ ["GET", "/admin/users", "app.bac_lab.create_bac_app.<locals>.read_users", []],
+ ["POST", "/admin/users/{user_id}/disable", "app.bac_lab.create_bac_app.<locals>.disable_user", []],
+ ["GET", "/documents", "app.bac_lab.create_bac_app.<locals>.list_documents", []],
+ ["DELETE", "/documents/{document_id}", "app.bac_lab.create_bac_app.<locals>.delete_document", []],
+ ["GET", "/documents/{document_id}", "app.bac_lab.create_bac_app.<locals>.read_document", []],
+ ["PATCH", "/documents/{document_id}", "app.bac_lab.create_bac_app.<locals>.update_document", []],
+ ["GET", "/documents/{document_id}/export", "app.bac_lab.create_bac_app.<locals>.export_document", []],
+ ["GET", "/documents/{document_id}/preview", "app.bac_lab.create_bac_app.<locals>.preview_document", []],
+ ["PUT", "/documents/{document_id}/title", "app.bac_lab.create_bac_app.<locals>.rename_document", []],
+ ["GET", "/me", "app.bac_lab.create_bac_app.<locals>.me", []]
+]
