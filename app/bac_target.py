@@ -167,12 +167,12 @@ def run_target(*, target: dict, allow_writes: bool = False, output_dir: str | Pa
     if not allow_writes and any(method != "GET" for case in approved["cases"]
                                 for method in (case["method"], (case.get("effect") or {}).get("method", "GET"))):
         raise ValueError("BAC target has state-changing cases; pass --allow-writes only for a disposable target.")
-    headers = {}
+    headers: dict[str, dict[str, str]] = {}
     for name, credential in approved["actors"].items():
         value = os.environ.get(credential["value_env"]) if credential else None
         if credential and not value:
             raise ValueError(f"Environment variable {credential['value_env']} for actor {name} is not set.")
-        headers[name] = {credential["header"]: value} if credential else {}
+        headers[name] = {credential["header"]: value} if credential and value else {}
     authenticated = {name for name, header in headers.items() if header}
     secrets = tuple({part for header in headers.values() for value in header.values() for part in (value, value.rsplit(" ", 1)[-1])})
     validate_output_directory(output_dir)

@@ -10,7 +10,7 @@ from app.taint import TaintConfig, analyze_project
 from app.taint.report import explain, to_json, to_sarif, to_text
 
 FIXTURES = Path(__file__).parent / "fixtures" / "injection"
-SCHEMA = Path(__file__).parent / "golden" / "sarif-schema-2.1.0.json"
+SCHEMA = Path(__file__).parent / "fixtures" / "sarif-schema-2.1.0.json"
 
 
 @pytest.fixture(scope="module")

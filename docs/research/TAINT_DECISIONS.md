@@ -340,3 +340,17 @@ Format: date · decision · reason · covering test.
 - **Dry run on dev data** (B1 smoke, not B4): OWASP dev split with Aegis, Semgrep, Bandit, Ruff completed
   without errors; speed on microblog (10 pushes, incremental == full on all); gate suite 47/47. Dev numbers
   are not committed.
+
+## 2026-12-03 · P6 cleanup (branch `taint-engine`)
+
+- **mypy** 0 errors: `app/bac_target.py` annotates actor headers as `dict[str, dict[str, str]]` and only builds a
+  header when the credential value is set (the missing-value case already raises). No global type loosening.
+- **SARIF validation offline:** `jsonschema==4.25.1` added to the `dev` extra only (runtime and scanner exports
+  unchanged). The official SARIF 2.1.0 schema (errata01, sha256 `c3b4bb2d…682e`, identical to the OASIS copy) moved
+  from `tests/taint/golden/` to `tests/taint/fixtures/`; `test_sarif_validates_and_carries_code_flows` now runs
+  instead of skipping.
+- **Pinned checkouts** of pygoat, VAmPI, dvpwa, microblog, full-stack-fastapi-template and BenchmarkPython were
+  fetched by commit into `~/aegis-taint-repos`. `AEGIS_TAINT_REPOS=~/aegis-taint-repos uv run pytest -q tests/taint
+  tests/taint_eval -rs`: 255 passed, 1 skipped (VAmPI smoke). No fixes needed. Held-out repos were only run
+  through the existing route-list and no-crash tests; no authorization label or finding was printed or read.
+- **VAmPI smoke not run:** the Docker daemon was down. Nothing recorded.
