@@ -1,0 +1,551 @@
+#!/usr/bin/env python3
+"""Taint-engine evaluation harness (plan §13, Stream B).
+
+  split  --checkout DIR                       pin OWASP Benchmark Python and write the stratified dev / held-out split
+  kappa  A.json B.json                        agreement of two independent authz truth files (before adjudication)
+  run    --suite owasp-python|authz-targets|speed|gate|all --output DIR [--split dev|heldout] [--frozen TAG]
+
+Held-out data (the OWASP held-out split, every authz target, every repository except the dev ones) runs only
+against a frozen tag (`--frozen taint-freeze-v1`); engine or rule changes since the tag need `--post-freeze`
+and are reported as such (plan §0.3 rule 6, §13.1). Every result records its inputs, tools and command line.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import math
+import os
+import platform
+import random
+import re
+import resource
+import shutil
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DATA = PROJECT_ROOT / "benchmarks" / "taint"
+OWASP_PIN = DATA / "owasp-python-v1.json"
+SPLIT = DATA / "owasp-python-split-v1.json"
+BASELINES = DATA / "baselines-v1.json"
+AUTHZ_TARGETS = DATA / "authz-targets-v1.json"
+REPOSITORIES = PROJECT_ROOT / "benchmarks" / "repositories-v1.json"
+SEED = 20261204
+DEV_FRACTION = 0.3
+TOO_FEW = 20
+EXPECTED_FILE = "expectedresults-0.1.csv"
+# A case counts as flagged when a detector reports one of its category's CWEs in the case's own file.
+CWE_ALIASES = {"codeinj": {95}}
+RUFF_CWE = {
+    "S102": 94, "S307": 94, "S301": 502, "S302": 502, "S506": 502, "S602": 78, "S604": 78, "S605": 78, "S606": 78,
+    "S607": 78, "S608": 89, "S610": 89, "S611": 89, "S313": 611, "S314": 611, "S315": 611, "S316": 611, "S317": 611,
+    "S318": 611, "S319": 611, "S320": 611, "S303": 328, "S324": 328, "S311": 330, "S701": 79, "S704": 79, "S308": 79,
+}
+DEV_REPOS = frozenset({"microblog"})
+SPEED_REPOS = ("VAmPI", "dvpwa", "microblog", "full-stack-fastapi-template", "pygoat")
+TRUTH_LABELS = frozenset({"BOUND", "UNBOUND", "AUTHN_ONLY", "LATE", "VIOLATION"})
+VIOLATION_LABELS = frozenset({"UNBOUND", "AUTHN_ONLY", "LATE"})
+GATE_TESTS = ("tests/taint/test_gate.py", "tests/test_cli.py")
+CODEQL_SUITE = "codeql/python-queries:codeql-suites/python-security-extended.qls"
+
+
+# --- statistics ---------------------------------------------------------------------------------------------------
+
+def wilson(successes: int, n: int, z: float = 1.959963984540054) -> tuple[float, float] | None:
+    if n == 0:
+        return None
+    p = successes / n
+    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return max(0.0, centre - half), min(1.0, centre + half)
+
+
+def mcnemar_exact(b: int, c: int) -> float:
+    """Two-sided exact McNemar p-value from the discordant counts."""
+    n = b + c
+    if n == 0:
+        return 1.0
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(min(b, c) + 1)) / 2 ** n)
+
+
+def cohen_kappa(first: list, second: list) -> float:
+    if len(first) != len(second) or not first:
+        raise ValueError("kappa needs two equally long, nonempty label lists")
+    n = len(first)
+    observed = sum(a == b for a, b in zip(first, second)) / n
+    expected = sum((first.count(label) / n) * (second.count(label) / n) for label in set(first) | set(second))
+    return 1.0 if expected == 1 else (observed - expected) / (1 - expected)
+
+
+# --- provenance and data roles ------------------------------------------------------------------------------------
+
+def _git(*args: str, cwd: Path = PROJECT_ROOT, check: bool = True) -> str:
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=check).stdout.strip()
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def provenance(**extra) -> dict:
+    from app.taint.engine import ENGINE_VERSION
+
+    return {
+        "engine_commit": _git("rev-parse", "HEAD"), "engine_version": ENGINE_VERSION,
+        "engine_dirty": bool(_git("status", "--porcelain", "--", "app/taint", "rules/taint")),
+        "command": sys.argv, "python": platform.python_version(),
+        "hardware": {"system": platform.system(), "machine": platform.machine(), "cpus": os.cpu_count()},
+        **extra,
+    }
+
+
+def require_frozen(tag: str | None, *, post_freeze: bool) -> dict:
+    """Refuse held-out data unless the engine and rules are those of a freeze tag (or the run says post-freeze)."""
+    if not tag:
+        raise SystemExit("held-out data needs --frozen <tag> (plan §13.1); develop on the dev split / dev repos")
+    commit = _git("rev-parse", "--verify", "-q", f"{tag}^{{commit}}", check=False)
+    if not commit:
+        raise SystemExit(f"unknown freeze tag {tag!r}")
+    diff = _git("diff", "--stat", tag, "--", "app/taint", "rules/taint")
+    if diff and not post_freeze:
+        raise SystemExit(f"app/taint or rules/taint differ from {tag}; pass --post-freeze to report this run as post-freeze")
+    return {"frozen": tag, "frozen_commit": commit, "post_freeze": bool(diff), "post_freeze_diff": diff}
+
+
+# --- OWASP Benchmark Python (E1) ----------------------------------------------------------------------------------
+
+def load_expected(path: Path) -> list[dict]:
+    rows = [row for row in csv.reader(path.read_text().splitlines()) if row and not row[0].startswith("#")]
+    return [{"test": name.strip(), "category": category.strip(), "real": real.strip() == "true", "cwe": int(cwe)}
+            for name, category, real, cwe in rows]
+
+
+def owasp_source(checkout: Path) -> dict:
+    return {"commit": _git("rev-parse", "HEAD", cwd=checkout), "expected_sha256": _sha256(checkout / EXPECTED_FILE)}
+
+
+def make_split(cases: list[dict], *, seed: int, source: dict | None = None) -> dict:
+    """Stratified by category: round(30%) of each category's cases (sorted, then shuffled with one seeded RNG) are dev."""
+    rng = random.Random(seed)
+    dev, heldout, counts = [], [], {}
+    for category in sorted({case["category"] for case in cases}):
+        names = sorted(case["test"] for case in cases if case["category"] == category)
+        rng.shuffle(names)
+        k = round(len(names) * DEV_FRACTION)
+        dev += names[:k]
+        heldout += names[k:]
+        counts[category] = {"dev": k, "heldout": len(names) - k}
+    return {"schema_version": 1, "seed": seed, "dev_fraction": DEV_FRACTION, "source": source,
+            "categories": counts, "dev": sorted(dev), "heldout": sorted(heldout)}
+
+
+def _flagged(case: dict, detected: dict[str, set[int]]) -> bool:
+    return bool(detected.get(case["test"], set()) & ({case["cwe"]} | CWE_ALIASES.get(case["category"], set())))
+
+
+def _rates(rows: list[tuple[bool, bool]]) -> dict:
+    tp = sum(real and flag for real, flag in rows)
+    fn = sum(real and not flag for real, flag in rows)
+    fp = sum(flag and not real for real, flag in rows)
+    tn = sum(not real and not flag for real, flag in rows)
+    tpr = tp / (tp + fn) if tp + fn else None
+    fpr = fp / (fp + tn) if fp + tn else None
+    return {"n": len(rows), "tp": tp, "fn": fn, "fp": fp, "tn": tn, "tpr": tpr, "fpr": fpr,
+            "score": None if tpr is None or fpr is None else tpr - fpr,
+            "tpr_ci": list(ci) if (ci := wilson(tp, tp + fn)) else None,
+            "fpr_ci": list(ci) if (ci := wilson(fp, fp + tn)) else None, "too_few": len(rows) < TOO_FEW}
+
+
+def score_owasp(cases: list[dict], detected: dict[str, set[int]]) -> dict:
+    rows = {case["test"]: (case["real"], _flagged(case, detected)) for case in cases}
+    return {
+        "categories": {category: _rates([rows[c["test"]] for c in cases if c["category"] == category])
+                       for category in sorted({c["category"] for c in cases})},
+        "overall": _rates(list(rows.values())),
+    }
+
+
+def paired(cases: list[dict], first: dict[str, set[int]], second: dict[str, set[int]]) -> dict:
+    """Exact McNemar on per-case correctness, per category and overall (same cases for both detectors)."""
+    def counts(group: list[dict]) -> dict:
+        right = [(_flagged(c, first) == c["real"], _flagged(c, second) == c["real"]) for c in group]
+        b, c = sum(a and not o for a, o in right), sum(o and not a for a, o in right)
+        return {"aegis_only": b, "other_only": c, "p_value": mcnemar_exact(b, c)}
+
+    result = {category: counts([c for c in cases if c["category"] == category]) for category in sorted({c["category"] for c in cases})}
+    return {**result, "overall": counts(cases)}
+
+
+def _case(path: str) -> str | None:
+    file = Path(path)
+    return file.stem if file.parent.name == "testcode" and file.stem.startswith("BenchmarkTest") else None
+
+
+def _collect(pairs) -> dict[str, set[int]]:
+    detected: dict[str, set[int]] = {}
+    for path, cwe in pairs:
+        if (case := _case(path)) and cwe is not None:
+            detected.setdefault(case, set()).add(int(cwe))
+    return detected
+
+
+def _cwes(value) -> list[int]:
+    return [int(n) for n in re.findall(r"CWE-0*(\d+)", json.dumps(value), flags=re.IGNORECASE)]
+
+
+def parse_semgrep(data: dict) -> dict[str, set[int]]:
+    return _collect((r["path"], cwe) for r in data.get("results", []) for cwe in _cwes(r.get("extra", {}).get("metadata", {}).get("cwe")))
+
+
+def parse_bandit(data: dict) -> dict[str, set[int]]:
+    return _collect((r["filename"], (r.get("issue_cwe") or {}).get("id")) for r in data.get("results", []))
+
+
+def parse_ruff(data: list) -> dict[str, set[int]]:
+    return _collect((r["filename"], RUFF_CWE.get(r.get("code") or "")) for r in data)
+
+
+def parse_sarif(data: dict) -> dict[str, set[int]]:
+    pairs = []
+    for run in data.get("runs", []):
+        rules = {rule["id"]: [int(m) for tag in rule.get("properties", {}).get("tags", [])
+                              for m in re.findall(r"external/cwe/cwe-0*(\d+)", tag)]
+                 for rule in run.get("tool", {}).get("driver", {}).get("rules", [])}
+        for result in run.get("results", []):
+            for location in result.get("locations", [])[:1]:
+                uri = location["physicalLocation"]["artifactLocation"]["uri"]
+                pairs += [(uri, cwe) for cwe in rules.get(result.get("ruleId"), [])]
+    return _collect(pairs)
+
+
+def parse_taint(report: dict, *, high_only: bool = False) -> dict[str, set[int]]:
+    return _collect((f["path"], f["cwe"]) for f in report["findings"] if not high_only or f["confidence"] == "HIGH")
+
+
+def stage(checkout: Path, names: list[str], destination: Path) -> Path:
+    """Copy only the chosen cases (plus shared helpers), so no detector output exists for the other split."""
+    (destination / "testcode").mkdir(parents=True)
+    shutil.copytree(checkout / "helpers", destination / "helpers")
+    for name in names:
+        shutil.copy2(checkout / "testcode" / f"{name}.py", destination / "testcode" / f"{name}.py")
+    return destination
+
+
+def run_aegis(root: Path) -> tuple[dict[str, dict[str, set[int]]], dict]:
+    from app.taint import TaintConfig, analyze_project
+    from app.taint.report import to_dict
+
+    started = time.monotonic()
+    report = to_dict(analyze_project(root, TaintConfig()))
+    return ({"high": parse_taint(report, high_only=True), "all": parse_taint(report)},
+            {"models_hash": report["models_hash"], "engine_version": report["engine_version"],
+             "seconds": round(time.monotonic() - started, 3), "parse_errors": len(report["parse_errors"])})
+
+
+def _version(command: list[str]) -> str:
+    match = re.search(r"\d+\.\d+(?:\.\d+)?", subprocess.run(command, capture_output=True, text=True).stdout)
+    return match.group(0) if match else "unknown"
+
+
+def _tool(name: str) -> str:
+    return os.environ.get(f"AEGIS_{name.upper()}") or shutil.which(name) or str(Path(sys.executable).parent / name)
+
+
+def run_baseline(name: str, root: Path, pins: dict, work: Path) -> tuple[dict[str, set[int]], dict]:
+    if name == "codeql":
+        from app.codeql_scanner import run_codeql_scan_isolated
+
+        image = os.environ.get("AEGIS_CODEQL_IMAGE", "")
+        run_codeql_scan_isolated(root, work / "codeql", image=image, query_suites={"python": CODEQL_SUITE})
+        sarif = work / "codeql" / "codeql.sarif"
+        return parse_sarif(json.loads(sarif.read_text())), {"image": image, "suite": CODEQL_SUITE, "sarif_sha256": _sha256(sarif)}
+    binary = _tool(name)
+    version = _version([binary, "--version"])
+    if version != pins[name]["version"]:
+        raise RuntimeError(f"{name} {version} is not the pinned {pins[name]['version']}")
+    meta: dict = {"version": version}
+    if name == "semgrep":
+        snapshot = Path(os.environ.get("AEGIS_SEMGREP_SNAPSHOT", Path.home() / ".cache" / "aegis-eval" / "semgrep-p-python.yml"))
+        if not snapshot.is_file() or _sha256(snapshot) != pins["semgrep"]["p_python_sha256"]:
+            raise RuntimeError(f"Semgrep p/python snapshot {snapshot} is missing or not the pinned one")
+        aegis_rules = PROJECT_ROOT / pins["semgrep"]["aegis_rules"]
+        meta |= {"p_python_sha256": _sha256(snapshot), "aegis_rules_sha256": _sha256(aegis_rules)}
+        command = [binary, "scan", "--config", str(snapshot), "--config", str(aegis_rules), "--json", "--quiet",
+                   "--metrics=off", "--disable-version-check", str(root)]
+        parser = parse_semgrep
+    elif name == "bandit":
+        command, parser = [binary, "-r", str(root), "-f", "json", "-q"], parse_bandit
+    else:
+        command, parser = [binary, "check", "--isolated", "--no-cache", "--select", "S", "--output-format", "json",
+                           "--exit-zero", str(root)], parse_ruff
+    started = time.monotonic()
+    completed = subprocess.run(command, capture_output=True, text=True, cwd=root)
+    if completed.returncode not in (0, 1):
+        raise RuntimeError(f"{name} failed ({completed.returncode}): {completed.stderr[-500:]}")
+    return parser(json.loads(completed.stdout)), {**meta, "seconds": round(time.monotonic() - started, 3)}
+
+
+def run_owasp(checkout: Path, split_name: str, detectors: list[str], work: Path) -> dict:
+    pin = json.loads(OWASP_PIN.read_text())
+    source = owasp_source(checkout)
+    if source != {"commit": pin["commit"], "expected_sha256": pin["expected_sha256"]}:
+        raise SystemExit(f"{checkout} is not the pinned OWASP Benchmark Python ({pin['commit']})")
+    names = set(json.loads(SPLIT.read_text())[split_name])
+    cases = [case for case in load_expected(checkout / EXPECTED_FILE) if case["test"] in names]
+    root = stage(checkout, sorted(names), work / "staged")
+    detected, tools, errors = {}, {}, {}
+    if "aegis" in detectors:
+        tiers, tools["aegis"] = run_aegis(root)
+        detected |= {f"aegis-{tier}": found for tier, found in tiers.items()}
+    pins = json.loads(BASELINES.read_text())
+    for name in [d for d in detectors if d != "aegis"]:
+        try:
+            detected[name], tools[name] = run_baseline(name, root, pins, work)
+        except Exception as exc:  # a missing baseline is reported, never silently dropped
+            errors[name] = str(exc)
+    comparisons = {f"{aegis} vs {other}": paired(cases, detected[aegis], detected[other])
+                   for aegis in ("aegis-high", "aegis-all") if aegis in detected
+                   for other in detected if not other.startswith("aegis")}
+    return {"suite": "owasp-python", "split": split_name, "cases": len(cases), "source": source,
+            "split_sha256": _sha256(SPLIT), "tools": tools, "errors": errors,
+            "scores": {name: score_owasp(cases, found) for name, found in detected.items()}, "paired": comparisons}
+
+
+# --- authorization targets (E2) -----------------------------------------------------------------------------------
+
+def validate_truth(truth: dict) -> dict:
+    endpoints = truth.get("endpoints")
+    if truth.get("schema_version") != 1 or not isinstance(endpoints, list) or not endpoints:
+        raise ValueError("truth needs schema_version 1 and a nonempty endpoints list")
+    seen = set()
+    for entry in endpoints:
+        endpoint, labels = entry.get("endpoint"), entry.get("labels")
+        if not isinstance(endpoint, str) or not re.fullmatch(r"[A-Z]+ /\S*", endpoint) or endpoint in seen:
+            raise ValueError(f"endpoint {endpoint!r} must be a unique 'METHOD /path'")
+        if not isinstance(labels, dict) or not labels or not set(labels.values()) <= TRUTH_LABELS:
+            raise ValueError(f"{endpoint}: labels must map each mode to one of {sorted(TRUTH_LABELS)}")
+        seen.add(endpoint)
+    return truth
+
+
+def _normalize(endpoint: str) -> str:
+    from app.taint.policy import normalize_path
+
+    method, _, path = endpoint.partition(" ")
+    return f"{method} {normalize_path(path)}"
+
+
+_LABEL_RANK = {"LATE": 0, "AUTHN_ONLY": 1, "UNBOUND": 2, "OPAQUE": 3}
+
+
+def score_authz(endpoints: list[dict], mode: str, findings: list[dict]) -> dict:
+    authz = [f for f in findings if f["rule_id"].startswith("authz.") and f["endpoint"]]
+    labeled = {_normalize(e["endpoint"]) for e in endpoints}
+    result: dict = {"unlabeled_findings": sorted({_normalize(f["endpoint"]) for f in authz} - labeled)}
+    for tier in ("high", "all"):
+        predicted: dict[str, str] = {}
+        for f in authz:
+            if tier == "all" or f["confidence"] == "HIGH":
+                key = _normalize(f["endpoint"])
+                predicted[key] = min(predicted.get(key, f["label"]), f["label"], key=_LABEL_RANK.__getitem__)
+        found, missed, false_alarms, opaque, exact = [], [], [], [], 0
+        for entry in endpoints:
+            key, truth = _normalize(entry["endpoint"]), entry["labels"][mode]
+            label = predicted.get(key, "BOUND")
+            violation, flagged = truth != "BOUND", label in VIOLATION_LABELS
+            if label == "OPAQUE":
+                opaque.append(key)
+            if violation and flagged:
+                found.append(key)
+            elif violation:
+                missed.append(key)
+            elif flagged:
+                false_alarms.append(key)
+            exact += label == truth or (truth == "VIOLATION" and flagged)
+        result[tier] = {"endpoints": len(endpoints), "found": found, "missed": missed, "false_alarms": false_alarms,
+                        "opaque": opaque, "exact_label_agreement": exact}
+    return result
+
+
+def labeler_agreement(first: dict, second: dict) -> dict:
+    """Per mode: exact and violation-vs-bound agreement, Cohen's kappa, disagreements (plan §13.2)."""
+    a = {e["endpoint"]: e["labels"] for e in validate_truth(first)["endpoints"]}
+    b = {e["endpoint"]: e["labels"] for e in validate_truth(second)["endpoints"]}
+    if a.keys() != b.keys():
+        raise ValueError(f"labelers covered different endpoints: {sorted(a.keys() ^ b.keys())}")
+    endpoints = sorted(a)
+    result = {}
+    for mode in sorted({m for labels in a.values() for m in labels}):
+        left, right = [a[e][mode] for e in endpoints], [b[e][mode] for e in endpoints]
+        result[mode] = {
+            "endpoints": len(endpoints), "agree": sum(x == y for x, y in zip(left, right)),
+            "kappa_exact": cohen_kappa(left, right),
+            "kappa_binary": cohen_kappa([x != "BOUND" for x in left], [y != "BOUND" for y in right]),
+            "disagreements": [e for e, x, y in zip(endpoints, left, right) if x != y],
+        }
+    return result
+
+
+def _pinned_checkout(repos: Path, name: str) -> Path:
+    commit = next(r["commit"] for r in json.loads(REPOSITORIES.read_text())["repositories"] if r["name"] == name)
+    checkout = repos / name
+    if _git("rev-parse", "HEAD", cwd=checkout) != commit:
+        raise SystemExit(f"{checkout} is not at the pinned commit {commit}")
+    return checkout
+
+
+def run_authz_targets(repos: Path) -> dict:
+    from app.taint import TaintConfig, analyze_project
+    from app.taint.policy import load_policy
+    from app.taint.report import to_dict
+
+    spec = json.loads(AUTHZ_TARGETS.read_text())
+    missing = [str(path) for t in spec["targets"] for path in (t["policy"], t["truth"]) if not (PROJECT_ROOT / path).is_file()]
+    if missing:
+        raise SystemExit("authz targets need approved policies and frozen truth first (B2): missing " + ", ".join(missing))
+    targets = {}
+    for target in spec["targets"]:
+        checkout = _pinned_checkout(repos, target["repo"])
+        policy = load_policy(PROJECT_ROOT / target["policy"])
+        truth = validate_truth(json.loads((PROJECT_ROOT / target["truth"]).read_text()))
+        modes = {}
+        for mode, assume in target["modes"].items():
+            report = to_dict(analyze_project(checkout, TaintConfig(assume=assume), policy=policy))
+            modes[mode] = score_authz(truth["endpoints"], mode, report["findings"])
+        targets[target["name"]] = {"policy_hash": policy.digest, "policy_approved_by": policy.approved_by,
+                                   "truth_sha256": _sha256(PROJECT_ROOT / target["truth"]), "modes": modes}
+    return {"suite": "authz-targets", "targets": targets}
+
+
+# --- speed (E5) and gate (E7) -------------------------------------------------------------------------------------
+
+def _peak_rss_mb() -> float:
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return round(peak / (1024 * 1024 if sys.platform == "darwin" else 1024), 1)
+
+
+def replay(repo: Path, *, commits: int, work: Path) -> dict:
+    """Replay the last `commits` first-parent commits as pushes: cached (`--changed`) vs full, results compared."""
+    from app.taint import TaintConfig, analyze_project
+    from app.taint.report import to_dict
+
+    clone, cache = work / "clone", work / "cache"
+    subprocess.run(["git", "clone", "-q", str(repo), str(clone)], check=True)
+    revs = _git("rev-list", "--first-parent", "-n", str(commits + 1), "HEAD", cwd=clone).split()[::-1]
+
+    def analyze(cached: bool) -> tuple[dict, float]:
+        started = time.monotonic()
+        data = to_dict(analyze_project(clone, TaintConfig(), cache_dir=cache if cached else None))
+        return {k: data[k] for k in ("findings", "parse_errors", "limits", "skipped_large")}, time.monotonic() - started
+
+    _git("checkout", "-q", revs[0], cwd=clone)
+    analyze(cached=True)  # the base of the first push warms the cache
+    pushes = []
+    for rev in revs[1:]:
+        _git("checkout", "-q", rev, cwd=clone)
+        incremental, changed_seconds = analyze(cached=True)
+        full, full_seconds = analyze(cached=False)
+        pushes.append({"commit": rev, "changed_seconds": round(changed_seconds, 3), "full_seconds": round(full_seconds, 3),
+                       "incremental_equals_full": json.dumps(incremental, sort_keys=True) == json.dumps(full, sort_keys=True)})
+    times = sorted(push["changed_seconds"] for push in pushes)
+    return {
+        "pushes": pushes, "median_changed_seconds": statistics.median(times) if times else None,
+        "p95_changed_seconds": times[math.ceil(0.95 * len(times)) - 1] if times else None,
+        "median_full_seconds": statistics.median(p["full_seconds"] for p in pushes) if pushes else None,
+        "peak_rss_mb": _peak_rss_mb(), "cache_bytes": sum(f.stat().st_size for f in cache.rglob("*") if f.is_file()),
+    }
+
+
+def run_speed(repos: Path, names: list[str], commits: int, work: Path) -> dict:
+    results = {}
+    for name in names:
+        checkout = _pinned_checkout(repos, name)
+        results[name] = replay(checkout, commits=commits, work=work / name)
+    return {"suite": "speed", "commits": commits, "repositories": results}
+
+
+def run_gate(work: Path) -> dict:
+    junit = work / "gate-junit.xml"
+    completed = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *GATE_TESTS,
+                                f"--junitxml={junit}"], cwd=PROJECT_ROOT, capture_output=True, text=True)
+    cases = [{"test": f"{case.get('classname')}::{case.get('name')}",
+              "outcome": "failed" if case.find("failure") is not None or case.find("error") is not None
+              else "skipped" if case.find("skipped") is not None else "passed"}
+             for case in ET.parse(junit).getroot().iter("testcase")]
+    return {"suite": "gate", "exit_code": completed.returncode, "tests": cases}
+
+
+# --- command line -------------------------------------------------------------------------------------------------
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    split = commands.add_parser("split", help="Pin OWASP Benchmark Python and write the stratified split")
+    split.add_argument("--checkout", type=Path, required=True)
+    kappa = commands.add_parser("kappa", help="Agreement of two independent truth files")
+    kappa.add_argument("first", type=Path)
+    kappa.add_argument("second", type=Path)
+    run = commands.add_parser("run", help="Run evaluation suites")
+    run.add_argument("--suite", choices=("owasp-python", "authz-targets", "speed", "gate", "all"), required=True)
+    run.add_argument("--split", choices=("dev", "heldout"), default="dev")
+    run.add_argument("--frozen", help="Freeze tag; required for held-out data")
+    run.add_argument("--post-freeze", action="store_true", help="Allow engine / rule changes since the tag; reported")
+    run.add_argument("--repos", type=Path, default=Path(os.environ.get("AEGIS_TAINT_REPOS", Path.home() / ".cache" / "aegis-taint-repos")))
+    run.add_argument("--detectors", default="aegis,semgrep,bandit,ruff", help="Comma list; add codeql with AEGIS_CODEQL_IMAGE")
+    run.add_argument("--speed-repos", default=",".join(SPEED_REPOS))
+    run.add_argument("--commits", type=int, default=30)
+    run.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args(argv)
+
+    if args.command == "split":
+        cases = load_expected(args.checkout / EXPECTED_FILE)
+        source = owasp_source(args.checkout)
+        OWASP_PIN.write_text(json.dumps({
+            "schema_version": 1, "name": "OWASP Benchmark for Python", "version": "0.1",
+            "url": "https://github.com/OWASP-Benchmark/BenchmarkPython.git", "commit": source["commit"],
+            "expected_file": EXPECTED_FILE, "expected_sha256": source["expected_sha256"], "cases": len(cases),
+            "license": "GPL-3.0; cloned by commit, never vendored",
+        }, indent=2) + "\n")
+        SPLIT.write_text(json.dumps(make_split(cases, seed=SEED, source=source), indent=2) + "\n")
+        print(f"split sha256 {_sha256(SPLIT)}")
+        return 0
+    if args.command == "kappa":
+        print(json.dumps(labeler_agreement(json.loads(args.first.read_text()), json.loads(args.second.read_text())), indent=2))
+        return 0
+
+    suites = ("owasp-python", "authz-targets", "speed", "gate") if args.suite == "all" else (args.suite,)
+    split_name = "heldout" if args.suite == "all" else args.split
+    speed_repos = [name for name in args.speed_repos.split(",") if name]
+    heldout = ((("owasp-python" in suites and split_name == "heldout") or "authz-targets" in suites
+                or ("speed" in suites and set(speed_repos) - DEV_REPOS)))
+    freeze = require_frozen(args.frozen, post_freeze=args.post_freeze) if heldout else {"frozen": None}
+    if args.output.exists() and any(args.output.iterdir()):
+        raise SystemExit(f"{args.output} must be new or empty")
+    args.output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="aegis-taint-eval-") as tmp:
+        work = Path(tmp)
+        for suite in suites:
+            if suite == "owasp-python":
+                result = run_owasp(args.repos / "BenchmarkPython", split_name, args.detectors.split(","), work / suite)
+            elif suite == "authz-targets":
+                result = run_authz_targets(args.repos)
+            elif suite == "speed":
+                result = run_speed(args.repos, speed_repos, args.commits, work / suite)
+            else:
+                result = run_gate(work)
+            result["provenance"] = provenance(**freeze, role="held-out" if heldout else "development")
+            (args.output / f"{suite}.json").write_text(json.dumps(result, indent=2, sort_keys=True, default=sorted) + "\n")
+            print(f"{suite}: {args.output / f'{suite}.json'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

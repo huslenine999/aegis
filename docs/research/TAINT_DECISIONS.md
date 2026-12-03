@@ -302,3 +302,41 @@ Format: date · decision · reason · covering test.
   README / OpenAPI only and stays `reviewed: false` until a team member reviews it. The smoke test
   (`AEGIS_VAMPI_SMOKE=<checkout>`) runs the first (GET) case, the static scan and fusion, and asserts only that the
   pipeline completes and the evidence verifies; no verdict was read or recorded (§13.1).
+
+## 2026-12-03 · Stream B (B0-B1, branch `taint-eval`)
+
+- **OWASP Benchmark Python pinned**: `f1291485808b66e20ddb6b01b10dc71b3df8c8ba` (v0.1, 1230 cases,
+  `expectedresults-0.1.csv` sha256 `6396f37c…bb0c`), cloned by commit, never vendored (GPL-3.0).
+  `benchmarks/taint/owasp-python-v1.json`.
+- **Split** `benchmarks/taint/owasp-python-split-v1.json`, **sha256
+  `d24c32b73d788a4be4b656959dad7ca6bc30411919a19e4bb839cf1986eb7b68`**: seed 20261204, per category the
+  case names are sorted, shuffled with one `random.Random(seed)` in sorted category order, and the first
+  `round(0.3 n)` (Python rounding) are dev. All 14 categories are split, including those outside the engine's
+  scope (hash, weakrand, securecookie, trustbound, xpathi); they are reported, marked out of scope.
+  Dev 369 / held-out 861. Regenerating from the checkout is a test (`test_checked_in_split_regenerates…`).
+- **Matching rule (E1):** a case is flagged when a detector reports one of the case's CWE in the case's own
+  `testcode/BenchmarkTestNNNNN.py`; the only alias is code injection CWE-95 → 94. CWEs are taken as each tool
+  reports them (Bandit tags `eval` as CWE-78, so it does not count for codeinj); Ruff `S` codes map through a
+  fixed table in the script. Each run stages only the split's case files plus `helpers/`, so no detector output
+  exists for the other split.
+- **Baselines are pinned binaries, not a pyproject `eval` extra** (plan §5.4): keeps Stream B inside
+  `scripts/`, `benchmarks/`, `tests/taint_eval/` and needs no lock change. `benchmarks/taint/baselines-v1.json`
+  pins Semgrep 1.179.0 + the `p/python` snapshot (sha256 `de5bc79d…23f5`, fetched 2026-12-03, kept in
+  `~/.cache/aegis-eval/`, not vendored) + Aegis rules, Bandit 1.8.6 (`~/.cache/aegis-eval-venv`), Ruff 0.15.17.
+  A version or snapshot mismatch is a recorded detector error, never a silent run.
+- **Pysa cut** (cut list §17 step 6), decided at B1 because its setup (pyre config, models, typeshed) does not
+  fit the schedule. **CodeQL** is wired through `run_codeql_scan_isolated` (opt-in `--detectors …,codeql` with
+  `AEGIS_CODEQL_IMAGE`) but not yet run: the Docker daemon was down. Only its SARIF parser is tested.
+- **Held-out guard:** `run` refuses the held-out OWASP split, every authz target and every non-dev repository
+  without `--frozen <tag>`; engine / rule diffs since the tag need `--post-freeze` and are stored in provenance.
+  Dev repositories: microblog only.
+- **Not yet built:** the `advisories` suite and `scripts/collect_advisories.py` (B3); Semgrep / Bandit / CodeQL
+  as E2 authz baselines (only Aegis is scored per endpoint); `scripts/render_taint_results.py` (12/9).
+  `authz-targets` refuses to run until the B2 policies and truth files exist.
+- **Truth format** (`benchmarks/truth/<target>-authz-v1.json`, one file per labeler, then adjudicated):
+  `{schema_version: 1, target, labeler, endpoints: [{endpoint: "METHOD /path", labels: {<mode>: BOUND |
+  UNBOUND | AUTHN_ONLY | LATE | VIOLATION}, reason, lines}]}`; modes as in `authz-targets-v1.json`.
+  `run_taint_benchmark.py kappa A B` gives exact and violation-vs-bound κ and the disagreements.
+- **Dry run on dev data** (B1 smoke, not B4): OWASP dev split with Aegis, Semgrep, Bandit, Ruff completed
+  without errors; speed on microblog (10 pushes, incremental == full on all); gate suite 47/47. Dev numbers
+  are not committed.
