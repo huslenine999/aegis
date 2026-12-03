@@ -271,6 +271,36 @@ def run_restore(
     )
 
 
+def _run_taint(args) -> int:
+    from .taint import TaintConfig, analyze_project
+    from .taint.report import explain, to_json, to_sarif, to_text
+
+    try:
+        if args.taint_command == "explain":
+            print(explain(json.loads(Path(args.report).read_text()), args.fingerprint), end="")
+            return EXIT_ALLOWED
+        assume: dict[str, object] = {}
+        for item in args.assume:
+            key, sep, raw = item.partition("=")
+            if not sep or not key:
+                raise ValueError(f"--assume needs KEY=VALUE, got {item!r}")
+            try:
+                assume[key] = json.loads(raw)
+            except json.JSONDecodeError:
+                assume[key] = raw
+        report = analyze_project(Path(args.path), TaintConfig(assume=assume))
+        if args.output:
+            Path(args.output).mkdir(parents=True, exist_ok=True)
+            (Path(args.output) / "taint-report.json").write_text(to_json(report))
+        if args.sarif:
+            Path(args.sarif).write_text(json.dumps(to_sarif(report), indent=2, sort_keys=True) + "\n")
+        print(to_json(report) if args.json else to_text(report), end="")
+    except (ValueError, OSError, KeyError) as exc:
+        print(f"Aegis taint error: {exc}", file=sys.stderr)
+        return EXIT_OPERATIONAL_ERROR
+    return EXIT_BLOCKED if any(f.confidence == "HIGH" for f in report.findings) else EXIT_ALLOWED
+
+
 def main():
     parser = argparse.ArgumentParser(description="Aegis DevSecOps Console CLI Scanner")
     subparsers = parser.add_subparsers(dest="command")
@@ -375,6 +405,17 @@ def main():
         command.add_argument("--split", choices=("development", "evaluation", "all"), default="all" if command is bac_run else "evaluation")
         command.add_argument("--output", help="Output directory (run/freeze: new/empty; benchmark: parent for a unique experiment)")
         command.add_argument("--json", action="store_true", help="Print the complete machine-readable research report")
+    taint_parser = subparsers.add_parser("taint", help="Static taint analysis of Python web code")
+    taint_commands = taint_parser.add_subparsers(dest="taint_command", required=True)
+    taint_scan = taint_commands.add_parser("scan", help="Find request data reaching injection sinks")
+    taint_scan.add_argument("path", help="Project directory (parsed only, never imported)")
+    taint_scan.add_argument("--assume", action="append", default=[], metavar="KEY=VALUE", help="Constant to fold, e.g. app.vuln=1")
+    taint_scan.add_argument("--json", action="store_true", help="Print taint-report.json to stdout")
+    taint_scan.add_argument("--sarif", help="Write SARIF 2.1.0 with codeFlows to this file")
+    taint_scan.add_argument("--output", help="Directory for taint-report.json")
+    taint_explain = taint_commands.add_parser("explain", help="Show the flow of one finding")
+    taint_explain.add_argument("fingerprint", help="Fingerprint or unique prefix")
+    taint_explain.add_argument("--report", default="taint-report.json", help="taint-report.json to read")
     subparsers.add_parser("version", help="Print Aegis version")
 
     args = parser.parse_args()
@@ -507,6 +548,8 @@ def main():
             label = "Signed protocol" if args.bac_command == "freeze" else "Signed evidence"
             print(f"{label}: {result['manifest_path']}")
         return result.get("exit_code", EXIT_OPERATIONAL_ERROR)
+    elif args.command == "taint":
+        return _run_taint(args)
     elif args.command == "version":
         print(get_package_version())
         return 0

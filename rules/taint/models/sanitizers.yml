@@ -1,0 +1,11 @@
+# Value sanitizers (plan §9.3). Guard sanitizers live in app/taint/engine.py.
+- calls: [builtins.int, builtins.float, builtins.bool, builtins.len, uuid.UUID, decimal.Decimal, datetime.date.fromisoformat, datetime.datetime.fromisoformat]
+  cleans: all
+- calls: [shlex.quote, pipes.quote]
+  cleans: [cmd]
+- calls: [markupsafe.escape, html.escape, flask.escape]
+  cleans: [xss]
+- calls: [urllib.parse.quote, urllib.parse.quote_plus, urllib.parse.urlencode]
+  cleans: [redirect, ssrf]
+- calls: [werkzeug.utils.secure_filename, os.path.basename]
+  cleans: [path]

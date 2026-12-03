@@ -65,3 +65,46 @@ Format: date · decision · reason · covering test.
   commits) and skip otherwise.
 - **connexion specs** are read with `yaml.safe_load` only when they resolve inside the
   project root and are at most 1 MB. A route's line is that of its `operationId`.
+
+## 2026-12-03 · P2
+
+- **Guard sanitizers refine the branch edge, not a separate dominance query.** A guard's
+  cleaned value flows along the edge where the guard holds; at joins it is unioned with
+  uncleaned values. So a sink sees only cleaned facts iff every path to it crossed the
+  guard edge, which is §3.4's "dominates and lies in the allow region". A check after
+  the sink does not sanitize. Covered by `sql_guard_after_sink`, `*_safe_allowlist`,
+  `*_safe_guard`, `code_safe_fullmatch`, `path_safe_realpath_guard`.
+- **Noreturn calls start `deny_exits.yml` now.** `abort()` / `sys.exit()` end a path;
+  without that, `if not ok: abort(400)` cannot sanitize. P3 extends the file with deny
+  exits. Comprehension `if` filters and `x if c else y` tests do not sanitize yet.
+- **Fixture expectations are inline `# expect: <rule> [confidence]` markers**, not
+  `<case>.expected.json`. Same content (rule and sink line), half the files, and the
+  line can't drift from the code. Covered by `test_injection_fixture`.
+- **Sink model deviations from §9.2.** `send_from_directory` is not a path sink (Werkzeug
+  `safe_join` rejects traversal). `cmd` and `path` are two YAML entries each (shell vs
+  list form; one- vs two-path calls); `importlib.import_module` is `code.import` (MEDIUM
+  severity). `xss` (marked P2-priority in §9.2) is deferred. Env sources (`sys.argv`,
+  `os.environ`, off by default) wait for the P4 config wiring.
+- **Summaries are applied already.** `param→return`, `param→sink` and `source→return`
+  compose at call sites with argument substitution, bottom-up over SCCs
+  (`sql_helper_summary`). Store/closure effects and the 3-deep tests stay in P4.
+- **API grows by phase.** `analyze_project(root, config)` only; `policy`, `changed`,
+  `cache_dir`, `ablate` arrive with P3/P4/E4. `TaintConfig` omits `principal_sources` and
+  `deny_statuses` until P3.
+- **One witness per (origin, shape, cleaned) key**, the shortest (ties broken by step
+  order), instead of up to three origins per path. Deterministic and bounded.
+- **Limits.** 20,000 facts per point or 50 worklist steps per CFG node → function marked
+  (`facts_cap` / `iteration_cap`), findings through it LOW. Access paths are truncated at
+  `max_access_path` without a LOW downgrade yet.
+- **Fingerprint identity** = rule, sink function, sink callee + argument, sink code text,
+  source kind (no line numbers). Two textually identical sinks in one function merge.
+- **connexion parameters are all USER** (OpenAPI types are not read for sanitization).
+- **`aegis taint scan` exits 1 on any HIGH-confidence finding**, 0 otherwise, 2 on error.
+- **SARIF schema vendored** (`tests/taint/golden/sarif-schema-2.1.0.json`, OASIS errata01);
+  `jsonschema` comes from the `scanner` extra, so the test uses `importorskip`.
+- **Known false positive:** allowlisting by `v = TABLE.get(name); if not v: deny` is not
+  a guard yet (seen in `app/routes/artifact_routes.py`); candidate for P3's guard work.
+- **Robustness:** CPython 3.13 `Lib/` (568 modules, 14,868 functions): 16 s, 445 MB RSS,
+  no limits hit, no crash. This repo: 5.7 s.
+- **Not done in P2:** the OWASP Benchmark Python dev-split run needs Stream B's harness
+  (`taint-eval`, not started). Real-repo checkouts (`AEGIS_TAINT_REPOS`) were not on disk.

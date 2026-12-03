@@ -1,0 +1,2 @@
+# Calls that never return normally; a path through one ends there (plan §7.5 extends this in P3).
+noreturn_calls: [flask.abort, werkzeug.exceptions.abort, sys.exit, os._exit, builtins.exit, builtins.quit]

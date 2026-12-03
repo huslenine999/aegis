@@ -1,0 +1,177 @@
+# USER sinks (plan §9.2). A rule matches by fully qualified call, by method name on a
+# receiver of a known type, or by method name on an unknown receiver (MEDIUM).
+# args: positions (int) or keyword names (str); "receiver" is the object a method is called on.
+# shape RAW: the sink fires only on raw strings, not on wrapped query objects.
+- id: sql.dbapi
+  class: sql
+  cwe: 89
+  severity: HIGH
+  method: [execute, executemany, executescript]
+  receiver_types:
+    - sqlite3.Cursor
+    - sqlite3.Connection
+    - psycopg.Cursor
+    - psycopg.Connection
+    - psycopg2.extensions.cursor
+    - pymysql.cursors.Cursor
+    - django.db.backends.utils.CursorWrapper
+    - sqlalchemy.Connection
+    - sqlalchemy.orm.Session
+  receiver_unknown: MEDIUM
+  args: [0, sql, query, operation]
+  shape: RAW
+  fix: Pass values as query parameters (placeholders) instead of building the SQL text.
+- id: sql.sqlalchemy.text
+  class: sql
+  cwe: 89
+  severity: HIGH
+  calls: [sqlalchemy.text, sqlalchemy.sql.text, sqlalchemy.sql.expression.text, sqlalchemy.literal_column, sqlmodel.text]
+  method: [from_statement]
+  receiver_unknown: MEDIUM
+  args: [0, text]
+  shape: RAW
+  fix: Use bound parameters (text("... :v").bindparams(v=...)) or the expression API.
+- id: sql.django.raw
+  class: sql
+  cwe: 89
+  severity: HIGH
+  calls: [django.db.models.expressions.RawSQL, django.db.models.RawSQL]
+  method: [raw]
+  receiver_attr: objects
+  args: [0, raw_query, sql]
+  shape: RAW
+  fix: Pass values through the params argument or use the ORM filter API.
+- id: sql.django.raw
+  class: sql
+  cwe: 89
+  severity: HIGH
+  method: [extra]
+  receiver_attr: objects
+  args: [where]
+  shape: RAW
+  fix: Replace .extra(where=...) with ORM filters or params.
+- id: cmd
+  class: cmd
+  cwe: 78
+  severity: CRITICAL
+  calls: [os.system, os.popen, asyncio.create_subprocess_shell, subprocess.getoutput, subprocess.getstatusoutput]
+  args: [0, command, cmd]
+  shape: RAW
+  fix: Run a fixed program with an argument list (no shell), or quote with shlex.quote.
+- id: cmd
+  class: cmd
+  cwe: 78
+  severity: CRITICAL
+  calls: [subprocess.run, subprocess.call, subprocess.check_call, subprocess.check_output, subprocess.Popen, os.execv, os.execvp, os.execl, os.execlp, os.spawnv, os.spawnl, asyncio.create_subprocess_exec]
+  args: [0, args]
+  list_program: true
+  shape: RAW
+  fix: Keep the program fixed; pass user data only as later list arguments without shell=True.
+- id: code
+  class: code
+  cwe: 94
+  severity: CRITICAL
+  calls: [builtins.eval, builtins.exec, builtins.compile]
+  args: [0, source]
+  shape: RAW
+  fix: Never evaluate request data; parse it with json.loads or ast.literal_eval.
+- id: code.import
+  class: code
+  cwe: 94
+  severity: MEDIUM
+  calls: [importlib.import_module, builtins.__import__]
+  args: [0, name]
+  fix: Map request values to an allowlist of module names.
+- id: path
+  class: path
+  cwe: 22
+  severity: HIGH
+  calls: [builtins.open, io.open, os.open, os.remove, os.unlink, os.rmdir, os.listdir, os.makedirs, shutil.rmtree, flask.send_file, fastapi.responses.FileResponse, starlette.responses.FileResponse]
+  args: [0, file, path, path_or_file]
+  fix: Resolve the path and require it to stay under the base directory, or use secure_filename.
+- id: path
+  class: path
+  cwe: 22
+  severity: HIGH
+  calls: [os.rename, os.replace, shutil.copy, shutil.copyfile, shutil.move]
+  args: [0, 1, src, dst]
+  fix: Resolve both paths and require them to stay under the base directory.
+- id: path
+  class: path
+  cwe: 22
+  severity: HIGH
+  method: [open, read_text, read_bytes, write_text, write_bytes, unlink, rmdir, mkdir, touch, rename, replace, iterdir]
+  receiver_types: [pathlib.Path, pathlib.PurePath]
+  args: [receiver]
+  fix: Resolve the path and require it to stay under the base directory (Path.is_relative_to).
+- id: ssrf
+  class: ssrf
+  cwe: 918
+  severity: HIGH
+  calls:
+    - requests.get
+    - requests.post
+    - requests.put
+    - requests.patch
+    - requests.delete
+    - requests.head
+    - requests.options
+    - httpx.get
+    - httpx.post
+    - httpx.put
+    - httpx.patch
+    - httpx.delete
+    - httpx.head
+    - urllib.request.urlopen
+    - urllib.request.Request
+  method: [get, post, put, patch, delete, head, options]
+  receiver_types: [requests.Session, httpx.Client, httpx.AsyncClient, aiohttp.ClientSession]
+  args: [0, url]
+  fix: Check the parsed host against an allowlist before making the request.
+- id: ssrf
+  class: ssrf
+  cwe: 918
+  severity: HIGH
+  calls: [requests.request, httpx.request]
+  method: [request]
+  receiver_types: [requests.Session, httpx.Client, httpx.AsyncClient, aiohttp.ClientSession]
+  args: [1, url]
+  fix: Check the parsed host against an allowlist before making the request.
+- id: deser
+  class: deser
+  cwe: 502
+  severity: CRITICAL
+  calls: [pickle.loads, pickle.load, cPickle.loads, dill.loads, marshal.loads, shelve.open, jsonpickle.decode, yaml.unsafe_load, yaml.full_load]
+  args: [0, data, s, filename]
+  fix: Deserialize request data with json.loads or yaml.safe_load.
+- id: deser
+  class: deser
+  cwe: 502
+  severity: CRITICAL
+  calls: [yaml.load, yaml.load_all]
+  args: [0, stream]
+  safe_keywords: {Loader: [yaml.SafeLoader, yaml.CSafeLoader, yaml.BaseLoader]}
+  fix: Use yaml.safe_load (or Loader=yaml.SafeLoader).
+- id: ssti
+  class: ssti
+  cwe: 1336
+  severity: HIGH
+  calls: [flask.render_template_string, jinja2.Template, jinja2.environment.Template]
+  method: [from_string]
+  receiver_types: [jinja2.Environment, jinja2.environment.Environment, jinja2.sandbox.SandboxedEnvironment]
+  args: [0, source]
+  fix: Keep templates fixed; pass request data as template variables.
+- id: redirect
+  class: redirect
+  cwe: 601
+  severity: MEDIUM
+  calls:
+    - flask.redirect
+    - werkzeug.utils.redirect
+    - fastapi.responses.RedirectResponse
+    - starlette.responses.RedirectResponse
+    - django.shortcuts.redirect
+    - django.http.HttpResponseRedirect
+    - django.http.HttpResponsePermanentRedirect
+  args: [0, location, url, to, redirect_to]
+  fix: Redirect only to relative paths or hosts on an allowlist.

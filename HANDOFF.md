@@ -53,10 +53,10 @@ docs/                  Operations, security, and deployment documentation
 docs/research/         Thesis outline, team guide, BAC protocol, capstone review
 ```
 
-## Current verification status (2026-12-03, `taint-engine` @ P0)
+## Current verification status (2026-12-03, `taint-engine` @ P2)
 
 ```
-pytest:      1173 passed, 11 skipped (opt-in or root-only)
+pytest:      1312 passed, 20 skipped (opt-in or root-only)
              includes Hypothesis fuzz tests and a 500-request API monkey test
 PostgreSQL:  the full suite passes with AEGIS_TEST_POSTGRES_URL on PostgreSQL 16
              (Linux x86_64), including per-service login checks
@@ -87,7 +87,12 @@ Run everything: `make verify` (adds e2e; needs `npm ci` + `npx playwright instal
      discovery. `tests/taint/` runs the real-repo goldens and survival tests only
      with `AEGIS_TAINT_REPOS=<dir>` holding the pinned checkouts of
      `benchmarks/repositories-v1.json` (otherwise skipped).
-   - **Next: P2** (engine + USER kind, models YAML, report, `aegis taint scan`).
+   - **P2 done** (`taint(p2):` commit): USER-kind engine with guard sanitizers,
+     summaries over SCCs, models in `rules/taint/models/*.yml`, JSON / text / SARIF
+     codeFlows (`app/taint/report.py`), `aegis taint scan` / `explain`. 60 injection
+     fixtures in `tests/taint/fixtures/injection/` (sink lines marked `# expect:`).
+     Open: OWASP dev-split run waits for Stream B's harness.
+   - **Next: P3** (principal, guards DNF, authz labels, policy, lab policy).
    - **Stream B** (eval harness, branch `taint-eval`) not started:
      `git worktree add ../aegis-eval -b taint-eval taint-engine`. B0 must pin
      OWASP Benchmark Python and append the split hash to `TAINT_DECISIONS.md`.

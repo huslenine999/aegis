@@ -1,0 +1,49 @@
+# USER sources (plan §9.1). Name/attribute chains match by prefix, anywhere in project code.
+request_attributes:
+  - flask.request.args
+  - flask.request.form
+  - flask.request.values
+  - flask.request.json
+  - flask.request.get_json
+  - flask.request.data
+  - flask.request.get_data
+  - flask.request.files
+  - flask.request.headers
+  - flask.request.cookies
+  - flask.request.view_args
+  - flask.request.stream
+# Route frameworks whose handler parameters carry request data.
+handler_frameworks: [flask, fastapi, connexion]
+# Parameter annotations that remove USER (FastAPI / Pydantic coercion).
+safe_types:
+  - builtins.int
+  - builtins.float
+  - builtins.bool
+  - uuid.UUID
+  - datetime.date
+  - datetime.datetime
+  - datetime.time
+  - datetime.timedelta
+  - decimal.Decimal
+  - typing.Literal
+  - typing_extensions.Literal
+# Parameter annotations whose whole object is request data.
+request_types:
+  - fastapi.Request
+  - fastapi.requests.Request
+  - starlette.requests.Request
+# Parameter annotations that are framework objects, not request data.
+framework_types:
+  - fastapi.Response
+  - fastapi.BackgroundTasks
+  - fastapi.WebSocket
+  - starlette.responses.Response
+  - starlette.background.BackgroundTasks
+  - sqlalchemy.orm.Session
+  - sqlmodel.Session
+# Flask URL converters that coerce the value.
+safe_converters: [int, float, uuid]
+# FastAPI parameter markers whose `pattern` / `regex` keyword can sanitize.
+pattern_markers: [fastapi.Path, fastapi.Query, fastapi.Body, fastapi.Header, fastapi.Cookie, fastapi.Form, pydantic.Field]
+# Classes an anchored safe-character pattern cleans.
+pattern_cleans: [sql, cmd, path]
