@@ -135,7 +135,7 @@ def readback_prediction(result: dict) -> str:
         for view in views
     ):
         return "inconclusive"
-    before, after = views
+    before, after = evidence["readback_before"], evidence["readback_after"]
     same = before["status_code"] == after["status_code"] and canonical_json({"v": before["body"]}) == canonical_json({"v": after["body"]})
     return "no_violation" if same else "violation"
 

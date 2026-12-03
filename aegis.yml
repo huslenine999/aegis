@@ -160,3 +160,12 @@ scan:
       approved_by: security-owner
       ticket: AEGIS-RISK-023
       expires_at: 2027-07-20
+taint:
+  enabled: false
+  block_on: high
+  assume: {}
+  principal_sources: []
+  deny_statuses: [401, 403, 404]
+  include_env_sources: false
+  max_file_bytes: 1000000
+  timeout: 120

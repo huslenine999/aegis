@@ -62,7 +62,7 @@ Repository = "https://github.com/huslenine999/aegis"
 Issues = "https://github.com/huslenine999/aegis/issues"
 
 [tool.setuptools]
-packages = ["app", "app.static", "app.templates", "rules"]
+packages = ["app", "app.static", "app.templates", "app.taint", "app.taint.frameworks", "rules"]
 py-modules = ["policy_engine"]
 include-package-data = true
 
@@ -111,6 +111,7 @@ files = [
   "app/service_rpc.py",
   "app/github_broker.py",
   "app/github_broker_entrypoint.py",
+  "app/taint",
   "policy_engine.py",
 ]
 

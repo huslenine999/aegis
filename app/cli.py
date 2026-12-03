@@ -483,19 +483,18 @@ def main():
         from .bac_target import load_target, run_target
 
         try:
-            matrix = None if args.bac_command == "verify" else load_matrix(args.matrix)
             if args.bac_command == "verify":
                 output = args.output or str(Path.cwd() / ".aegis" / "bac-verify" / uuid.uuid4().hex)
                 result = run_target(target=load_target(args.target), allow_writes=args.allow_writes, output_dir=output)
             elif args.bac_command == "run":
                 output = args.output or str(Path.cwd() / ".aegis" / "bac-runs" / uuid.uuid4().hex)
-                result = run_research(mode=args.mode, matrix=matrix, split=args.split, output_dir=output)
+                result = run_research(mode=args.mode, matrix=load_matrix(args.matrix), split=args.split, output_dir=output)
             elif args.bac_command == "freeze":
                 output = args.output or str(Path.cwd() / ".aegis" / "bac-protocols" / uuid.uuid4().hex)
-                result = freeze_protocol(matrix=matrix, split=args.split, repeats=args.repeats, output_dir=output)
+                result = freeze_protocol(matrix=load_matrix(args.matrix), split=args.split, repeats=args.repeats, output_dir=output)
             else:
                 output = args.output or str(Path.cwd() / ".aegis" / "bac-benchmarks")
-                result = run_benchmark(matrix=matrix, split=args.split, repeats=args.repeats, output_dir=output,
+                result = run_benchmark(matrix=load_matrix(args.matrix), split=args.split, repeats=args.repeats, output_dir=output,
                                        **({"protocol": args.protocol} if args.protocol is not None else {}))
         except (ValueError, OSError, RuntimeError) as exc:
             result = {"status": "error", "exit_code": EXIT_OPERATIONAL_ERROR, "error": str(exc)}
