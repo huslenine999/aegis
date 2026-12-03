@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "name": "OWASP Benchmark for Python",
+  "version": "0.1",
+  "url": "https://github.com/OWASP-Benchmark/BenchmarkPython.git",
+  "commit": "f1291485808b66e20ddb6b01b10dc71b3df8c8ba",
+  "expected_file": "expectedresults-0.1.csv",
+  "expected_sha256": "6396f37c97cfd0c018db3d8750095ce6c678a083f83620cfb3e88fe27a46bb0c",
+  "cases": 1230,
+  "license": "GPL-3.0; cloned by commit, never vendored"
+}
