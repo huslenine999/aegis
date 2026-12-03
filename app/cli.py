@@ -273,13 +273,20 @@ def run_restore(
 
 def _run_taint(args) -> int:
     from .taint import TaintConfig, analyze_project
+    from .taint.fuse import emit_target_cases, export_fused, fuse
     from .taint.policy import check_cases, infer_policy, load_policy
-    from .taint.report import explain, to_json, to_sarif, to_text
+    from .taint.report import explain, to_dict, to_json, to_sarif, to_text
 
     try:
         if args.taint_command == "explain":
             print(explain(json.loads(Path(args.report).read_text()), args.fingerprint), end="")
             return EXIT_ALLOWED
+        if args.taint_command == "fuse":
+            fused = fuse(json.loads(Path(args.static).read_text()), json.loads(Path(args.dynamic).read_text()))
+            exit_code, manifest = export_fused(fused, args.output)
+            print(", ".join(f"{verdict} {count}" for verdict, count in fused["counts"].items()))
+            print(f"Signed evidence: {manifest}")
+            return exit_code
         if args.taint_command == "policy" and args.policy_command == "infer":
             Path(args.output).write_text(infer_policy(Path(args.path)))
             print(f"Draft policy written to {args.output} (approved_by: null; review before use)")
@@ -305,6 +312,16 @@ def _run_taint(args) -> int:
             (Path(args.output) / "taint-report.json").write_text(to_json(report))
         if args.sarif:
             Path(args.sarif).write_text(json.dumps(to_sarif(report), indent=2, sort_keys=True) + "\n")
+        if args.emit_target_cases:
+            if policy is None:
+                raise ValueError("--emit-target-cases needs --policy with a fixtures block")
+            target = emit_target_cases(to_dict(report), policy)
+            if target is None:
+                print("No authorization suspects: no target cases written.", file=sys.stderr)
+            else:
+                Path(args.emit_target_cases).write_text(json.dumps(target, indent=2) + "\n")
+                print(f"{len(target['cases'])} target case(s) written to {args.emit_target_cases} (reviewed: false)",
+                      file=sys.stderr)
         print(to_json(report) if args.json else to_text(report), end="")
     except (ValueError, OSError, KeyError) as exc:
         print(f"Aegis taint error: {exc}", file=sys.stderr)
@@ -431,6 +448,12 @@ def main():
     taint_scan.add_argument("--json", action="store_true", help="Print taint-report.json to stdout")
     taint_scan.add_argument("--sarif", help="Write SARIF 2.1.0 with codeFlows to this file")
     taint_scan.add_argument("--output", help="Directory for taint-report.json")
+    taint_scan.add_argument("--emit-target-cases", metavar="FILE",
+                            help="Write a `bac verify` target (reviewed: false) for every authorization suspect")
+    taint_fuse = taint_commands.add_parser("fuse", help="Fuse static findings with a `bac verify` report (signed)")
+    taint_fuse.add_argument("--static", required=True, help="taint-report.json")
+    taint_fuse.add_argument("--dynamic", required=True, help="bac verify report.json")
+    taint_fuse.add_argument("--output", required=True, help="New or empty directory for taint-fused.json")
     taint_explain = taint_commands.add_parser("explain", help="Show the flow of one finding")
     taint_explain.add_argument("fingerprint", help="Fingerprint or unique prefix")
     taint_explain.add_argument("--report", default="taint-report.json", help="taint-report.json to read")

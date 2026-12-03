@@ -1,5 +1,8 @@
 import json
 import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -138,7 +141,8 @@ WRITE_CASES = [
     ("bob", "delete", "alice-private-1"), ("alice", "admin-disable", "bob"),
 ]
 VIOLATIONS = {
-    "read": {"bob-read-alice-private-1", "bob-preview-alice-private-2", "bob-list-alice-private-1", "bob-admin-read-users"},
+    "read": {"bob-read-alice-private-1", "bob-preview-alice-private-2", "bob-list-alice-private-1", "bob-export-alice-private-1",
+             "bob-admin-read-users"},
     "write": {"bob-rename-alice-private-2", "bob-update-alice-public", "bob-delete-alice-private-1", "alice-admin-disable-bob"},
 }
 
@@ -146,11 +150,12 @@ VIOLATIONS = {
 @pytest.mark.parametrize(("kind", "cases", "allow_writes"), [("read", READ_CASES, False), ("write", WRITE_CASES, True)])
 def test_vulnerable_lab_matches_benchmark_combined_prediction(kind, cases, allow_writes, monkeypatch, tmp_path):
     got, expected, report = _verify_lab("vulnerable", cases, allow_writes, monkeypatch, tmp_path)
+    if kind == "read":  # verify also reads denied bodies for the owner's values; the lab's combined prediction does not
+        assert expected["bob-export-alice-private-1"] == "no_violation"
+        expected["bob-export-alice-private-1"] = "violation"
     assert got == expected
     assert {case_id for case_id, status in got.items() if status == "violation"} == VIOLATIONS[kind]
     assert report["exit_code"] == 1
-    if kind == "read":
-        assert got["bob-export-alice-private-1"] == "no_violation"  # known limit: leak in a denied body
 
 
 @pytest.mark.parametrize(("cases", "allow_writes"), [(READ_CASES, False), (WRITE_CASES, True)])
@@ -184,3 +189,99 @@ def test_verify_cli_unreviewed_target_is_operational_error(credentials, tmp_path
     monkeypatch.setattr(sys, "argv", ["aegis", "bac", "verify", "--target", str(path), "--output", str(tmp_path / "out"), "--json"])
     assert main() == 2
     assert json.loads(capsys.readouterr().out)["status"] == "error"
+
+
+class _Items(BaseHTTPRequestHandler):
+    """Loopback API whose owner view carries a per-request timestamp; bob's writes to item 1 and the password land."""
+
+    state: dict = {}
+
+    def log_message(self, *args):
+        pass
+
+    def _reply(self, status, body=None):
+        data = b"" if body is None else json.dumps(body).encode()
+        self.send_response(status)
+        if body is not None:
+            self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _body(self):
+        return json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"null")
+
+    def do_GET(self):
+        item = self.state["items"].get(self.path.rsplit("/", 1)[-1])
+        self._reply(200, {**item, "fetched_at": time.time_ns()} if item else {"detail": "missing"})
+
+    def do_PUT(self):
+        key, body = self.path.rsplit("/", 1)[-1], self._body()
+        if key == "password":
+            self.state["password"] = body["password"]
+            return self._reply(204)
+        if key == "1":
+            self.state["items"][key] = {**self.state["items"][key], "title": body["title"]}
+        self._reply(403, {"detail": "denied"})
+
+    def do_POST(self):
+        self._reply(200 if self._body().get("password") == self.state["password"] else 401, {"ok": True})
+
+
+@pytest.fixture
+def items_api(credentials):
+    _Items.state = {"items": {"1": {"id": "1", "title": "alice one"}, "2": {"id": "2", "title": "alice two"}},
+                    "password": "alice-pass"}
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _Items)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{server.server_address[1]}"
+    server.shutdown()
+    thread.join()
+
+
+def _write(case_id, path, **changes):
+    return {"id": case_id, "actor": "bob", "owner": "alice", "method": "PUT", "path": path, "readback_path": path,
+            "body": {"title": "bob was here"}, "expected_allowed": False, **changes}
+
+
+def test_owner_view_diff_ignores_volatile_fields(items_api, tmp_path):
+    target = _target(base_url=items_api, cases=[_write("ignored", "/items/2"), _write("landed", "/items/1")])
+    report = run_target(target=target, allow_writes=True, output_dir=tmp_path / "out")
+    results = {item["id"]: item for item in report["results"]}
+    assert results["ignored"]["status"] == "no_violation"  # fetched_at differs between every owner read
+    assert results["landed"]["status"] == "violation"
+    assert results["landed"]["volatile"] == ["/fetched_at"]
+    assert set(results["landed"]["evidence"]) >= {"readback_before", "readback_calibration", "readback_after"}
+
+
+def test_effect_probe_observes_a_change_the_owner_view_cannot_show(items_api, tmp_path):
+    effect = {"actor": "guest", "method": "POST", "path": "/login", "body": {"password": "bob-chose-this"}, "expect_status": 200}
+    case = _write("password", "/users/alice/password", body={"password": "bob-chose-this"}, readback_path="/items/2", effect=effect)
+    report = run_target(target=_target(base_url=items_api, cases=[case]), allow_writes=True, output_dir=tmp_path / "out")
+    assert report["results"][0]["status"] == "violation"
+    assert report["results"][0]["evidence"]["effect"]["status_code"] == 200
+
+
+def test_effect_probe_without_the_effect_is_no_violation(items_api, tmp_path):
+    effect = {"actor": "guest", "method": "POST", "path": "/login", "body": {"password": "not-it"}, "expect_status": 200}
+    case = _write("password", "/users/alice/password", body={"password": "bob-chose-this"}, readback_path="/items/2", effect=effect)
+    report = run_target(target=_target(base_url=items_api, cases=[case]), allow_writes=True, output_dir=tmp_path / "out")
+    assert report["results"][0]["status"] == "no_violation"
+
+
+@pytest.mark.parametrize("effect", [
+    {"actor": "mallory", "method": "GET", "path": "/x", "body": None, "expect_status": 200},
+    {"actor": "guest", "method": "GET", "path": "http://evil", "body": None, "expect_status": 200},
+    {"actor": "guest", "method": "GET", "path": "/x", "body": None, "expect_status": "200"},
+    {"actor": "guest", "method": "GET", "path": "/x", "body": None},
+])
+def test_rejects_malformed_effect(effect):
+    with pytest.raises(ValueError):
+        validate_target(_case(effect=effect))
+
+
+def test_state_changing_effect_needs_allow_writes(credentials, tmp_path):
+    effect = {"actor": "guest", "method": "POST", "path": "/login", "body": None, "expect_status": 200}
+    with pytest.raises(ValueError, match="allow-writes"):
+        run_target(target=_case(effect=effect), output_dir=tmp_path / "out")

@@ -264,3 +264,41 @@ Format: date · decision · reason · covering test.
 - **Held-out runs (pygoat, dvpwa):** crash check only (`test_engine_survives_heldout_repositories`),
   stats inspected, findings not read (§13.1). pygoat 258 routes, dvpwa 12; no parse errors,
   no limits. ENGINE_VERSION 0.5.0.
+
+## 2026-12-03 · P6
+
+- **Owner-view diff with volatile calibration.** The runner reads the owner's `readback_path` twice before the
+  attack (`readback_before`, `readback_calibration`); JSON paths that differ are `volatile` (stored on the result)
+  and ignored by both the read-back and the differential comparison (`app/bac_benchmark.py::volatile_paths`).
+  Without a `volatile` key the comparison is unchanged, so the lab benchmark keeps its numbers. Covered by
+  `test_owner_view_diff_ignores_volatile_fields` (a per-request `fetched_at`).
+- **Effect probes are one generic request, not `status` / `login` types.** Optional case field
+  `effect: {actor, method, path, body, expect_status}` is sent after `readback_after`; a matching status is a
+  violation. A delete check is `GET <path>` expecting 404; a credential change is `POST /login` with the
+  attacker's password expecting 200 (VAmPI's spec: 200 success, 400 fail). `password_from` is dropped: the
+  target author writes the same literal in both bodies. A non-GET effect needs `--allow-writes`.
+- **Denied-body leaks are now detected.** For GET cases the runner adds the lab's `content_leak_prediction`, but only
+  when the probe was denied (non-2xx): a 2xx masked response (`preview` `otherwise_fields`) or a list sharing public
+  records would otherwise be a false alarm. This proves the lab's export leak, the old documented runner limit.
+  `test_vulnerable_lab_matches_benchmark_combined_prediction` now expects `bob-export` as a violation (the lab's own
+  combined prediction still says no_violation; it has no leak check).
+- **Empty responses** (e.g. VAmPI's 204 password change) are recorded with `body: null`, not as errors.
+- **Case emission needs a policy `fixtures:` block** (`base_url`, `actors` with credential env names, `attacker`,
+  per object or `function`: `owner`, `params`, `readback`, and a write `body`). One case per suspect endpoint;
+  endpoints without fixtures are skipped. Order: reads, object writes, deletes, function-level writes (the lab's
+  disable-user runs last because it locks out the owner). Each string in the write body gets the case id appended,
+  so successive writes to one object leave distinct marks. Output is validated and `reviewed: false`.
+- **Fusion** (`app/taint/fuse.py`, `aegis taint fuse`): dynamic results match a finding when the method is equal and
+  the path fullmatches the endpoint template (`{p}` → one segment). Controls (`expected_allowed: true`) are ignored.
+  Verdict confidence feeds the unchanged `analyze_taint` gate: PROVEN / WRONG_CHECK HIGH (block), SUSPECT MEDIUM
+  (warn), OPAQUE-not-proven PASS LOW. The static report has no BOUND findings, so WRONG_CHECK = a dynamic violation
+  matching no static suspect (also covers endpoints the engine did not reach). Injection findings pass through.
+  A dynamic report with status `error` makes the fuse exit 2 (fail closed). Output: `taint-fused.json` plus a signed
+  `scan-manifest.json` (`evidence_type: taint-fused`, static / dynamic SHA-256). Fusion is a CI command, not part of
+  `aegis scan` (the pre-push gate has no running target).
+- **VAmPI:** `scripts/vampi_setup.sh` runs the pinned commit from a `git archive` copy in a cached venv (Docker was not
+  available), bound to 127.0.0.1:5002 with `tokentimetolive=3600`, registers `aegis-alice` / `aegis-bob`, adds one
+  book, and prints `export AEGIS_VAMPI_*` lines. `benchmarks/taint/targets/vampi-v1.json` is written from VAmPI's
+  README / OpenAPI only and stays `reviewed: false` until a team member reviews it. The smoke test
+  (`AEGIS_VAMPI_SMOKE=<checkout>`) runs the first (GET) case, the static scan and fusion, and asserts only that the
+  pipeline completes and the evidence verifies; no verdict was read or recorded (§13.1).

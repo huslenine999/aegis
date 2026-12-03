@@ -59,6 +59,7 @@ class AuthzPolicy:
     objects: Mapping[str, ObjectSpec] = field(default_factory=dict)
     operations: tuple[Operation, ...] = ()
     digest: str = ""
+    fixtures: Mapping[str, Any] = field(default_factory=dict)  # dynamic proof: actors and owned objects (plan §11.4)
 
     def match(self, method: str, path: str) -> Operation | None:
         """The operation for a route: an exact endpoint first, then the first wildcard pattern."""
@@ -160,6 +161,7 @@ def parse_policy(text: str) -> AuthzPolicy:
     return AuthzPolicy(
         str(data.get("target", "")), str(approved) if approved else None, tuple(sources), tuple(role_literals),
         tuple(role_fields), tuple(authn), objects, tuple(parsed), hashlib.sha256(text.encode()).hexdigest(),
+        _mapping(data.get("fixtures"), "fixtures"),
     )
 
 

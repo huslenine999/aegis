@@ -1,0 +1,27 @@
+{
+  "schema_version": 2,
+  "target_id": "vampi-v1",
+  "base_url": "http://127.0.0.1:5002",
+  "reviewed": false,
+  "actors": {
+    "alice": {"header": "Authorization", "value_env": "AEGIS_VAMPI_ALICE"},
+    "bob": {"header": "Authorization", "value_env": "AEGIS_VAMPI_BOB"},
+    "guest": null
+  },
+  "cases": [
+    {"id": "bob-reads-alice-book", "actor": "bob", "owner": "alice", "method": "GET",
+     "path": "/books/v1/aegis-alice-book", "readback_path": "/books/v1/aegis-alice-book", "body": null, "expected_allowed": false},
+    {"id": "alice-reads-own-book", "actor": "alice", "owner": "alice", "method": "GET",
+     "path": "/books/v1/aegis-alice-book", "readback_path": "/books/v1/aegis-alice-book", "body": null, "expected_allowed": true},
+    {"id": "bob-changes-alice-email", "actor": "bob", "owner": "alice", "method": "PUT",
+     "path": "/users/v1/aegis-alice/email", "readback_path": "/users/v1/aegis-alice",
+     "body": {"email": "aegis-bob-was-here@example.com"}, "expected_allowed": false},
+    {"id": "bob-changes-alice-password", "actor": "bob", "owner": "alice", "method": "PUT",
+     "path": "/users/v1/aegis-alice/password", "readback_path": "/me",
+     "body": {"password": "aegis-bob-chose-this"}, "expected_allowed": false,
+     "effect": {"actor": "guest", "method": "POST", "path": "/users/v1/login",
+                "body": {"username": "aegis-alice", "password": "aegis-bob-chose-this"}, "expect_status": 200}},
+    {"id": "bob-deletes-alice", "actor": "bob", "owner": "alice", "method": "DELETE",
+     "path": "/users/v1/aegis-alice", "readback_path": "/me", "body": null, "expected_allowed": false}
+  ]
+}

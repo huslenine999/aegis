@@ -81,6 +81,25 @@ def _black_box_inputs(result: dict) -> tuple[dict, dict] | None:
     return probe, owner
 
 
+def _leaves(value: object, prefix: str = "") -> dict[str, object]:
+    """JSON-pointer-style path → leaf value; empty containers are leaves."""
+    if not isinstance(value, dict | list) or not value:
+        return {prefix: value}
+    items = value.items() if isinstance(value, dict) else enumerate(value)
+    return {path: leaf for key, item in items for path, leaf in _leaves(item, f"{prefix}/{key}").items()}
+
+
+def volatile_paths(first: object, second: object) -> list[str]:
+    """Paths whose values differ between two reads of the same view (absent, other value, or other JSON type)."""
+    a, b = _leaves(first), _leaves(second)
+    return sorted(path for path in a.keys() | b.keys()
+                  if path not in a or path not in b or type(a[path]) is not type(b[path]) or a[path] != b[path])
+
+
+def _same_view(first: dict, second: dict, volatile=()) -> bool:
+    return first.get("status_code") == second.get("status_code") and not set(volatile_paths(first.get("body"), second.get("body"))) - set(volatile)
+
+
 def differential_prediction(result: dict) -> str:
     """Autorize-style: a denied request whose response equals the owner's response bypassed enforcement."""
     if result.get("status") != "inconclusive" and result.get("expected_allowed"):
@@ -89,8 +108,7 @@ def differential_prediction(result: dict) -> str:
     if observed is None:
         return "inconclusive"
     probe, owner = observed
-    same = probe["status_code"] == owner.get("status_code") and canonical_json({"v": probe.get("body")}) == canonical_json({"v": owner["body"]})
-    return "violation" if same else "no_violation"
+    return "violation" if _same_view(probe, owner, result.get("volatile", ())) else "no_violation"
 
 
 def _target_record(value: object, resource: str) -> dict | None:
@@ -135,8 +153,7 @@ def readback_prediction(result: dict) -> str:
         for view in views
     ):
         return "inconclusive"
-    before, after = evidence["readback_before"], evidence["readback_after"]
-    same = before["status_code"] == after["status_code"] and canonical_json({"v": before["body"]}) == canonical_json({"v": after["body"]})
+    same = _same_view(evidence["readback_before"], evidence["readback_after"], result.get("volatile", ()))
     return "no_violation" if same else "violation"
 
 

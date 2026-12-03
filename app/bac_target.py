@@ -14,7 +14,7 @@ from pathlib import Path
 import requests
 
 from .bac import MAX_RESPONSE_BYTES, RUN_TIMEOUT_SECONDS, _finding, _timestamp, check_loopback_origin
-from .bac_benchmark import differential_prediction, readback_prediction
+from .bac_benchmark import content_leak_prediction, differential_prediction, readback_prediction, volatile_paths
 from .bac_config import _IDENTIFIER, MAX_CASES, MAX_MATRIX_BYTES, research_versions
 from .bac_reports import export_report, redact, validate_output_directory
 from .evidence import canonical_json
@@ -28,6 +28,7 @@ _HEADER = re.compile(r"[A-Za-z0-9-]{1,64}\Z")
 _ENV_NAME = re.compile(r"[A-Z_][A-Z0-9_]{0,63}\Z")
 _TARGET_FIELDS = {"schema_version", "target_id", "base_url", "reviewed", "actors", "cases"}
 _CASE_FIELDS = {"id", "actor", "owner", "method", "path", "readback_path", "body", "expected_allowed"}
+_EFFECT_FIELDS = {"actor", "method", "path", "body", "expect_status"}
 _UNJUDGEABLE = {301, 302, 303, 307, 308, 429}
 
 
@@ -68,7 +69,7 @@ def validate_target(target: dict) -> dict:
 
 
 def _validate_case(case: dict, actors: dict) -> None:
-    if not isinstance(case, dict) or set(case) != _CASE_FIELDS:
+    if not isinstance(case, dict) or set(case) - {"effect"} != _CASE_FIELDS:
         raise ValueError("BAC target cases must contain only the documented fields.")
     if not _matches(case["id"], _IDENTIFIER):
         raise ValueError("BAC case id must be a bounded, header-safe identifier.")
@@ -80,11 +81,23 @@ def _validate_case(case: dict, actors: dict) -> None:
         raise ValueError("BAC case method must be GET, POST, PUT, PATCH, or DELETE.")
     if not _matches(case["path"], _PATH) or not _matches(case["readback_path"], _PATH):
         raise ValueError("BAC case paths must be bounded absolute paths, never URLs.")
-    body = case["body"]
-    if body is not None and (not isinstance(body, dict) or len(canonical_json(body)) > MAX_BODY_BYTES):
-        raise ValueError("BAC case body must be null or a small JSON object.")
+    _validate_body(case["body"])
     if type(case["expected_allowed"]) is not bool:
         raise ValueError("BAC expected_allowed must be a boolean, not text or a number.")
+    effect = case.get("effect")
+    if effect is None:
+        return
+    # An effect probe observes a change the owner's view cannot show, e.g. a login with the attacker's new password.
+    if (not isinstance(effect, dict) or set(effect) != _EFFECT_FIELDS or effect["actor"] not in actors
+            or effect["method"] not in _METHODS or not _matches(effect["path"], _PATH)
+            or type(effect["expect_status"]) is not int or not 100 <= effect["expect_status"] <= 599):
+        raise ValueError("BAC case effect must name a target actor, method, path, body, and an integer expect_status.")
+    _validate_body(effect["body"])
+
+
+def _validate_body(body: object) -> None:
+    if body is not None and (not isinstance(body, dict) or len(canonical_json(body)) > MAX_BODY_BYTES):
+        raise ValueError("BAC case body must be null or a small JSON object.")
 
 
 def load_target(path: str | Path) -> dict:
@@ -99,18 +112,31 @@ def _verdict(case: dict, evidence: dict, authenticated: set[str]) -> dict:
         return {"status": "inconclusive", "reason": "An allowed control did not return 2xx."}
     for name, trace in evidence.items():
         code = trace["status_code"]
+        if name == "effect":  # judged by status alone; its body may be empty or not JSON
+            if type(code) is not int:
+                return {"status": "inconclusive", "reason": "The effect probe got no HTTP response."}
+            continue
         # An owner whose own account the attack changed may legitimately get 401 afterwards.
         if (trace["error"] or code in _UNJUDGEABLE or code >= 500
                 or (code == 401 and name != "readback_after" and trace["actor"] in authenticated)
-                or (name in {"baseline", "readback_before"} and not 200 <= code < 300)):
+                or (name in {"baseline", "readback_before", "readback_calibration"} and not 200 <= code < 300)):
             return {"status": "inconclusive", "reason": f"The {name} request gave no judgeable JSON response."}
-    result = {"status": "no_violation", "expected_allowed": False, "evidence": evidence}
-    verdicts = {readback_prediction(result), *([differential_prediction(result)] if case["method"] == "GET" else [])}
+    volatile = volatile_paths(evidence["readback_before"]["body"], evidence["readback_calibration"]["body"])
+    result = {"status": "no_violation", "expected_allowed": False, "evidence": evidence, "volatile": volatile,
+              "resource": case["path"], "actor": case["actor"]}
+    verdicts = {readback_prediction(result)}
+    if case["method"] == "GET":
+        verdicts.add(differential_prediction(result))
+        if not 200 <= probe["status_code"] < 300:  # a denial whose body repeats the owner's values still leaks
+            verdicts.add(content_leak_prediction(result))
+    if "effect" in evidence and evidence["effect"]["status_code"] == case["effect"]["expect_status"]:
+        verdicts.add("violation")
     if "violation" in verdicts:
-        return {"status": "violation", "reason": "A forbidden request matched the owner's response or changed the owner's view."}
+        return {"status": "violation", "volatile": volatile,
+                "reason": "A forbidden request matched or leaked the owner's response, changed the owner's view, or had its effect."}
     if "inconclusive" in verdicts:
-        return {"status": "inconclusive", "reason": "The evidence could not be compared."}
-    return {"status": "no_violation", "reason": "No forbidden effect was observed for this permission scenario."}
+        return {"status": "inconclusive", "volatile": volatile, "reason": "The evidence could not be compared."}
+    return {"status": "no_violation", "volatile": volatile, "reason": "No forbidden effect was observed for this permission scenario."}
 
 
 def _run_case(send, case: dict, authenticated: set[str]) -> dict:
@@ -118,11 +144,15 @@ def _run_case(send, case: dict, authenticated: set[str]) -> dict:
     evidence = {}
     if not case["expected_allowed"]:
         evidence["readback_before"] = send(case["owner"], "GET", case["readback_path"])
+        # A second read marks values that change on their own (timestamps, nonces); the diff ignores them.
+        evidence["readback_calibration"] = send(case["owner"], "GET", case["readback_path"])
         if case["method"] == "GET":
             evidence["baseline"] = send(case["owner"], "GET", case["path"])
     evidence["probe"] = send(case["actor"], case["method"], case["path"], case["body"])
     if not case["expected_allowed"]:
         evidence["readback_after"] = send(case["owner"], "GET", case["readback_path"])
+        if effect := case.get("effect"):
+            evidence["effect"] = send(effect["actor"], effect["method"], effect["path"], effect["body"])
     return {
         **case, "operation": case["method"], "resource": case["path"],
         **_verdict(case, evidence, authenticated), "http_status": evidence["probe"]["status_code"],
@@ -134,7 +164,8 @@ def run_target(*, target: dict, allow_writes: bool = False, output_dir: str | Pa
     approved = validate_target(target)
     if not approved["reviewed"]:
         raise ValueError("BAC target is not reviewed; a human must review it and set reviewed to true.")
-    if not allow_writes and any(case["method"] != "GET" for case in approved["cases"]):
+    if not allow_writes and any(method != "GET" for case in approved["cases"]
+                                for method in (case["method"], (case.get("effect") or {}).get("method", "GET"))):
         raise ValueError("BAC target has state-changing cases; pass --allow-writes only for a disposable target.")
     headers = {}
     for name, credential in approved["actors"].items():
@@ -170,6 +201,8 @@ def run_target(*, target: dict, allow_writes: bool = False, output_dir: str | Pa
                         if size > MAX_RESPONSE_BYTES or time.monotonic() >= deadline:
                             raise ValueError("BAC response budget exceeded.")
                         chunks.append(chunk)
+                    if not chunks:
+                        return redact(trace, secrets)
                     if "application/json" not in response.headers.get("Content-Type", "").lower():
                         raise ValueError("BAC response must be JSON.")
                     parsed = json.loads(b"".join(chunks))
@@ -196,7 +229,8 @@ def run_target(*, target: dict, allow_writes: bool = False, output_dir: str | Pa
         "metrics": {"cases": len(results), "violations": len(findings), "inconclusive": sum(item["status"] == "inconclusive" for item in results)},
         "limitations": [
             "HTTP only: no snapshots or oracle; verdicts are differential and read-back.",
-            "A denied response that leaks data but differs from the owner's response is not detected.",
+            "A leak is detected only as the owner's own values (8+ characters) inside a denied (non-2xx) response.",
+            "Owner-view values that change between two owner reads are treated as volatile and ignored.",
             "Denied cases need JSON object responses; anything else is inconclusive.",
             "Loopback target reviewed by a human; no claim of real-world detection accuracy.",
         ],

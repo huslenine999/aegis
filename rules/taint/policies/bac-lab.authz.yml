@@ -32,3 +32,16 @@ operations:
   - {endpoint: "POST /admin/users/{user_id}/disable",   case: admin-disable, op: function, allow: [admin]}
   - {endpoint: "GET /me",                               op: none}
   - {endpoint: "* /_research/*",                        internal: true}
+# Dynamic proof (plan §11.4): `aegis taint scan --emit-target-cases` probes these seeded objects as `attacker`.
+fixtures:
+  base_url: "http://127.0.0.1:8000"
+  actors:
+    alice: {header: Authorization, value_env: AEGIS_BAC_ALICE}
+    bob: {header: Authorization, value_env: AEGIS_BAC_BOB}
+    admin: {header: Authorization, value_env: AEGIS_BAC_ADMIN}
+    guest: null
+  attacker: bob
+  objects:
+    document: {owner: alice, params: {document_id: alice-private-1}, readback: /documents/alice-private-1}
+    function: {owner: admin, params: {user_id: alice}, readback: /admin/users}
+  body: {title: aegis-taint-marker}

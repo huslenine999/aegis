@@ -109,7 +109,12 @@ Run everything: `make verify` (adds e2e; needs `npm ci` + `npx playwright instal
      `@action`), synthetic generic-view handlers, DRF permissions, Django ORM fetches, placeholder-aware
      raw-SQL scoping, `aegis taint policy infer`. Engine survives pygoat / dvpwa (no labels read).
      Pinned checkouts for `AEGIS_TAINT_REPOS` now live in `~/.cache/aegis-taint-repos`.
-   - **Next: P6** (dynamic proof + fusion, `vampi-v1.json` target, `fuse.py`).
+   - **P6 done** (`taint(p6):` commit): owner-view diff with volatile calibration, generic `effect` probes, denied-body
+     leak check in `aegis bac verify`; `aegis taint scan --emit-target-cases` (policy `fixtures:`), `aegis taint fuse`
+     (signed `taint-fused.json`, same Taint gate). Lab: every vulnerable suspect PROVEN, fixed none.
+     `scripts/vampi_setup.sh` + `benchmarks/taint/targets/vampi-v1.json` (`reviewed: false`, team must review);
+     VAmPI smoke ran end to end, no verdict recorded.
+   - **Next: Checkpoint B / FREEZE** (tag `taint-freeze-v1`), then P7 held-out runs.
    - **Stream B** (eval harness, branch `taint-eval`) not started:
      `git worktree add ../aegis-eval -b taint-eval taint-engine`. B0 must pin
      OWASP Benchmark Python and append the split hash to `TAINT_DECISIONS.md`.
