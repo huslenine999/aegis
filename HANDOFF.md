@@ -53,15 +53,15 @@ docs/                  Operations, security, and deployment documentation
 docs/research/         Thesis outline, team guide, BAC protocol, capstone review
 ```
 
-## Current verification status (2026-12-03, `taint-engine` @ P2)
+## Current verification status (2026-12-03, `taint-engine` @ P3)
 
 ```
-pytest:      1312 passed, 20 skipped (opt-in or root-only)
+pytest:      1345 passed, 20 skipped (opt-in or root-only)
              includes Hypothesis fuzz tests and a 500-request API monkey test
 PostgreSQL:  the full suite passes with AEGIS_TEST_POSTGRES_URL on PostgreSQL 16
              (Linux x86_64), including per-service login checks
 e2e:         35 passed (Playwright, Chromium; also 35 with AEGIS_E2E_DEEP=1)
-coverage:    90.5% over the gated modules
+coverage:    93.0% over the gated modules
 ruff:        clean
 mypy:        clean (configured modules)
 ```
@@ -92,7 +92,12 @@ Run everything: `make verify` (adds e2e; needs `npm ci` + `npx playwright instal
      codeFlows (`app/taint/report.py`), `aegis taint scan` / `explain`. 60 injection
      fixtures in `tests/taint/fixtures/injection/` (sink lines marked `# expect:`).
      Open: OWASP dev-split run waits for Stream B's harness.
-   - **Next: P3** (principal, guards DNF, authz labels, policy, lab policy).
+   - **P3 done** (`taint(p3):` commit): principal sources, DNF guards, authz labels
+     (UNBOUND / AUTHN_ONLY / LATE / OPAQUE; BOLA + BFLA + BOPLA `otherwise_fields`), fetches for
+     dict stores / SQLAlchemy / DB-API, `rules/taint/policies/bac-lab.authz.yml`,
+     `aegis taint scan --policy`, `aegis taint policy check`. Lab 18/18. The lab policy has
+     `approved_by: null` until a team member approves it (findings stay MEDIUM).
+   - **Next: P4** (SCC fixpoint, confidence, gate integration, pre-push, incremental).
    - **Stream B** (eval harness, branch `taint-eval`) not started:
      `git worktree add ../aegis-eval -b taint-eval taint-engine`. B0 must pin
      OWASP Benchmark Python and append the split hash to `TAINT_DECISIONS.md`.

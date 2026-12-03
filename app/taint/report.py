@@ -25,6 +25,9 @@ def _finding_text(finding: dict[str, Any]) -> list[str]:
         f"[{finding['confidence']}] {finding['rule_id']} CWE-{finding['cwe']} {finding['severity']} at {where}"
         f" in {finding['function']}{endpoint}"
     ]
+    if finding["leaky"]:
+        lines.append(f"  label {finding['label']}; disjuncts that bind nothing:")
+        lines += [f"    {d}" for d in finding["leaky"]]
     for step in finding["flow"]:
         mark = "~" if step["assumed"] else " "
         lines.append(f"  {mark} {step['role']:<6} {step['file']}:{step['line']}  {step['code']}  # {step['note']}")
@@ -70,7 +73,11 @@ def to_sarif(report: TaintReport) -> dict[str, Any]:
     for finding in data["findings"]:
         rules.setdefault(finding["rule_id"], {
             "id": finding["rule_id"],
-            "shortDescription": {"text": f"Request data reaches a {finding['rule_id'].removeprefix('injection.')} sink"},
+            "shortDescription": {"text": (
+                f"Request data reaches a {finding['rule_id'].removeprefix('injection.')} sink"
+                if finding["rule_id"].startswith("injection.")
+                else f"Object or function reached without binding to the caller ({finding['label']})"
+            )},
             "help": {"text": finding["fix_hint"]},
             "properties": {"tags": ["security", f"external/cwe/cwe-{finding['cwe']}"]},
         })
@@ -88,7 +95,7 @@ def to_sarif(report: TaintReport) -> dict[str, Any]:
             "locations": [_location(finding["path"], finding["line"], finding["flow"][-1]["col"])],
             "partialFingerprints": {"aegisTaint/v1": finding["fingerprint"]},
             "codeFlows": [{"threadFlows": [{"locations": flow}]}],
-            "properties": {k: finding[k] for k in ("confidence", "cwe", "endpoint", "function", "severity")},
+            "properties": {k: finding[k] for k in ("confidence", "cwe", "endpoint", "function", "label", "leaky", "severity")},
         })
     return {
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",

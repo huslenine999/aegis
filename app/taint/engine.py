@@ -33,8 +33,8 @@ from app.taint.frameworks import discover_routes
 from app.taint.loader import load_project
 from app.taint.model import Finding, Kind, Step, TaintReport
 
-ENGINE_VERSION = "0.2.0"
-MODEL_FILES = ("deny_exits.yml", "propagators.yml", "sanitizers.yml", "sinks.yml", "sources.yml")
+ENGINE_VERSION = "0.3.0"
+MODEL_FILES = ("deny_exits.yml", "fetches.yml", "propagators.yml", "sanitizers.yml", "sinks.yml", "sources.yml")
 ALL = "all"
 MAX_FACTS = 20_000
 _STEPS_PER_NODE = 50
@@ -61,6 +61,7 @@ class Models:
     propagators: dict[str, Any]
     noreturn: frozenset[str]
     known_types: frozenset[str]
+    fetches: dict[str, Any]
     digest: str
 
 
@@ -75,7 +76,7 @@ def load_models() -> Models:
     return Models(
         data["sources.yml"], data["sinks.yml"], sanitizers, propagators,
         frozenset(data["deny_exits.yml"]["noreturn_calls"]), frozenset(propagators["returns"].values()),
-        hashlib.sha256(json.dumps(texts, sort_keys=True).encode()).hexdigest(),
+        data["fetches.yml"], hashlib.sha256(json.dumps(texts, sort_keys=True).encode()).hexdigest(),
     )
 
 
@@ -593,8 +594,9 @@ class _Analysis:
 
 
 class Engine:
-    def __init__(self, root: Path, config: Any) -> None:
+    def __init__(self, root: Path, config: Any, policy: Any = None) -> None:
         self.config = config
+        self.policy = policy
         self.models = load_models()
         self.index = load_project(root, exclude_paths=tuple(config.exclude_paths), max_file_bytes=config.max_file_bytes)
         self.cg: CallGraph = build_callgraph(self.index)
@@ -725,7 +727,9 @@ class Engine:
         return self._report()
 
     def _report(self) -> TaintReport:
-        findings: dict[str, Finding] = {}
+        from app.taint.authz import Authz
+
+        findings: dict[str, Finding] = {f.fingerprint: f for f in Authz(self, self.policy).analyze()}
         for name in sorted(self.analyses):
             for (index, *_), ((origin, _, _), chain, base, sink_fn) in sorted(self.analyses[name].hits.items()):
                 if origin.startswith("p:"):
@@ -748,6 +752,7 @@ class Engine:
                 "routes": len(self.routes),
                 "unresolved_calls": sum(1 for c in self.cg.calls if c.callee is None),
             },
+            policy_hash=self.policy.digest if self.policy else "",
         )
 
     def _finding(self, root: str, rule: dict[str, Any], chain: Chain, base: str, sink_fn: str) -> Finding:

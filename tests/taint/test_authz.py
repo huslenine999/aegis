@@ -1,0 +1,163 @@
+import json
+import re
+import shutil
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from app.cli import main
+from app.taint import TaintConfig, analyze_project
+from app.taint.policy import PolicyError, check_cases, load_policy, parse_policy
+
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURES = Path(__file__).parent / "fixtures" / "authz"
+CASES = sorted(FIXTURES.glob("*.py"))
+LAB = ROOT / "app" / "bac_lab.py"
+LAB_POLICY = ROOT / "rules" / "taint" / "policies" / "bac-lab.authz.yml"
+MATRIX = ROOT / "rules" / "bac-matrix-v2.json"
+EXPECT = re.compile(r"#\s*expect:\s*([\w.]+)(?:\s+(high|medium|low))?")
+
+# Plan §7.7: (handler, fixed, vulnerable); None = BOUND.
+LAB_TRUTH = [
+    ("read_document", None, "AUTHN_ONLY"),
+    ("preview_document", None, "AUTHN_ONLY"),
+    ("list_documents", None, "AUTHN_ONLY"),
+    ("export_document", None, "AUTHN_ONLY"),
+    ("rename_document", None, "LATE"),
+    ("update_document", None, "AUTHN_ONLY"),
+    ("delete_document", None, "AUTHN_ONLY"),
+    ("read_users", None, "AUTHN_ONLY"),
+    ("disable_user", None, "AUTHN_ONLY"),
+]
+
+
+def _expected(case: Path) -> list[tuple[str, int, str]]:
+    return sorted(
+        (m.group(1), number, (m.group(2) or "high").upper())
+        for number, line in enumerate(case.read_text().splitlines(), 1)
+        for m in EXPECT.finditer(line)
+    )
+
+
+@pytest.fixture(scope="module")
+def lab_reports(tmp_path_factory):
+    root = tmp_path_factory.mktemp("lab")
+    shutil.copy(LAB, root / "bac_lab.py")
+    policy = load_policy(LAB_POLICY)
+    return {mode: analyze_project(root, TaintConfig(assume={"mode": mode}), policy=policy) for mode in ("fixed", "vulnerable")}
+
+
+def _labels(report, handler: str) -> set[str]:
+    return {f.label for f in report.findings if f.rule_id.startswith("authz.") and f.function.endswith(f".{handler}")}
+
+
+@pytest.mark.parametrize(("handler", "fixed", "vulnerable"), LAB_TRUTH, ids=[t[0] for t in LAB_TRUTH])
+def test_lab_truth_table(lab_reports, handler, fixed, vulnerable):
+    assert _labels(lab_reports["fixed"], handler) == ({fixed} if fixed else set())
+    assert _labels(lab_reports["vulnerable"], handler) == ({vulnerable} if vulnerable else set())
+
+
+def test_lab_findings_carry_leaky_disjunct_policy_and_flow(lab_reports):
+    report = lab_reports["vulnerable"]
+    read = next(f for f in report.findings if f.function.endswith(".read_document"))
+    assert read.rule_id == "authz.bola.authn_only" and read.cwe == 639
+    assert read.endpoint == "GET /documents/{document_id}"
+    assert any("AUTHN(actor != 'guest')" in d and "REL" not in d for d in read.leaky)
+    assert [s.role for s in read.flow][0] == "source" and read.flow[-1].role == "sink"
+    rename = next(f for f in report.findings if f.function.endswith(".rename_document"))
+    assert rename.line == 214 and "line 215" in rename.fix_hint
+    assert any(s.role == "guard" and s.line == 215 for s in rename.flow)
+    admin = next(f for f in report.findings if f.function.endswith(".read_users"))
+    assert admin.rule_id == "authz.bfla.authn_only"
+    export = next(f for f in report.findings if f.function.endswith(".export_document"))
+    assert export.line == 201
+    assert all(f.confidence == "MEDIUM" for f in report.findings if f.rule_id.startswith("authz."))  # policy not approved
+    assert report.assumptions == {"mode": "vulnerable"}
+
+
+def test_otherwise_fields_allow_masked_preview(tmp_path):
+    shutil.copy(LAB, tmp_path / "bac_lab.py")
+    policy = load_policy(LAB_POLICY)
+    stripped = replace(policy, operations=tuple(replace(op, otherwise_fields=()) for op in policy.operations))
+    report = analyze_project(tmp_path, TaintConfig(assume={"mode": "fixed"}), policy=stripped)
+    assert _labels(report, "preview_document") == {"AUTHN_ONLY"}
+
+
+def test_approved_policy_makes_lab_findings_high(tmp_path):
+    shutil.copy(LAB, tmp_path / "bac_lab.py")
+    policy = replace(load_policy(LAB_POLICY), approved_by="reviewer")
+    report = analyze_project(tmp_path, TaintConfig(assume={"mode": "vulnerable"}), policy=policy)
+    assert {f.confidence for f in report.findings if f.rule_id.startswith("authz.")} == {"HIGH"}
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda p: p.stem)
+def test_authz_fixture(case, tmp_path):
+    shutil.copy(case, tmp_path / case.name)
+    report = analyze_project(tmp_path, TaintConfig())
+    found = sorted((f.rule_id, f.line, f.confidence) for f in report.findings)
+    assert found == _expected(case)
+
+
+def test_every_label_has_a_fixture():
+    labels = {rule.rsplit(".", 1)[1] for case in CASES for rule, _, _ in _expected(case)}
+    assert labels >= {"unbound", "authn_only", "late", "opaque"}
+    assert any(not _expected(case) for case in CASES)
+
+
+def test_policy_check_matches_bac_matrix():
+    cases = json.loads(MATRIX.read_text())["cases"]
+    assert check_cases(load_policy(LAB_POLICY), cases, seed="lab") == []
+
+
+def test_policy_check_reports_mismatch():
+    policy = load_policy(LAB_POLICY)
+    wrong = replace(policy, operations=tuple(
+        replace(op, allow=("owner",)) if op.case == "delete" else op for op in policy.operations
+    ))
+    cases = json.loads(MATRIX.read_text())["cases"]
+    assert [m.split(":")[0] for m in check_cases(wrong, cases, seed="lab")] == ["dev-admin-private-delete"]
+
+
+@pytest.mark.parametrize(("text", "message"), [
+    ("schema_version: 2\noperations: []\n", "schema_version"),
+    ("schema_version: 1\noperations:\n  - {endpoint: 'GET /x', op: read, allow: [everyone]}\n", "allow"),
+    ("schema_version: 1\noperations:\n  - {endpoint: 'GET /x', op: steal, allow: [owner]}\n", "op"),
+    ("schema_version: 1\noperations:\n  - {endpoint: 'nospace', op: read, allow: [owner]}\n", "endpoint"),
+    ("schema_version: 1\noperations:\n  - {endpoint: 'GET /x', op: read, object: doc, allow: [owner]}\n", "object"),
+    ("schema_version: 1\noperations:\n  - {endpoint: 'POST /x', op: write, allow: [public]}\n", "public"),
+    ("- not a mapping\n", "mapping"),
+])
+def test_policy_schema_errors(text, message):
+    with pytest.raises(PolicyError, match=message):
+        parse_policy(text)
+
+
+def _run(monkeypatch, *argv):
+    monkeypatch.setattr("sys.argv", ["aegis", "taint", *argv])
+    return main()
+
+
+def test_cli_policy_check_and_scan_with_policy(monkeypatch, tmp_path, capsys):
+    assert _run(monkeypatch, "policy", "check", "--policy", str(LAB_POLICY), "--cases", str(MATRIX), "--seed", "lab") == 0
+    assert "40/40" in capsys.readouterr().out
+    bad = tmp_path / "bad.yml"
+    bad.write_text("schema_version: 9\n")
+    assert _run(monkeypatch, "policy", "check", "--policy", str(bad), "--cases", str(MATRIX), "--seed", "lab") == 2
+    shutil.copy(LAB, tmp_path / "bac_lab.py")
+    assert _run(monkeypatch, "scan", str(tmp_path), "--policy", str(LAB_POLICY), "--assume", "mode=vulnerable", "--json") == 0
+    data = json.loads(capsys.readouterr().out)
+    assert {f["label"] for f in data["findings"] if f["rule_id"].startswith("authz.")} == {"AUTHN_ONLY", "LATE"}
+
+
+def test_dnf_algebra():
+    from app.taint.guards import CAPPED, FALSE, TRUE, Atom, binds, conj, disj, lit
+
+    rel, admin = Atom("REL", "p == o.owner"), Atom("ROLE", "p == 'admin'", role="admin")
+    assert conj(lit(rel), lit(Atom("REL", "p == o.owner", False))) == FALSE  # contradiction
+    assert disj(lit(rel), conj(lit(rel), lit(admin))) == lit(rel)  # absorption
+    assert conj(TRUE, lit(rel)) == lit(rel) and disj(FALSE, lit(rel)) == lit(rel)
+    wide = conj(*(disj(lit(Atom("OTHER", f"a{i}")), lit(Atom("OTHER", f"b{i}"))) for i in range(7)))
+    assert wide == CAPPED  # 2**7 disjuncts
+    assert binds(frozenset({admin}), ("admin",), "write") and not binds(frozenset({admin}), ("owner",), "write")
+    assert not binds(frozenset({Atom("PUBLIC", "o.public")}), ("public",), "write")

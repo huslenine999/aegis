@@ -273,12 +273,18 @@ def run_restore(
 
 def _run_taint(args) -> int:
     from .taint import TaintConfig, analyze_project
+    from .taint.policy import check_cases, load_policy
     from .taint.report import explain, to_json, to_sarif, to_text
 
     try:
         if args.taint_command == "explain":
             print(explain(json.loads(Path(args.report).read_text()), args.fingerprint), end="")
             return EXIT_ALLOWED
+        if args.taint_command == "policy":
+            cases = json.loads(Path(args.cases).read_text())["cases"]
+            mismatches = check_cases(load_policy(Path(args.policy)), cases, seed=args.seed)
+            print("\n".join(mismatches) or f"policy agrees with {len(cases)}/{len(cases)} cases")
+            return EXIT_BLOCKED if mismatches else EXIT_ALLOWED
         assume: dict[str, object] = {}
         for item in args.assume:
             key, sep, raw = item.partition("=")
@@ -288,7 +294,8 @@ def _run_taint(args) -> int:
                 assume[key] = json.loads(raw)
             except json.JSONDecodeError:
                 assume[key] = raw
-        report = analyze_project(Path(args.path), TaintConfig(assume=assume))
+        policy = load_policy(Path(args.policy)) if args.policy else None
+        report = analyze_project(Path(args.path), TaintConfig(assume=assume), policy=policy)
         if args.output:
             Path(args.output).mkdir(parents=True, exist_ok=True)
             (Path(args.output) / "taint-report.json").write_text(to_json(report))
@@ -410,12 +417,19 @@ def main():
     taint_scan = taint_commands.add_parser("scan", help="Find request data reaching injection sinks")
     taint_scan.add_argument("path", help="Project directory (parsed only, never imported)")
     taint_scan.add_argument("--assume", action="append", default=[], metavar="KEY=VALUE", help="Constant to fold, e.g. app.vuln=1")
+    taint_scan.add_argument("--policy", help="Intent policy (aegis-authz.yml) for authorization analysis")
     taint_scan.add_argument("--json", action="store_true", help="Print taint-report.json to stdout")
     taint_scan.add_argument("--sarif", help="Write SARIF 2.1.0 with codeFlows to this file")
     taint_scan.add_argument("--output", help="Directory for taint-report.json")
     taint_explain = taint_commands.add_parser("explain", help="Show the flow of one finding")
     taint_explain.add_argument("fingerprint", help="Fingerprint or unique prefix")
     taint_explain.add_argument("--report", default="taint-report.json", help="taint-report.json to read")
+    taint_policy = taint_commands.add_parser("policy", help="Intent policy tools")
+    policy_commands = taint_policy.add_subparsers(dest="policy_command", required=True)
+    policy_check = policy_commands.add_parser("check", help="Compare a policy with a case list's expected decisions")
+    policy_check.add_argument("--policy", required=True, help="aegis-authz.yml")
+    policy_check.add_argument("--cases", required=True, help="Case list, e.g. rules/bac-matrix-v2.json")
+    policy_check.add_argument("--seed", default="lab", help="Fixture ownership the cases refer to (lab)")
     subparsers.add_parser("version", help="Print Aegis version")
 
     args = parser.parse_args()

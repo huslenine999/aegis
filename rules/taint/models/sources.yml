@@ -47,3 +47,15 @@ safe_converters: [int, float, uuid]
 pattern_markers: [fastapi.Path, fastapi.Query, fastapi.Body, fastapi.Header, fastapi.Cookie, fastapi.Form, pydantic.Field]
 # Classes an anchored safe-character pattern cleans.
 pattern_cleans: [sql, cmd, path]
+# Principal sources (plan §7.1); the policy and `taint.principal_sources` add expressions.
+principal:
+  names: [flask_login.current_user, flask_login.utils.current_user, flask_jwt_extended.current_user, flask.g.user]
+  calls: [flask_jwt_extended.get_jwt_identity, flask_jwt_extended.utils.get_jwt_identity]
+  exprs: ["get_current_user()", "get_current_active_user()", "get_current_active_superuser()"]
+  authn_decorators:
+    - flask_login.login_required
+    - flask_login.utils.login_required
+    - flask_jwt_extended.jwt_required
+    - flask_jwt_extended.view_decorators.jwt_required
+  role_fields: {admin: [is_admin, is_superuser, is_staff]}
+  authn_fields: [is_authenticated]

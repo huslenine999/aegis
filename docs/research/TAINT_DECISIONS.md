@@ -108,3 +108,55 @@ Format: date · decision · reason · covering test.
   no limits hit, no crash. This repo: 5.7 s.
 - **Not done in P2:** the OWASP Benchmark Python dev-split run needs Stream B's harness
   (`taint-eval`, not started). Real-repo checkouts (`AEGIS_TAINT_REPOS`) were not on disk.
+
+## 2026-12-03 · P3
+
+- **Lab 18/18** (§7.7) with `--assume mode=fixed|vulnerable` and `rules/taint/policies/bac-lab.authz.yml`.
+  Covered by `tests/taint/test_authz.py::test_lab_truth_table`.
+- **Authz runs as its own per-handler pass (`authz.py`), not inside the USER worklist.** A `Scope`
+  is one function under one binding of its parameters: pruned CFG, dominators, and a
+  flow-insensitive map from local names to value tags (principal, OBJ_REF, unbound object /
+  collection, object field, object data). Helpers are evaluated in their own Scope under the
+  call site's argument tags and constant arguments, memoized per (function, arguments, policy
+  vocabulary), inlining depth ≤ 4. That memo is the §6.8 parameterized summary for authz; no
+  separate `FunctionSummary` type. Recursion returns TRUE / no tags at the cycle.
+- **Object data remembers where it was read.** A data tag carries the CFG nodes it passed
+  through; a read sink's A(s) conjoins A(n) for each, so `x if c else y` and comprehension
+  filters condition the value (the export leak, `list_documents`). Containers and calls copy
+  data but drop object identity, so `dict(document)` taken in a dead branch does not resurface.
+- **REL binds any object fetched in the handler**, not the specific object the sink touches.
+  Sufficient for single-object handlers; multi-object handlers can be over-approved.
+- **Policy `case:` field** maps each operation to the `rules/bac-matrix-v2.json` operation
+  name. `policy check --seed lab` reads the lab's own `_seed()` (Aegis code, not a target).
+  Covered by `test_policy_check_matches_bac_matrix`, `test_policy_check_reports_mismatch`.
+- **Lab policy ships `approved_by: null`**, so lab findings stay MEDIUM until a team member
+  approves it; `test_approved_policy_makes_lab_findings_high` covers the HIGH path.
+- **Principal sources are matched by shape, ignoring arguments** (`actor_for(request)` and
+  `actor_for(request, required=True)` match either entry). Defaults in `sources.yml`
+  (`principal:`): Flask-Login / JWT names, `get_current_user()`-style dependencies. A FastAPI
+  `Depends(f)` parameter is the principal when `f` matches a shape or returns the principal.
+  Inside a principal-source helper, the returned name is the principal (that is how
+  `actor_for(..., required=True)` yields AUTHN).
+- **No policy:** reads allow owner / admin / public, writes owner / admin; owner fields and
+  public flags from `fetches.yml`; findings MEDIUM. Function-level (BFLA) checks need a
+  policy `op: function` entry.
+- **Deny exits.** Inside a handler, guards need no deny-exit model: a branch edge that ends in
+  `raise` / `abort()` / any `return` simply never reaches the sink (dominance). Noreturn calls
+  are rewired to the exceptional exit. For helper allow-conditions, returns with a status in
+  `deny_statuses` (`return body, 403`, `Response(..., 403)`, `status_code=403`) are not normal
+  returns. `deny_exits.yml` is unchanged.
+- **LATE** also requires that the guard's failing edge reaches no normal return, so `if
+  allowed: notify()` after a write is not mistaken for a late check.
+- **Preview without `otherwise_fields` is AUTHN_ONLY, not UNBOUND**: the masked branch is
+  reached by authenticated non-owners. `test_otherwise_fields_allow_masked_preview`.
+- **BOPLA uses `otherwise_fields` only**; `sensitive_fields` is parsed but not yet used.
+- **Not in P3:** `has_perm` / DRF permission models (P5), OBJ_REF from policy-declared body
+  fields, write sinks inside helpers and SCC fixpoint for authz (P4), DB-API SCOPED → MEDIUM
+  (a scoped fetch yields no finding, so there is nothing to downgrade yet).
+- **`TaintReport.policy_hash`** (SHA-256 of the policy text) added; engine version 0.3.0;
+  `fetches.yml` joins the models hash.
+- **Robustness:** this repo 5.4 s (29 MEDIUM authz findings without a policy, mostly the lab
+  with no mode assumption); CPython `Lib/` of the local pyenv (1,720 modules incl.
+  site-packages, no routes) 74 s, no crash.
+- **mypy:** `app/bac_target.py` reports 4 errors that already exist at the P2 commit (file
+  unchanged in P3); left for a separate fix.

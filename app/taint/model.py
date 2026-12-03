@@ -6,6 +6,8 @@ from enum import StrEnum
 
 class Kind(StrEnum):
     USER = "USER"
+    OBJ_REF = "OBJ_REF"
+    UNBOUND_OBJ = "UNBOUND_OBJ"
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -47,6 +49,8 @@ class Finding:
     fix_hint: str
     fingerprint: str
     tool: str = "Taint"
+    label: str = ""  # authz: UNBOUND / AUTHN_ONLY / LATE / OPAQUE
+    leaky: tuple[str, ...] = ()  # authz: the path-condition disjuncts that bind nothing
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,4 +63,5 @@ class TaintReport:
     skipped_large: tuple[str, ...]
     limits: tuple[tuple[str, str], ...]  # (function, reason) where an analysis limit was hit
     stats: dict[str, int] = field(default_factory=dict)
+    policy_hash: str = ""
     tool: str = "Taint"

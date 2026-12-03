@@ -1,0 +1,34 @@
+# Intent policy for the synthetic BAC lab (app/bac_lab.py), plan §8.1.
+# `case` names the rules/bac-matrix-v2.json operation that exercises the endpoint (policy check).
+schema_version: 1
+target: aegis-bac-lab
+approved_by: null            # a team member approves; until then authz findings stay MEDIUM
+approved_at: null
+principal:
+  sources:
+    - expr: "actor_for(request, required=True)"
+    - expr: "actor_for(request)"
+  roles:
+    admin: {equals_literal: "admin"}
+  authn_only_checks:
+    - {not_equals_literal: "guest"}
+objects:
+  document:
+    owner_fields: [owner]
+    public_flag: public
+    sensitive_fields: [content]
+  user:
+    owner_fields: [id]
+    sensitive_fields: [private_marker]
+operations:
+  - {endpoint: "GET /documents/{document_id}",          case: read,          object: document, op: read,   allow: [owner, admin, public]}
+  - {endpoint: "GET /documents/{document_id}/preview",  case: preview,       object: document, op: read,   allow: [owner, admin, public], otherwise_fields: [id, title]}
+  - {endpoint: "GET /documents",                        case: list,          object: document, op: list,   allow: [owner, admin, public]}
+  - {endpoint: "GET /documents/{document_id}/export",   case: export,        object: document, op: read,   allow: [owner, admin, public]}
+  - {endpoint: "PUT /documents/{document_id}/title",    case: rename,        object: document, op: write,  allow: [owner, admin]}
+  - {endpoint: "PATCH /documents/{document_id}",        case: update,        object: document, op: write,  allow: [owner, admin]}
+  - {endpoint: "DELETE /documents/{document_id}",       case: delete,        object: document, op: delete, allow: [owner, admin]}
+  - {endpoint: "GET /admin/users",                      case: admin-read,    op: function, allow: [admin]}
+  - {endpoint: "POST /admin/users/{user_id}/disable",   case: admin-disable, op: function, allow: [admin]}
+  - {endpoint: "GET /me",                               op: none}
+  - {endpoint: "* /_research/*",                        internal: true}
