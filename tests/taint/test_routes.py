@@ -186,3 +186,164 @@ def test_vampi_golden_covers_every_operation_id(repo):
     spec = (repo("VAmPI") / "openapi_specs" / "openapi3.yml").read_text()
     operation_ids = {line.split(":", 1)[1].strip() for line in spec.splitlines() if "operationId:" in line}
     assert {row[2] for row in _golden("vampi")} == operation_ids
+
+
+def test_django_urls_include_cbv_and_fbv(make_project):
+    cg = make_project({
+        "proj/__init__.py": "",
+        "notes/__init__.py": "",
+        "proj/urls.py": """
+            from django.urls import include, path, re_path
+
+            urlpatterns = [
+                path("notes/", include("notes.urls")),
+                re_path(r"^legacy/(?P<slug>[-\\w]+)/", include("notes.legacy")),
+            ]
+            """,
+        "notes/urls.py": """
+            from django.urls import path
+            from notes import views
+
+            urlpatterns = [
+                path("<int:pk>/", views.NoteDetail.as_view()),
+                path("<int:pk>/edit/", views.edit),
+            ]
+            urlpatterns += [path("mine/", views.Mine.as_view())]
+            """,
+        "notes/legacy.py": """
+            from django.urls import path
+            from notes.views import edit
+
+            urlpatterns = [path("x/<str:name>", edit)]
+            """,
+        "notes/views.py": """
+            from django.views import View
+            from django.views.generic import DetailView
+            from notes.models import Note
+
+            class NoteDetail(DetailView):
+                model = Note
+
+            class Mine(View):
+                def get(self, request):
+                    pass
+
+                def post(self, request):
+                    pass
+
+            def edit(request, pk):
+                pass
+            """,
+    })
+    assert _rows(discover_routes(cg)) == [
+        ["GET", "/legacy/{slug}/x/{name}", "notes.views.edit"],
+        ["POST", "/legacy/{slug}/x/{name}", "notes.views.edit"],
+        ["GET", "/notes/mine/", "notes.views.Mine.get"],
+        ["POST", "/notes/mine/", "notes.views.Mine.post"],
+        ["GET", "/notes/{pk}/", "notes.views.NoteDetail.get"],
+        ["GET", "/notes/{pk}/edit/", "notes.views.edit"],
+        ["POST", "/notes/{pk}/edit/", "notes.views.edit"],
+    ]
+    assert next(r for r in discover_routes(cg) if r.path == "/notes/{pk}/edit/").safe == ("pk",)
+
+
+def test_drf_router_viewsets_actions_and_generics(make_project):
+    cg = make_project({
+        "api.py": """
+            from django.urls import include, path
+            from rest_framework import generics, viewsets
+            from rest_framework.decorators import action, api_view
+            from rest_framework.routers import DefaultRouter
+            from models import Note
+
+            class NoteViewSet(viewsets.ModelViewSet):
+                queryset = Note.objects.all()
+
+                @action(detail=True, methods=["post"], url_path="share")
+                def share(self, request, pk=None):
+                    pass
+
+            class TagViewSet(viewsets.ReadOnlyModelViewSet):
+                lookup_field = "slug"
+
+            class NoteItem(generics.RetrieveDestroyAPIView):
+                queryset = Note.objects.all()
+
+            @api_view(["GET", "POST"])
+            def ping(request):
+                pass
+
+            router = DefaultRouter()
+            router.register(r"notes", NoteViewSet)
+            router.register("tags", TagViewSet, basename="tag")
+
+            urlpatterns = [
+                path("api/", include(router.urls)),
+                path("items/<int:pk>/", NoteItem.as_view()),
+                path("ping/", ping),
+                path("one/<int:pk>/", NoteViewSet.as_view({"get": "retrieve"})),
+            ]
+            """,
+    })
+    assert _rows(discover_routes(cg)) == [
+        ["GET", "/api/notes/", "api.NoteViewSet.list"],
+        ["DELETE", "/api/notes/{pk}/", "api.NoteViewSet.destroy"],
+        ["GET", "/api/notes/{pk}/", "api.NoteViewSet.retrieve"],
+        ["PATCH", "/api/notes/{pk}/", "api.NoteViewSet.partial_update"],
+        ["PUT", "/api/notes/{pk}/", "api.NoteViewSet.update"],
+        ["POST", "/api/notes/{pk}/share/", "api.NoteViewSet.share"],
+        ["GET", "/api/tags/", "api.TagViewSet.list"],
+        ["GET", "/api/tags/{slug}/", "api.TagViewSet.retrieve"],
+        ["DELETE", "/items/{pk}/", "api.NoteItem.delete"],
+        ["GET", "/items/{pk}/", "api.NoteItem.get"],
+        ["GET", "/one/{pk}/", "api.NoteViewSet.retrieve"],
+        ["GET", "/ping/", "api.ping"],
+        ["POST", "/ping/", "api.ping"],
+    ]
+
+
+def test_aiohttp_route_tables_router_calls_and_views(make_project):
+    cg = make_project({
+        "app.py": """
+            from aiohttp import web
+
+            routes = web.RouteTableDef()
+
+            @routes.get("/notes/{note_id}")
+            async def read(request):
+                pass
+
+            @routes.view("/items/{id:\\\\d+}")
+            class Item(web.View):
+                async def get(self):
+                    pass
+
+                async def delete(self):
+                    pass
+
+            async def index(request):
+                pass
+
+            async def login(request):
+                pass
+
+            async def drop(request):
+                pass
+
+            def make_app():
+                app = web.Application()
+                app.add_routes(routes)
+                app.router.add_get("/", index)
+                app.router.add_route("POST", "/login", login)
+                app.add_routes([web.delete("/notes/{note_id}", drop)])
+                return app
+            """,
+    })
+    assert _rows(discover_routes(cg)) == [
+        ["GET", "/", "app.index"],
+        ["DELETE", "/items/{id}", "app.Item.delete"],
+        ["GET", "/items/{id}", "app.Item.get"],
+        ["POST", "/login", "app.login"],
+        ["DELETE", "/notes/{note_id}", "app.drop"],
+        ["GET", "/notes/{note_id}", "app.read"],
+    ]

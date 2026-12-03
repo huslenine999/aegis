@@ -25,6 +25,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from app.taint.callgraph import Function, _params, own_nodes
+from app.taint.frameworks.django import is_drf
 from app.taint.cfg import CFG, EXIT, RAISE, build_cfg, reachable_edges
 from app.taint.consts import UNKNOWN, assumption_lookup, evaluate, prune
 from app.taint.dominance import Dominance
@@ -37,6 +38,8 @@ MAX_INLINE = 4
 _ROUNDS = 4
 _RANK = {"UNBOUND": 0, "AUTHN_ONLY": 1, "LATE": 2, "OPAQUE": 3}
 _PATH_PARAM = re.compile(r"\{(\w+)\}")
+_PLACEHOLDER = r"(\?|%s|%\((\w+)\)s|:(\w+))"
+METHOD = "<method>"  # Scope constant: the route's HTTP method, which `request.method` folds to (Django routes)
 _SCOPES = (ast.Lambda, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 _HINTS = {
     "UNBOUND": "Nothing ties the object to the caller here. Fetch it scoped to the caller, or deny unless the caller owns it (or has an allowed role).",
@@ -97,9 +100,14 @@ class Scope:
         def lookup(expr: ast.expr) -> object:
             if isinstance(expr, ast.Name) and expr.id in consts and az.cg.defining_scope(fn, expr.id) is fn:
                 return consts[expr.id]
+            if isinstance(expr, ast.Attribute) and expr.attr == "method" and METHOD in consts and shape(expr.value) in ("request", ("self", "request")):
+                return consts[METHOD]
+            if (qual := az.cg.qualify(fn, expr)) in az.constants:
+                return az.constants[qual]
             return base(expr)
 
         self.lookup = lookup
+        self.consts = consts
         self.cfg = self._cut_noreturn(prune(build_cfg(fn.node), lookup))
         self.dom = Dominance(self.cfg)
         self.node_of = self._node_map()
@@ -165,7 +173,7 @@ class Scope:
             for call in own_nodes(self.fn.node):
                 if isinstance(call, ast.Call) and id(call) in self.node_of:
                     target = self.cg.resolve(self.fn, call.func)[0]
-                    if target in self.cg.functions:
+                    if target in self.cg.functions or self._object_check(call):
                         self._calls.setdefault(self.node_of[id(call)], []).append(call)
         return self._calls
 
@@ -207,7 +215,17 @@ class Scope:
             return True
         if isinstance(expr, (ast.Name, ast.Attribute)) and self.cg.qualify(self.fn, expr) in az.principal_names:
             return True
-        return isinstance(expr, (ast.Call, ast.Subscript)) and shape(expr) in az.shapes
+        return isinstance(expr, (ast.Call, ast.Subscript, ast.Attribute)) and shape(expr) in az.shapes
+
+    def objref(self, expr: ast.AST) -> bool:
+        """An item of a URL-kwargs mapping: `self.kwargs["pk"]`, `request.match_info.get("id")`."""
+        if isinstance(expr, ast.Call) and isinstance(expr.func, ast.Attribute) and expr.func.attr == "get":
+            expr = expr.func.value
+        elif isinstance(expr, ast.Subscript):
+            expr = expr.value
+        else:
+            return False
+        return shape(expr) in self.az.objref_shapes
 
     def _stamp(self, tags: Tags, node: int | None) -> Tags:
         if node is None:
@@ -225,6 +243,8 @@ class Scope:
             return EMPTY
         if self.principal(expr):
             return frozenset({("principal", "")})
+        if self.objref(expr):
+            return frozenset({("objref",)})
         node = self.node_of.get(id(expr)) if stamp else None
         if isinstance(expr, ast.Name):
             return self._stamp(self.env.get(expr.id, EMPTY), node)
@@ -309,6 +329,8 @@ class Scope:
             value = evaluate(default, lambda _: UNKNOWN)
             if param.arg not in bound and param.arg not in consts and value is not UNKNOWN and _hashable(value):
                 consts[param.arg] = value
+        if METHOD in self.consts:
+            consts[METHOD] = self.consts[METHOD]
         return self.az.scope(fn, bound, consts, returns_principal or self.principal(call), self.vocab, self.depth + 1)
 
     def returns(self) -> Tags:
@@ -342,6 +364,10 @@ class Scope:
                 return self._keyed(expr, [("key", self.tags(expr.slice, False))])
             return None
         func = expr.func
+        dj = m["django"]
+        shortcut = dj["shortcuts"].get(self.cg.qualify(self.fn, func))
+        if shortcut and expr.args:
+            return self._django(expr, expr.args[0], shortcut == "collection")
         if not isinstance(func, ast.Attribute):
             return None
         method, receiver = func.attr, func.value
@@ -359,6 +385,12 @@ class Scope:
             return None
         if method in sa["keyed"] and len(expr.args) >= 2 and _model_name(expr.args[0]):
             return self._keyed(expr, [("id", self.tags(expr.args[1], False))])
+        if method in dj["default_querysets"] and shape(receiver) == "self" and self.cg.resolve(self.fn, func)[0] is None:
+            return self._keyed(expr, [], collection=True)  # the view's default queryset: Model.objects.all()
+        if method in dj["object"] or method in dj["collection"]:
+            found = self._django(expr, receiver, method in dj["collection"])
+            if found is not None:
+                return found
         db = m["dbapi"]
         if method in db["object"] or method in db["collection"]:
             return self._dbapi(expr, receiver, method in db["collection"])
@@ -403,15 +435,60 @@ class Scope:
         for call in calls:
             if not call.args:
                 continue
-            params = self.tags(call.args[1], False) if len(call.args) > 1 else EMPTY
-            sql = self.const(call.args[0])
-            if _principal(params) and isinstance(sql, str) and any(
-                re.search(rf"\b{re.escape(f)}\s*=\s*(\?|%s|%\(\w+\)s|:\w+)", sql, re.IGNORECASE) for f in self.vocab.owner_fields
-            ):
-                return EMPTY
-            found = self._keyed(expr, [("sql", params)] if params else [], collection=collection)
-            if found:
+            found = self._sql(expr, call.args[0], call.args[1] if len(call.args) > 1 else None, collection)
+            if found is not None:
                 return found
+        return None
+
+    def _sql(self, expr: ast.expr, sql_expr: ast.expr, params: ast.expr | None, collection: bool) -> Tags | None:
+        """A raw-SQL fetch: SCOPED when an owner column's placeholder is bound to a principal-derived parameter."""
+        sql = self.const(sql_expr)
+        if isinstance(sql, str) and params is not None:
+            for f in self.vocab.owner_fields:
+                for match in re.finditer(rf"\b{re.escape(f)}\s*=\s*{_PLACEHOLDER}", sql, re.IGNORECASE):
+                    name = match.group(2) or match.group(3)
+                    if name:
+                        value = self._named(params, name)
+                    else:
+                        index = len(re.findall(r"\?|%s", sql[: match.start(1)]))
+                        elts = params.elts if isinstance(params, (ast.Tuple, ast.List)) else []
+                        value = elts[index] if index < len(elts) else None
+                    if value is not None and _principal(self.tags(value, False)):
+                        return EMPTY
+        elts = params.elts if isinstance(params, (ast.Tuple, ast.List)) else [params] if params is not None else []
+        return self._keyed(expr, [("sql", t) for e in elts for t in [self.tags(e, False)] if t], collection=collection)
+
+    @staticmethod
+    def _named(params: ast.expr, name: str) -> ast.expr | None:
+        if isinstance(params, ast.Dict):
+            return next((v for k, v in zip(params.keys, params.values) if isinstance(k, ast.Constant) and k.value == name), None)
+        if isinstance(params, ast.Call):
+            return next((k.value for k in params.keywords if k.arg == name), None)
+        return None
+
+    def _django(self, expr: ast.Call, base: ast.expr, collection: bool) -> Tags | None:
+        """Django ORM: `Model.objects...`, a principal's related manager (SCOPED), a view's default queryset."""
+        dj = self.az.e.models.fetches["django"]
+        predicates = [(k.arg.split("__")[0], self.tags(k.value, False)) for k in expr.keywords if k.arg]
+        while isinstance(base, ast.Call) and isinstance(base.func, ast.Attribute) and base.func.attr in dj["collection"]:
+            predicates += [(k.arg.split("__")[0], self.tags(k.value, False)) for k in base.keywords if k.arg]
+            base = base.func.value
+        tags = self.tags(base, False)
+        if _principal(tags):
+            return EMPTY  # request.user.notes.get(...)
+        default = (
+            isinstance(base, ast.Call) and isinstance(base.func, ast.Attribute) and base.func.attr in dj["default_querysets"]
+            and self.cg.resolve(self.fn, base.func)[0] is None  # super().get_queryset()
+        ) or (isinstance(base, ast.Attribute) and base.attr in dj["default_querysets"] and shape(base.value) == "self")
+        manager = isinstance(base, ast.Attribute) and base.attr in dj["managers"]
+        model = not isinstance(expr.func, ast.Attribute) and _model_name(base)  # get_object_or_404(Model, ...)
+        if isinstance(expr.func, ast.Attribute) and expr.func.attr == "raw":
+            return self._sql(expr, expr.args[0], expr.args[1] if len(expr.args) > 1 else None, True) if manager and expr.args else None
+        if manager or default or model:
+            return self._keyed(expr, predicates, collection)
+        if any(t[0] == "coll" for t in tags):
+            found = self._keyed(expr, predicates, collection)
+            return found if found is not None or collection else _elements(frozenset(t for t in tags if t[0] == "coll"))
         return None
 
     def _keyed(self, expr: ast.expr, predicates: list[tuple[str, Tags]], collection: bool = False) -> Tags | None:
@@ -472,7 +549,18 @@ class Scope:
             self._cond[node_id] = conj(*parts)
         return self._cond[node_id]
 
+    def _object_check(self, call: ast.Call) -> bool:
+        """DRF `self.check_object_permissions(request, obj)` in a view method."""
+        return (
+            isinstance(call.func, ast.Attribute) and call.func.attr == "check_object_permissions" and len(call.args) > 1
+            and shape(call.func.value) == "self" and is_drf(self.cg, self.cg._enclosing_class(self.fn))
+        )
+
     def call_allow(self, call: ast.Call) -> DNF:
+        if self._object_check(call):
+            view = self.cg._enclosing_class(self.fn)
+            obj = frozenset(t for t in self.tags(call.args[1], False) if t[0] != "data")
+            return self.az.permissions(self.az.permission_classes(self.fn, view), obj, self.vocab, self.consts.get(METHOD))
         target = self.cg.resolve(self.fn, call.func)[0]
         callee = self.callee(call, target, self.principal(call)) if target in self.cg.functions else None
         return callee.allow() if callee else TRUE
@@ -514,10 +602,19 @@ class Scope:
         if isinstance(value, ast.Tuple) and value.elts:
             candidates.append(value.elts[-1])
         elif isinstance(value, ast.Call):
+            if self.cg.qualify(self.fn, value.func) in self.az.e.models.deny_responses:
+                return True
             candidates += [k.value for k in value.keywords if k.arg in ("status", "status_code")]
             if len(value.args) > 1 and text(value.func).endswith("Response"):
                 candidates.append(value.args[1])
-        return any(self.const(c) in statuses for c in candidates)
+        return any(self._status(c) in statuses for c in candidates)
+
+    def _status(self, expr: ast.expr) -> object:
+        """A status constant; `status.HTTP_403_FORBIDDEN` style names carry their code."""
+        value = self.const(expr)
+        if value is UNKNOWN and isinstance(expr, ast.Attribute) and (match := re.fullmatch(r"HTTP_(\d{3})(?:_\w+)?", expr.attr)):
+            return int(match.group(1))
+        return value
 
 
 class Authz:
@@ -531,6 +628,8 @@ class Authz:
         self.principal_names = frozenset(principal["names"])
         self.principal_calls = frozenset(principal["calls"])
         self.authn_decorators = frozenset(principal["authn_decorators"])
+        self.constants = {k: tuple(v) if isinstance(v, list) else v for k, v in engine.models.sources["constants"].items()}
+        self.objref_shapes = source_shapes(engine.models.fetches["objref_shapes"])
         self.scopes: dict[tuple, Scope | None] = {}
         self.fetch_steps: dict[tuple[str, int, int], Step] = {}
 
@@ -566,6 +665,81 @@ class Authz:
         scope = self.scope(self.cg.functions[target], {}, {}, False, vocab, 1)
         return scope is not None and _principal(scope.returns())
 
+    def permission_classes(self, fn: Function, view: str | None) -> list[tuple[Function, ast.expr | str]]:
+        """DRF permission classes of a view: `@permission_classes`, `permission_classes`, then the settings default."""
+        cg = self.cg
+        for decorator in getattr(fn.node, "decorator_list", ()):
+            if (isinstance(decorator, ast.Call) and decorator.args and isinstance(decorator.args[0], (ast.List, ast.Tuple))
+                    and cg.qualify(fn.parent or fn, decorator.func) == "rest_framework.decorators.permission_classes"):
+                return [(fn.parent or fn, e) for e in decorator.args[0].elts]
+        found = next((cg.values[f"{c}.permission_classes"] for c in cg.mro(view) if f"{c}.permission_classes" in cg.values), None) if view else None
+        if found:
+            scope, value = found
+            return [(scope, e) for e in value.elts] if isinstance(value, (ast.List, ast.Tuple)) else [(scope, value)]
+        for qual, (scope, value) in sorted(cg.values.items()):
+            if qual.endswith(".REST_FRAMEWORK") and isinstance(value, ast.Dict):
+                for k, v in zip(value.keys, value.values):
+                    if isinstance(k, ast.Constant) and k.value == "DEFAULT_PERMISSION_CLASSES" and isinstance(v, (ast.List, ast.Tuple)):
+                        return [(scope, cg.index.canonical(e.value)) for e in v.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
+        return [(fn, name) for name in self.e.models.sources["principal"]["drf_default"]]
+
+    def permissions(self, classes: list[tuple[Function, ast.expr | str]], obj: Tags | None, vocab: Vocab, method: object) -> DNF:
+        """Condition under which every permission class allows: `has_permission`, or `has_object_permission` on `obj`."""
+        return conj(*(self._permission(scope, item, obj, vocab, method) for scope, item in classes))
+
+    def _permission(self, scope: Function, item: ast.expr | str, obj: Tags | None, vocab: Vocab, method: object) -> DNF:
+        if isinstance(item, ast.BinOp) and isinstance(item.op, (ast.BitAnd, ast.BitOr)):
+            parts = [self._permission(scope, side, obj, vocab, method) for side in (item.left, item.right)]
+            return conj(*parts) if isinstance(item.op, ast.BitAnd) else disj(*parts)
+        qual = item if isinstance(item, str) else self.cg.qualify(scope, item) or text(item)
+        short = qual.rsplit(".", 1)[-1]
+        model = self.e.models.sources["principal"]["drf_permissions"].get(qual)
+        if model is not None:
+            if obj is not None or model == "any" or (model == "authenticated_writes" and method in ("GET", "HEAD", "OPTIONS")):
+                return TRUE
+            return lit(Atom("ROLE", short, True, "admin")) if model == "admin" else lit(Atom("AUTHN", short))
+        if qual not in self.cg.classes:
+            return lit(Atom("OPAQUE", short))
+        target = self.cg.method(qual, "has_object_permission" if obj is not None else "has_permission")
+        if target is None:
+            return TRUE  # BasePermission allows
+        fn = self.cg.functions[target]
+        params = [a.arg for a in _params(fn.node)]  # type: ignore[arg-type]
+        bound = {params[3]: obj} if obj and len(params) > 3 else {}
+        checker = self.scope(fn, bound, {METHOD: method} if method else {}, False, vocab, 1)
+        return checker.returns_bool(True) if checker else lit(Atom("OPAQUE", short))
+
+    def _decorator_entry(self, fn: Function, vocab: Vocab, method: object) -> list[DNF]:
+        """Django view decorators and mixins (plan §7.6)."""
+        principal = self.e.models.sources["principal"]
+        out: list[DNF] = []
+        for decorator in getattr(fn.node, "decorator_list", ()):
+            call = decorator if isinstance(decorator, ast.Call) else None
+            name = self.cg.qualify(fn.parent or fn, call.func if call else decorator) or ""
+            short = name.rsplit(".", 1)[-1]
+            if name in principal["admin_decorators"]:
+                out.append(lit(Atom("ROLE", f"@{short}", True, "admin")))
+            elif name in principal["permission_decorators"]:
+                out.append(conj(lit(Atom("AUTHN", f"@{short}")), lit(Atom("OTHER", text(decorator)))))
+            elif name in principal["test_decorators"] and call and call.args:
+                out.append(self._user_test(fn.parent or fn, call.args[0], vocab, method))
+        if fn.cls and set(principal["authn_bases"]) & {b for c in self.cg.mro(fn.cls) for b in self.cg.classes.get(c, ())}:
+            out.append(lit(Atom("AUTHN", "LoginRequiredMixin")))
+        return out
+
+    def _user_test(self, scope: Function, test: ast.expr, vocab: Vocab, method: object) -> DNF:
+        """`user_passes_test(f)`: f's truth with its first parameter bound to the principal."""
+        target = self.cg.by_node[test].qualname if isinstance(test, ast.Lambda) and test in self.cg.by_node else self.cg.resolve(scope, test)[0]
+        fn = self.cg.functions.get(target or "")
+        if fn is None or isinstance(fn.node, ast.Module):
+            return lit(Atom("OPAQUE", text(test)))
+        params = _params(fn.node)
+        bound = {params[0].arg: frozenset({("principal", "")})} if params else {}
+        checker = self.scope(fn, bound, {METHOD: method} if method else {}, False, vocab, 1)
+        if checker is None:
+            return lit(Atom("OPAQUE", text(test)))
+        return classify(checker, fn.node.body, True) if isinstance(fn.node, ast.Lambda) else checker.returns_bool(True)
+
     def analyze(self) -> list[Finding]:
         findings: dict[str, Finding] = {}
         for route in self.e.routes:
@@ -600,7 +774,11 @@ class Authz:
             dependency = self.scope(self.cg.functions[target], {}, {}, self._principal_dependency(target, vocab), vocab, 1)
             entry.append(dependency.allow() if dependency else TRUE)
         entry += [lit(Atom("AUTHN", f"@{d.rsplit('.', 1)[-1]}")) for d in fn.decorators if d in self.authn_decorators]
-        scope = self.scope(fn, bound, {}, False, vocab, 0)
+        method = route.method if route.framework == "django" else None
+        entry += self._decorator_entry(fn, vocab, method)
+        if is_drf(self.cg, fn.cls) or "rest_framework.decorators.api_view" in fn.decorators:
+            entry.append(self.permissions(self.permission_classes(fn, fn.cls), None, vocab, method))
+        scope = self.scope(fn, bound, {METHOD: method} if method else {}, False, vocab, 0)
         if scope is None:
             return
         start = conj(*entry)
@@ -634,11 +812,13 @@ class Authz:
         """A side effect on shared state: a nonlocal / global rebinding, a store into a non-local
         container or into a fetched object, `session.delete(obj)` / `obj.delete()`."""
         def touches(expr: ast.AST) -> bool:
-            names = [n.id for n in _walk(expr) if isinstance(n, ast.Name)]
-            return any(t[0] in OBJ_KINDS for name in names for t in scope.env.get(name, EMPTY))
+            return any(
+                any(t[0] in OBJ_KINDS for t in scope.env.get(n.id, EMPTY)) if isinstance(n, ast.Name) else scope.objref(n)
+                for n in _walk(expr)
+            )
 
-        def holds_object(expr: ast.expr) -> bool:
-            return any(t[0] == "obj" for t in scope.tags(expr, False))
+        def holds_object(expr: ast.expr, collection: bool = False) -> bool:
+            return any(t[0] == "obj" or (collection and t[0] == "coll") for t in scope.tags(expr, False))
 
         targets: list[ast.expr] = []
         if isinstance(stmt, ast.Assign):
@@ -654,8 +834,8 @@ class Authz:
             method, receiver = call.func.attr, call.func.value
             if method in self.e.models.fetches["store"]["write"] and scope.store(receiver):
                 return function or touches(call)
-            if method in self.e.models.fetches["deletes"]:
-                return holds_object(receiver) or any(holds_object(a) for a in call.args)
+            if method in self.e.models.fetches["object_writes"]:
+                return holds_object(receiver, True) or any(holds_object(a) for a in call.args)
             return False
         hit = any(
             (isinstance(t, ast.Name) and t.id in declared)

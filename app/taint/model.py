@@ -19,6 +19,7 @@ class Route:
     file: str
     line: int
     dependencies: tuple[str, ...] = ()
+    safe: tuple[str, ...] = ()  # path parameters a route converter coerces (Django `<int:pk>`)
 
 
 @dataclass(frozen=True, slots=True, order=True)

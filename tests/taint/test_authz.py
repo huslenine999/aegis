@@ -1,4 +1,5 @@
 import json
+import textwrap
 import re
 import shutil
 from dataclasses import replace
@@ -161,3 +162,50 @@ def test_dnf_algebra():
     assert wide == CAPPED  # 2**7 disjuncts
     assert binds(frozenset({admin}), ("admin",), "write") and not binds(frozenset({admin}), ("owner",), "write")
     assert not binds(frozenset({Atom("PUBLIC", "o.public")}), ("public",), "write")
+
+
+def test_policy_infer_drafts_owner_policy_from_models_and_routes(tmp_path, monkeypatch):
+    (tmp_path / "models.py").write_text(textwrap.dedent("""
+        from django.conf import settings
+        from django.db import models
+        from sqlalchemy import Column, ForeignKey, Integer
+        from sqlalchemy.orm import declarative_base
+
+        Base = declarative_base()
+
+        class Note(models.Model):
+            owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+            public = models.BooleanField(default=False)
+
+        class Tag(models.Model):
+            name = models.CharField(max_length=20)
+
+        class Item(Base):
+            __tablename__ = "item"
+            id = Column(Integer, primary_key=True)
+            user_id = Column(Integer, ForeignKey("user.id"))
+        """))
+    (tmp_path / "views.py").write_text(textwrap.dedent("""
+        from django.shortcuts import get_object_or_404
+        from django.urls import path
+        from models import Note, Tag
+
+        def note(request, pk):
+            return get_object_or_404(Note, pk=pk)
+
+        def tags(request):
+            return Tag.objects.all()
+
+        urlpatterns = [path("notes/<int:pk>/", note), path("tags/", tags)]
+        """))
+    out = tmp_path / "draft.authz.yml"
+    assert _run(monkeypatch, "policy", "infer", str(tmp_path), "--output", str(out)) == 0
+    policy = load_policy(out)
+    assert policy.approved_by is None
+    assert policy.objects["note"].owner_fields == ("owner",) and policy.objects["note"].public_flag == "public"
+    assert policy.objects["item"].owner_fields == ("user_id",)
+    assert "tag" not in policy.objects
+    ops = {op.endpoint: op for op in policy.operations}
+    assert (ops["GET /notes/{pk}/"].op, ops["GET /notes/{pk}/"].object, ops["GET /notes/{pk}/"].allow) == ("read", "note", ("owner",))
+    assert (ops["POST /notes/{pk}/"].op, ops["POST /notes/{pk}/"].allow) == ("write", ("owner",))
+    assert ops["GET /tags/"].op == "none"

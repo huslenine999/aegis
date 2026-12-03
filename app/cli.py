@@ -273,12 +273,16 @@ def run_restore(
 
 def _run_taint(args) -> int:
     from .taint import TaintConfig, analyze_project
-    from .taint.policy import check_cases, load_policy
+    from .taint.policy import check_cases, infer_policy, load_policy
     from .taint.report import explain, to_json, to_sarif, to_text
 
     try:
         if args.taint_command == "explain":
             print(explain(json.loads(Path(args.report).read_text()), args.fingerprint), end="")
+            return EXIT_ALLOWED
+        if args.taint_command == "policy" and args.policy_command == "infer":
+            Path(args.output).write_text(infer_policy(Path(args.path)))
+            print(f"Draft policy written to {args.output} (approved_by: null; review before use)")
             return EXIT_ALLOWED
         if args.taint_command == "policy":
             cases = json.loads(Path(args.cases).read_text())["cases"]
@@ -436,6 +440,9 @@ def main():
     policy_check.add_argument("--policy", required=True, help="aegis-authz.yml")
     policy_check.add_argument("--cases", required=True, help="Case list, e.g. rules/bac-matrix-v2.json")
     policy_check.add_argument("--seed", default="lab", help="Fixture ownership the cases refer to (lab)")
+    policy_infer = policy_commands.add_parser("infer", help="Draft a policy from routes and ORM models")
+    policy_infer.add_argument("path", help="Project directory (parsed only, never imported)")
+    policy_infer.add_argument("--output", required=True, help="Draft aegis-authz.yml to write")
     subparsers.add_parser("version", help="Print Aegis version")
 
     args = parser.parse_args()

@@ -402,19 +402,32 @@ def build_callgraph(index: ModuleIndex) -> CallGraph:
         cg.classes[qual] = tuple(q for q in (cg.qualify(scope, b) for b in klass.bases) if q)
     _single_assignments(cg)
     for fn in cg.functions.values():
-        node = fn.node
-        if isinstance(node, _DEFS):
-            fn.decorators = tuple(
-                cg.qualify(fn.parent or fn, d.func if isinstance(d, ast.Call) else d) or "?" for d in node.decorator_list
-            )
-            fn.dependencies = cg.dependencies_of(fn)
-            for decorator in fn.decorators:
-                if decorator in cg.functions:
-                    cg.calls.append(Call(fn.qualname, node.lineno, node.col_offset, decorator, "decorator"))
-            for dependency in fn.dependencies:
-                cg.calls.append(Call(fn.qualname, node.lineno, node.col_offset, dependency, "depends"))
-        for call in own_nodes(node):
-            if isinstance(call, ast.Call):
-                callee, reason = cg.resolve(fn, call.func)
-                cg.calls.append(Call(fn.qualname, call.lineno, call.col_offset, callee, reason))
+        _link(cg, fn)
     return cg
+
+
+def _link(cg: CallGraph, fn: Function) -> None:
+    node = fn.node
+    if isinstance(node, _DEFS):
+        fn.decorators = tuple(
+            cg.qualify(fn.parent or fn, d.func if isinstance(d, ast.Call) else d) or "?" for d in node.decorator_list
+        )
+        fn.dependencies = cg.dependencies_of(fn)
+        for decorator in fn.decorators:
+            if decorator in cg.functions:
+                cg.calls.append(Call(fn.qualname, node.lineno, node.col_offset, decorator, "decorator"))
+        for dependency in fn.dependencies:
+            cg.calls.append(Call(fn.qualname, node.lineno, node.col_offset, dependency, "depends"))
+    for call in own_nodes(node):
+        if isinstance(call, ast.Call):
+            callee, reason = cg.resolve(fn, call.func)
+            cg.calls.append(Call(fn.qualname, call.lineno, call.col_offset, callee, reason))
+
+
+def add_function(cg: CallGraph, qualname: str, parent: Function, node: ast.FunctionDef, cls: str) -> Function:
+    """Register a synthetic method of project class `cls` (a framework default the project does not define)."""
+    fn = Function(qualname, parent.module, node, parent, cls, _locals(node, cg.index, parent.module))
+    cg.functions[qualname] = fn
+    cg.by_node[node] = fn
+    _link(cg, fn)
+    return fn

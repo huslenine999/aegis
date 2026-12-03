@@ -16,7 +16,15 @@ dbapi:
   execute: [execute]
   object: [fetchone]
   collection: [fetchall, fetchmany]
-deletes: [delete]                  # session.delete(obj), obj.delete()
+object_writes: [delete, save, update]  # session.delete(obj), obj.delete(), obj.save(), queryset.update()/.delete()
+django:
+  managers: [objects, _default_manager]
+  shortcuts: {django.shortcuts.get_object_or_404: object, django.shortcuts.get_list_or_404: collection}
+  object: [get, first, last, earliest, latest]
+  collection: [all, filter, exclude, order_by, select_related, prefetch_related, distinct, values, values_list, only, defer, raw]
+  default_querysets: [get_queryset, queryset]  # the view default, when the project does not define it: unscoped
+# Expressions whose items are OBJ_REF values (URL kwargs read through an object, not a parameter).
+objref_shapes: [self.kwargs, request.match_info, self.request.match_info]
 # Used when no policy object applies.
 owner_fields: [owner, owner_id, user_id, user, author, author_id, created_by, created_by_id]
 public_flags: [public, is_public]

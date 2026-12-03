@@ -34,8 +34,9 @@ from app.taint import incremental
 from app.taint.frameworks import discover_routes
 from app.taint.loader import load_project
 from app.taint.model import Finding, Kind, Step, TaintReport
+from app.taint.principal import Shape, shape, source_shapes
 
-ENGINE_VERSION = "0.4.0"
+ENGINE_VERSION = "0.5.0"
 MODEL_FILES = ("deny_exits.yml", "fetches.yml", "propagators.yml", "sanitizers.yml", "sinks.yml", "sources.yml")
 ALL = "all"
 MAX_FACTS = 20_000
@@ -65,6 +66,8 @@ class Models:
     known_types: frozenset[str]
     fetches: dict[str, Any]
     digest: str
+    request_shapes: frozenset[Shape] = frozenset()
+    deny_responses: frozenset[str] = frozenset()
 
 
 @cache
@@ -80,6 +83,7 @@ def load_models() -> Models:
         data["sources.yml"], data["sinks.yml"], sanitizers, propagators,
         frozenset(data["deny_exits.yml"]["noreturn_calls"]), frozenset(propagators["returns"].values()),
         data["fetches.yml"], hashlib.sha256(json.dumps(texts, sort_keys=True).encode()).hexdigest(),
+        source_shapes(data["sources.yml"]["request_shapes"]), frozenset(data["deny_exits.yml"]["deny_responses"]),
     )
 
 
@@ -424,11 +428,13 @@ class _Analysis:
         while isinstance(node, (ast.Attribute, ast.Name, ast.Subscript)):
             if not isinstance(node, ast.Subscript):
                 qual = self.cg.qualify(self.fn, node) or ""
-                for name in self.e.models.sources["request_attributes"]:
-                    if qual == name or qual.startswith(name + "."):
-                        line, col = getattr(expr, "lineno", 0), getattr(expr, "col_offset", 0)
-                        step = Step(self.file, line, col, "source", _code(expr), f"source: {name}")
-                        return {(f"src:{name}@{self.file}:{line}:{col}", True, frozenset()): (step,)}
+                names = [n for n in self.e.models.sources["request_attributes"] if qual == n or qual.startswith(n + ".")]
+                if not names and isinstance(node, ast.Attribute) and shape(node) in self.e.models.request_shapes:
+                    names = [_code(node)]
+                for name in names[:1]:
+                    line, col = getattr(expr, "lineno", 0), getattr(expr, "col_offset", 0)
+                    step = Step(self.file, line, col, "source", _code(expr), f"source: {name}")
+                    return {(f"src:{name}@{self.file}:{line}:{col}", True, frozenset()): (step,)}
             if isinstance(node, ast.Name):
                 break
             node = node.value
@@ -608,8 +614,11 @@ class Engine:
         self.cg: CallGraph = build_callgraph(self.index)
         self.routes = discover_routes(self.cg)
         self.handlers: dict[str, str] = {}
+        self.url_params: dict[str, set[str]] = {}  # django handler -> URL kwargs no converter coerces
         for route in self.routes:
             self.handlers.setdefault(route.handler, route.framework)
+            if route.framework == "django":
+                self.url_params.setdefault(route.handler, set()).update(set(re.findall(r"\{(\w+)\}", route.path)) - set(route.safe))
         self.summaries: dict[str, Summary] = {}
         self.limits: dict[str, str] = {}
         self.hits: dict[str, dict[HitKey, Hit]] = {}
@@ -639,6 +648,8 @@ class Engine:
             return {a.arg: ("flask route parameter", frozenset()) for a in _params(node) if converters.get(a.arg) not in safe}
         if framework == "connexion":
             return {a.arg: ("connexion operation parameter", frozenset()) for a in _params(node)}
+        if framework == "django":
+            return {a.arg: ("django URL parameter", frozenset()) for a in _params(node) if a.arg in self.url_params.get(fn.qualname, ())}
         args = node.args
         positional = [*args.posonlyargs, *args.args]
         defaults = dict(zip([a.arg for a in positional[len(positional) - len(args.defaults):]], args.defaults))

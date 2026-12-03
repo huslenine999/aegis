@@ -55,6 +55,6 @@ def methods(cg: CallGraph, fn: Function, expr: ast.expr | None, default: tuple[s
 
 
 def discover_routes(cg: CallGraph) -> tuple[Route, ...]:
-    from app.taint.frameworks import connexion, fastapi, flask
+    from app.taint.frameworks import aiohttp, connexion, django, fastapi, flask
 
-    return tuple(sorted({*flask.routes(cg), *fastapi.routes(cg), *connexion.routes(cg)}))
+    return tuple(sorted({*flask.routes(cg), *fastapi.routes(cg), *connexion.routes(cg), *aiohttp.routes(cg), *django.routes(cg)}))

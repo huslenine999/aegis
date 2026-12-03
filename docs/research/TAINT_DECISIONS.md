@@ -206,3 +206,61 @@ Format: date · decision · reason · covering test.
   closure effects (`param_to_store`) are not summarized; cross-tool grouping (§10.1, P2-priority).
 - **Timing:** this repo full 6.6 s, warm cache 4.8 s (parse + callgraph + routes dominate),
   cache 7 MB.
+
+## 2026-12-03 · P5
+
+- **Generic views get synthetic methods, not a separate analysis path.** A project class whose
+  MRO has a DRF / Django generic base (`ModelViewSet`, `RetrieveAPIView`, `DetailView`, ...) gets
+  the framework's default action (`retrieve`, `get`, ...) and, unless the project defines one,
+  `get_object` as parsed stubs registered on the class itself (`callgraph.add_function`). So
+  `self.get_object()` / `self.get_queryset()` dispatch to project overrides and the existing
+  authz and taint passes run unchanged. Stub nodes carry the class's line, so generic-view
+  findings point at the `class` line. Not synthesized: `create` (no object), `get_queryset`
+  (an unresolved `self.get_queryset()` / `super().get_queryset()` / `self.queryset` is the
+  unscoped default collection). Covered by `drf_*` and `django_cbv` fixtures.
+- **DRF permissions.** Entry = conjunction of `has_permission` over `@permission_classes`, the
+  class's `permission_classes` (MRO), else `REST_FRAMEWORK["DEFAULT_PERMISSION_CLASSES"]`
+  (literal lists only), else `AllowAny`. `self.check_object_permissions(request, obj)` (in
+  the synthetic `get_object` or project code) adds each class's `has_object_permission` with
+  `obj` bound. Built-ins: `AllowAny` any, `IsAuthenticated` AUTHN, `IsAdminUser` ROLE(admin),
+  `IsAuthenticatedOrReadOnly` AUTHN for unsafe methods. `&` / `|` compose; unknown external
+  classes are OPAQUE. Lists never get object permissions (DRF semantics), so an unscoped list
+  behind `IsOwner` is reported.
+- **`request.method` folds to the route's method on Django routes** (and `SAFE_METHODS` to
+  `(GET, HEAD, OPTIONS)`), so `IsOwnerOrReadOnly` binds writes and a FBV's
+  `if request.method == "POST":` branch is analyzed only on the POST route. Not applied to
+  Flask / FastAPI routes (P1–P4 behavior unchanged). Plain FBVs get GET and POST routes;
+  `@api_view` / `@require_*` narrow them.
+- **Django decorators / mixins:** `login_required`, `LoginRequiredMixin` → AUTHN;
+  `staff_member_required` → ROLE(admin); `user_passes_test(f)` → f's truth with its first
+  parameter bound to the principal (lambda or def); `permission_required` → AUTHN ∧ OTHER
+  (a model permission is not ownership). `method_decorator` on CBVs is not modeled.
+- **Writes:** `obj.save()` and queryset `.update()` / `.delete()` are write sinks. A store
+  followed by `save()` on the same unbound object gives two findings (store and commit),
+  see `django_writes.update_on_post`; the synthetic update actions use `save()`.
+- **OBJ_REF from URL-kwargs mappings:** `self.kwargs[...]`, `request.match_info[...]`
+  (and `.get`). aiohttp handlers have no path parameters, so this is their only OBJ_REF.
+- **Request sources by shape** (`request.GET`, `request.data`, `request.match_info`,
+  `request.post()`, ...; `rules/taint/models/sources.yml` `request_shapes`): any variable
+  named `request` / `self.request`. Django URL kwargs are USER unless an `int` / `uuid`
+  converter or a `\d+` regex group coerces them (`Route.safe`).
+- **Raw-SQL scoping maps placeholders to parameters.** An `owner_column = ?|%s|:name|%(name)s`
+  scopes the fetch only if *that* placeholder's parameter (by position, or by key for a dict /
+  `dict(...)`) is principal-derived. Before, any principal parameter anywhere scoped it, so
+  `WHERE owner_id = ? AND id = ?` with `(note_id, user.id)` was a false SCOPED. Also applies to
+  Django `Model.objects.raw(sql, params)`.
+- **Deny responses by type:** `HttpResponseForbidden` / `HttpResponseNotFound`, aiohttp
+  `HTTPForbidden` / `HTTPNotFound` / `HTTPUnauthorized` returned; `status.HTTP_403_FORBIDDEN`
+  style names read as their code.
+- **`policy infer`:** owned models = SQLAlchemy / SQLModel / Django classes with a
+  `ForeignKey` / `OneToOneField` / `relationship` / `Field(foreign_key=)` to a user model
+  (`user.*`, `User`, `settings.AUTH_USER_MODEL`, `get_user_model()`); `public` / `is_public`
+  columns become the public flag. An endpoint naming exactly one owned model (in the handler or
+  the view's `queryset` / `model`) is drafted `allow: [owner]`; all others `op: none` for
+  review. OpenAPI security schemes are **not** read yet (plan §8.2 bullet 3; cut-list step 2
+  item).
+- **aiohttp:** `RouteTableDef` decorators, `router.add_*` / `add_route`, `web.get(...)` route
+  defs, `web.View` classes. `add_subapp` prefixes are not followed.
+- **Held-out runs (pygoat, dvpwa):** crash check only (`test_engine_survives_heldout_repositories`),
+  stats inspected, findings not read (§13.1). pygoat 258 routes, dvpwa 12; no parse errors,
+  no limits. ENGINE_VERSION 0.5.0.

@@ -12,8 +12,34 @@ request_attributes:
   - flask.request.cookies
   - flask.request.view_args
   - flask.request.stream
+# Request data read through a `request` parameter (Django / DRF / aiohttp), matched by expression
+# shape on any variable of that name; a call (`request.post()`) matches by its function.
+request_shapes:
+  - request.GET
+  - request.POST
+  - request.body
+  - request.FILES
+  - request.META
+  - request.COOKIES
+  - request.headers
+  - request.data
+  - request.query_params
+  - self.request.GET
+  - self.request.POST
+  - self.request.body
+  - self.request.data
+  - self.request.query_params
+  - request.match_info
+  - request.query
+  - request.rel_url
+  - request.cookies
+  - request.post
+  - request.json
+  - request.text
+  - request.read
+  - request.content
 # Route frameworks whose handler parameters carry request data.
-handler_frameworks: [flask, fastapi, connexion]
+handler_frameworks: [flask, fastapi, connexion, django]
 # Parameter annotations that remove USER (FastAPI / Pydantic coercion).
 safe_types:
   - builtins.int
@@ -51,11 +77,26 @@ pattern_cleans: [sql, cmd, path]
 principal:
   names: [flask_login.current_user, flask_login.utils.current_user, flask_jwt_extended.current_user, flask.g.user]
   calls: [flask_jwt_extended.get_jwt_identity, flask_jwt_extended.utils.get_jwt_identity]
-  exprs: ["get_current_user()", "get_current_active_user()", "get_current_active_superuser()"]
+  exprs: ["get_current_user()", "get_current_active_user()", "get_current_active_superuser()", "request.user", "self.request.user"]
   authn_decorators:
     - flask_login.login_required
     - flask_login.utils.login_required
     - flask_jwt_extended.jwt_required
     - flask_jwt_extended.view_decorators.jwt_required
+    - django.contrib.auth.decorators.login_required
+  authn_bases: [django.contrib.auth.mixins.LoginRequiredMixin]
+  admin_decorators: [django.contrib.admin.views.decorators.staff_member_required]
+  test_decorators: [django.contrib.auth.decorators.user_passes_test]     # user_passes_test(f): f(principal) decides
+  permission_decorators: [django.contrib.auth.decorators.permission_required]  # AUTHN plus a non-binding check
+  # DRF permission classes (plan §7.6): any / authenticated / admin / authenticated_writes (reads open).
+  drf_permissions:
+    rest_framework.permissions.AllowAny: any
+    rest_framework.permissions.IsAuthenticated: authenticated
+    rest_framework.permissions.IsAdminUser: admin
+    rest_framework.permissions.IsAuthenticatedOrReadOnly: authenticated_writes
+  drf_default: [rest_framework.permissions.AllowAny]
   role_fields: {admin: [is_admin, is_superuser, is_staff]}
   authn_fields: [is_authenticated]
+# Framework constants folded in conditions.
+constants:
+  rest_framework.permissions.SAFE_METHODS: [GET, HEAD, OPTIONS]

@@ -8,6 +8,7 @@ from app.taint.cfg import build_cfg
 from app.taint.consts import assumption_lookup, prune
 from app.taint.dominance import Dominance
 from app.taint.frameworks import discover_routes
+from app.taint import TaintConfig, analyze_project
 from app.taint.loader import load_project
 
 
@@ -98,3 +99,11 @@ def test_frontend_survives_pinned_python_repositories(repo, name):
     for fn in cg.functions.values():
         cfg = prune(build_cfg(fn.node), assumption_lookup(cg, fn, {}))
         Dominance(cfg)
+
+
+@pytest.mark.parametrize("name", ["pygoat", "dvpwa"])
+def test_engine_survives_heldout_repositories(repo, name):
+    """P5: held-out targets run end to end; no label checks (plan §13.1)."""
+    report = analyze_project(repo(name), TaintConfig())
+    assert report.stats["routes"] > 0
+    assert all(isinstance(path, str) and message for path, message in report.parse_errors)

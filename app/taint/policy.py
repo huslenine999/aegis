@@ -1,5 +1,6 @@
 """Intent policy `aegis-authz.yml`: schema v1, load / validate, endpoint matching, check vs case lists (plan §8)."""
 
+import ast
 import fnmatch
 import hashlib
 import re
@@ -202,3 +203,74 @@ def check_cases(policy: AuthzPolicy, cases: Sequence[Mapping[str, Any]], *, seed
         if decided != case["expected_allowed"]:
             mismatches.append(f"{case['id']}: expected allowed={case['expected_allowed']}, policy says {decided}")
     return mismatches
+
+
+_RELATIONS = frozenset({"ForeignKey", "OneToOneField", "relationship", "Field", "mapped_column", "Column"})
+
+
+def _user_ref(value: str) -> bool:
+    value = value.lower()
+    return value.split(".")[0] in ("user", "users") or value.rsplit(".", 1)[-1] in ("user", "auth_user_model", "get_user_model")
+
+
+def infer_policy(root: Path) -> str:
+    """Draft `aegis-authz.yml` from routes and ORM models (plan §8.2); `approved_by: null` until a human reviews it.
+
+    A model with a ForeignKey / relationship to the user model is an object whose owner fields are
+    those columns. An endpoint whose handler (or view queryset) names exactly one such model is
+    `allow: [owner]` on it; every other endpoint is drafted as `op: none` for review.
+    """
+    from app.taint.callgraph import build_callgraph
+    from app.taint.frameworks import discover_routes
+    from app.taint.loader import load_project
+
+    cg = build_callgraph(load_project(root))
+    routes = discover_routes(cg)
+    objects: dict[str, tuple[str, list[str], str | None]] = {}  # class qualname -> (name, owner fields, public flag)
+    for qual, (scope, klass) in sorted(cg.class_nodes.items()):
+        owners, public = [], None
+        for stmt in klass.body:
+            target = stmt.targets[0] if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 else getattr(stmt, "target", None)
+            value = getattr(stmt, "value", None)
+            if not isinstance(target, ast.Name) or value is None:
+                continue
+            if target.id in ("public", "is_public"):
+                public = target.id
+            for call in (n for n in ast.walk(value) if isinstance(n, ast.Call)):
+                if (cg.qualify(scope, call.func) or "").rsplit(".", 1)[-1] not in _RELATIONS:
+                    continue
+                refs = [*call.args[:1], *(k.value for k in call.keywords if k.arg in ("to", "foreign_key"))]
+                names = [r.value if isinstance(r, ast.Constant) else cg.qualify(scope, r.func if isinstance(r, ast.Call) else r) for r in refs]
+                if any(isinstance(n, str) and _user_ref(n) for n in names) and target.id not in owners:
+                    owners.append(target.id)
+        if owners:
+            objects[qual] = (qual.rsplit(".", 1)[-1].lower(), owners, public)
+    operations: dict[str, dict[str, Any]] = {}
+    for route in routes:
+        endpoint = f"{route.method} {normalize_path(route.path)}"
+        fn = cg.functions.get(route.handler)
+        if endpoint in operations or fn is None:
+            continue
+        exprs: list[tuple[Any, ast.AST]] = [(fn, fn.node)]
+        for cls in cg.mro(fn.cls) if fn.cls else ():
+            exprs += [cg.values[f"{cls}.{a}"] for a in ("queryset", "model") if f"{cls}.{a}" in cg.values]
+        named = {q for scope, node in exprs for n in ast.walk(node) if isinstance(n, (ast.Name, ast.Attribute))
+                 for q in [cg.qualify(scope, n)] if q in objects}
+        op = {"GET": "read", "HEAD": "read", "DELETE": "delete"}.get(route.method, "write")
+        if op == "read" and "{" not in route.path:
+            op = "list"
+        if len(named) == 1:
+            operations[endpoint] = {"endpoint": endpoint, "object": objects[named.pop()][0], "op": op, "allow": ["owner"]}
+        else:
+            operations[endpoint] = {"endpoint": endpoint, "op": "none"}
+    data = {
+        "schema_version": 1, "target": Path(root).resolve().name, "approved_by": None, "approved_at": None,
+        "principal": {"sources": []},
+        "objects": {
+            name: {"owner_fields": owners, **({"public_flag": public} if public else {}), "sensitive_fields": []}
+            for name, owners, public in sorted(objects.values())
+        },
+        "operations": [operations[k] for k in sorted(operations, key=lambda e: (e.split(" ", 1)[1], e))],
+    }
+    header = "# Draft from `aegis taint policy infer` (plan §8.2). Review every entry; `op: none` endpoints need a decision.\n"
+    return header + yaml.safe_dump(data, sort_keys=False)

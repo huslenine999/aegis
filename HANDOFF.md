@@ -105,7 +105,11 @@ Run everything: `make verify` (adds e2e; needs `npm ci` + `npx playwright instal
      `scan.strict: true`; its `taint.enabled` stays `false` until the team approves a
      suppression for (or fixes) the `app/resource_budgets.py` path false positive
      (see `TAINT_DECISIONS.md` P4).
-   - **Next: P5** (aiohttp, Django / DRF, Django ORM fetches, raw-SQL scoping, `policy infer`).
+   - **P5 done** (`taint(p5):` commit): aiohttp and Django / DRF routes (urls, CBVs, routers,
+     `@action`), synthetic generic-view handlers, DRF permissions, Django ORM fetches, placeholder-aware
+     raw-SQL scoping, `aegis taint policy infer`. Engine survives pygoat / dvpwa (no labels read).
+     Pinned checkouts for `AEGIS_TAINT_REPOS` now live in `~/.cache/aegis-taint-repos`.
+   - **Next: P6** (dynamic proof + fusion, `vampi-v1.json` target, `fuse.py`).
    - **Stream B** (eval harness, branch `taint-eval`) not started:
      `git worktree add ../aegis-eval -b taint-eval taint-engine`. B0 must pin
      OWASP Benchmark Python and append the split hash to `TAINT_DECISIONS.md`.
