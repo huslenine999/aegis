@@ -29,14 +29,26 @@ include accepted risk and exclude resolved/false-positive findings; blockers
 also exclude BAC research findings. Finding reconciliation serializes each
 project's writes and loads prior coverage once per relevant scan.
 
-Quick runs Ruff security rules and detect-secrets. Standard adds Semgrep, with
+Quick runs Ruff security rules, detect-secrets, and the Aegis taint engine for
+Python web code. Standard adds Semgrep, with
 Aegis-owned rules for Python, JavaScript/TypeScript, Go, and Java, and OSV. YARA is optional. CodeQL is the opt-in Deep source analyzer for Python and
 JavaScript/TypeScript. A dedicated Compose worker streams admitted source into
 an offline, unprivileged CodeQL child container; the child receives no host
-filesystem mount or application credentials. Removed
-Checkov, Safety, ClamAV, Trivy, and DAST results remain readable as historical
-evidence. New scan decisions do not claim infrastructure, container, malware,
+filesystem mount or application credentials. Stored
+reports of the removed Checkov, Safety, ClamAV, Trivy, and DAST scanners stay
+in the evidence but are no longer turned into findings. New scan decisions do not claim infrastructure, container, malware,
 or runtime testing from CodeQL.
+
+The taint engine runs in the scanner process (the CLI or a scanner worker) on
+the same admitted source copy as the other analyzers. It parses files and never
+imports or executes them. Its intent policy comes only from the trusted
+configuration. The incremental cache used by `--changed` is JSON outside the
+scanned repository (`~/.cache/aegis/taint`), so a committed file cannot steer
+the gate, and a cached summary is reused only when its file, the project
+skeleton, and every callee summary it read are unchanged. `taint-report.json`
+is an artifact of the signed manifest like any scanner report. Runtime proof
+(`aegis bac verify` and `aegis taint fuse`) is a CI or operator step against a
+disposable loopback instance; the workbench does not run it.
 
 ```mermaid
 flowchart LR

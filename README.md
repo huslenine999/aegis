@@ -2,12 +2,14 @@
 
 Private, explainable security gates for small engineering teams.
 
-Aegis scans source code, dependencies, and secrets; turns the results into an allow, block, or operational-error decision;
-and keeps the evidence in a self-hosted project workspace.
+Aegis scans source code, dependencies, and secrets, and follows request data
+through Python web handlers with its own authorization-aware taint engine. It
+turns the results into an allow, block, or operational-error decision, signs
+the evidence, and keeps it in a self-hosted project workspace.
 
 Use it as:
 
-- a local command-line scanner;
+- a local command-line scanner and Git pre-push gate;
 - a pull-request security gate;
 - or a self-hosted workbench for findings, policy, evidence, and remediation.
 
@@ -96,11 +98,12 @@ Exit codes are stable and intended for automation:
 Other useful commands:
 
 ```bash
-aegis scan . --preset quick     # Ruff security rules and detect-secrets
+aegis scan . --preset quick     # Ruff security rules, detect-secrets, taint engine
 aegis scan . --yara            # Optional YARA signature analysis
 aegis scan . --json --quiet     # Machine-readable result
 aegis report --open             # Open the latest HTML report
 aegis install-hook              # Add a Git pre-push gate
+aegis taint scan .              # Taint engine only (Python web code)
 aegis verify-evidence ./scan-manifest.json --public-key YOUR_PINNED_KEY
 ```
 
@@ -189,7 +192,7 @@ The web application turns one-off scanner output into an operational workflow:
 
 | Preset | Intended use | Runtime expectation |
 | --- | --- | --- |
-| **Quick** | Developer feedback | Ruff security rules for Python and detect-secrets |
+| **Quick** | Developer feedback and the pre-push hook | Ruff security rules for Python, detect-secrets, and the taint engine |
 | **Standard** | Pull requests and branch gates | Quick plus Aegis Semgrep rules (Python, JavaScript/TypeScript, Go, Java) and OSV dependency audit |
 | **Deep** | Controlled release audit | Standard plus CodeQL for Python and JavaScript/TypeScript |
 
@@ -214,7 +217,8 @@ with a folder path such as `path: tests/` to the trusted config.
 | Area | Implementation |
 | --- | --- |
 | Python security analysis | Ruff security rules |
-| Pattern and taint analysis | Semgrep with Aegis-owned rules for Python, JavaScript/TypeScript, Go, and Java |
+| Pattern and taint rules | Semgrep with Aegis-owned rules for Python, JavaScript/TypeScript, Go, and Java |
+| Injection and authorization flows | Aegis taint engine for Python web code, judged against an optional intent policy (`aegis-authz.yml`) |
 | Dependency vulnerabilities | OSV, prioritized with CISA KEV and FIRST EPSS |
 | Secrets | detect-secrets |
 | Deeper source analysis | CodeQL in the isolated Deep profile |
@@ -229,7 +233,8 @@ Every rule has labeled vulnerable and safe samples in
 `tests/fixtures/semgrep/`, and the test suite fails on any missed or extra
 match. They are a focused rule set, not a replacement for a full SAST
 ruleset; Deep scans add CodeQL data-flow analysis for Python and
-JavaScript/TypeScript.
+JavaScript/TypeScript. For Python web code, every preset also runs the
+[taint engine](#taint-engine).
 
 ### Exploit-aware dependency severity
 
@@ -276,6 +281,138 @@ complete fixed run exits `0`. Incomplete testing exits `2`. A benchmark exits
 trials contain expected findings. These synthetic results do not establish
 real-world detection accuracy. See [the research protocol](docs/research/BAC_RESEARCH.md).
 BAC does not change Quick, Standard, or Deep scanner coverage.
+
+`aegis bac verify --target FILE` runs the same differential and read-back
+checks against a reviewed API that listens on a numeric loopback address, over
+HTTP only. Tokens come from environment variables named in the target file,
+state-changing cases need `--allow-writes` and a disposable target, and the
+evidence is signed. The taint engine can write such a target file (below).
+
+## Taint engine
+
+The taint engine is Aegis's own static analyzer for Python web applications.
+It parses the project and never imports or runs it. It finds request handlers
+in Flask, FastAPI, Connexion, aiohttp, and Django / Django REST Framework,
+builds control-flow and call graphs, and follows request data through
+assignments, calls, and return values using per-function summaries. It looks
+for two kinds of defect.
+
+**Injection.** Request data that reaches a sink without a sanitizer for that
+sink's class. There are 12 classes: SQL, OS command, code evaluation, file
+path, outbound URL (SSRF), deserialization, server-side template, redirect,
+HTML output (XSS), XML external entities, LDAP, and XPath. Sources, sinks,
+sanitizers, and propagators are data files in `rules/taint/models/`.
+
+**Authorization.** An object read or changed through an ID the caller chose,
+on a path where no check binds it to the caller. The engine tracks what the
+caller *controls* (a value's content) separately from what the caller
+*selects* (which object an ID points to), so an integer ID that is safe for
+SQL is still followed as an object reference. For each read or change it
+collects the checks that dominate it and requires every branch of them to
+compare the object's owner with the caller, require a role the operation
+allows, or, for a read, test the object's public flag. Each finding carries a
+label:
+
+| Label | Meaning |
+| --- | --- |
+| `UNBOUND` | Nothing ties the object to the caller |
+| `AUTHN_ONLY` | The only check proves the caller is logged in |
+| `LATE` | The change happens before the check that should guard it |
+| `OPAQUE` | A check exists but could not be classified, for example an unresolved helper |
+
+Who may do what comes from an intent policy, `aegis-authz.yml`. Without one,
+the engine assumes reads are open to the owner, an admin, or a public object,
+and changes to the owner or an admin, and its authorization findings are
+`medium` confidence. Draft a policy from the routes and ORM models, review it,
+and record the reviewer:
+
+```bash
+aegis taint policy infer . --output aegis-authz.yml
+```
+
+```yaml
+schema_version: 1
+target: my-api
+approved_by: Jane Reviewer      # null until a person has reviewed the draft
+approved_at: "2026-12-04"
+principal:
+  sources:
+    - expr: "current_user(request)"
+  roles:
+    admin: {equals_literal: "admin"}
+objects:
+  document:
+    owner_fields: [owner_id]
+    public_flag: public
+operations:
+  - {endpoint: "GET /documents/{id}",    object: document, op: read,   allow: [owner, admin, public]}
+  - {endpoint: "DELETE /documents/{id}", object: document, op: delete, allow: [owner, admin]}
+  - {endpoint: "GET /admin/users",       op: function, allow: [admin]}
+  - {endpoint: "GET /health",            op: none}
+```
+
+`rules/taint/policies/` has complete examples. Reference the policy from the
+trusted configuration; its path is relative to the configuration file:
+
+```yaml
+taint:
+  enabled: true
+  policy: aegis-authz.yml
+  block_on: high
+```
+
+Every Taint finding has a confidence. `high` is a complete flow to a sink
+matched by type, or an authorization finding under an approved policy.
+`medium` means a step was assumed, the sink matched by method name only, the
+policy is missing or unapproved, or the check is `OPAQUE`. `low` means an
+analysis limit was reached. In `aegis scan`, a Taint finding blocks when its
+severity is in `fail_on` and its confidence is at least `taint.block_on`
+(default `high`); lower tiers are warnings, with their flow in `report.md` and
+in SARIF `codeFlows`. `taint-report.json` is signed into the evidence
+manifest, and Taint findings take the usual suppressions. The `taint:`
+section also accepts `assume` (constants to fold), `principal_sources`,
+`deny_statuses` (default 401, 403, 404), `max_file_bytes`, and `timeout`.
+
+The pre-push hook from `aegis install-hook` runs `aegis scan --preset quick
+--changed --push-refs-stdin --strict`. It reads the pushed refs from Git,
+re-analyzes only what changed, and reuses cached function summaries kept
+outside the repository (`~/.cache/aegis/taint`); the result equals a full
+scan. Like any scan, the hook ignores configuration inside the repository, so
+without `--config` it blocks on injection findings and shows authorization
+findings as warnings. To gate pushes on an approved policy, add `--config`
+with a trusted configuration to the `aegis scan` line in
+`.git/hooks/pre-push`.
+
+Run the engine on its own, or explain one finding:
+
+```bash
+aegis taint scan . --policy aegis-authz.yml --sarif taint.sarif
+aegis taint explain 3f9c2a1b       # one finding's flow, by fingerprint prefix
+```
+
+**Runtime proof.** A static authorization finding is a suspect. With a
+`fixtures:` block in the policy (base URL, actors, the attacker, and one owned
+object per kind), `aegis taint scan --emit-target-cases target.json` writes a
+`bac verify` target with a case for each suspect, marked `reviewed: false`.
+After review, run it against a disposable test instance and fuse the reports:
+
+```bash
+aegis bac verify --target target.json --allow-writes --output bac-run/
+aegis taint fuse --static taint-report.json --dynamic bac-run/report.json --output fused/
+```
+
+| Verdict | Meaning |
+| --- | --- |
+| `PROVEN` | The suspect's request took effect for a non-owner at runtime |
+| `SUSPECT` | Not confirmed at runtime (tested without a violation, or not tested) |
+| `WRONG_CHECK` | A runtime violation where static analysis saw a binding check: the check binds the wrong thing |
+| `PASS` | An `OPAQUE` finding that runtime testing did not confirm |
+
+The fused report is signed. The engine covers Python only and does not follow
+data through databases, queues, or other services; other languages stay with
+Semgrep and CodeQL. The protocol, design decisions, and frozen evaluation are
+in [the taint protocol](docs/research/TAINT_PROTOCOL.md) and
+[decision log](docs/research/TAINT_DECISIONS.md).
 
 ## Project configuration
 
@@ -576,6 +713,18 @@ Benchmark results are in [`benchmarks/results/`](benchmarks/results/README.md):
   re-run, 14 of the 16 Semgrep ERROR findings were true; on the three
   maintained applications, 1 of 2 was. Seven release-blocking false alarms
   found in that run were fixed before the final run.
+- Taint engine, frozen at tag `taint-freeze-v1` before the held-out run
+  ([results](benchmarks/results/taint-2026-12-04/results.md)): on the 861-case
+  evaluation split of OWASP Benchmark Python, a true-positive rate of 50.5%
+  and a false-positive rate of 3.1% (score 47.4%, the highest of the five tools
+  compared), with 157 of the 166 in-scope vulnerable cases found. It found
+  every documented authorization flaw in VAmPI; the other tools reported none.
+  Replaying 128 commits from five repositories, incremental analysis took a
+  median of at most 0.37 s per push and matched a full analysis every time. It
+  detected the vulnerable version in only 3 of 11 real advisory fix pairs.
+  Two post-freeze fixes (tags `taint-postfreeze-v1` and `-v2`) cut
+  authorization false alarms to 0 on VAmPI and 1 on dvpwa; the second was
+  diagnosed on VAmPI code, so those numbers are not held-out results.
 
 Docker-level isolation probes of the CodeQL analysis container pass with the
 pinned image (`aegis-codeql@sha256:74982310…`, which adds Node.js for TypeScript). The Deep worker that starts the container is still privileged
@@ -602,6 +751,9 @@ questions and release gates.
 Research (`docs/research/`):
 
 - [BAC research protocol](docs/research/BAC_RESEARCH.md)
+- [Taint engine protocol](docs/research/TAINT_PROTOCOL.md)
+- [Taint engine decision log](docs/research/TAINT_DECISIONS.md)
+- [Taint engine plan](docs/research/TAINT_ENGINE_PLAN.md)
 - [Thesis team guide](docs/research/THESIS_TEAM_GUIDE.md)
 - [Thesis outline](docs/research/THESIS_OUTLINE.md)
 - [Capstone review](docs/research/CAPSTONE_REVIEW.md)
