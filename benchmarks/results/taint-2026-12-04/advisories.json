@@ -1,0 +1,1181 @@
+{
+  "pairs": [
+    {
+      "class": "authz",
+      "detectors": {
+        "bandit": {
+          "fix": [],
+          "vuln": []
+        },
+        "ruff": {
+          "fix": [],
+          "vuln": []
+        },
+        "semgrep": {
+          "fix": [
+            [
+              "backend/open_webui/routers/auths.py",
+              1636
+            ],
+            [
+              "backend/open_webui/utils/oauth.py",
+              1934
+            ],
+            [
+              "backend/open_webui/utils/oauth.py",
+              1943
+            ]
+          ],
+          "vuln": [
+            [
+              "backend/open_webui/routers/auths.py",
+              1636
+            ],
+            [
+              "backend/open_webui/utils/oauth.py",
+              1850
+            ],
+            [
+              "backend/open_webui/utils/oauth.py",
+              1859
+            ]
+          ]
+        }
+      },
+      "errors": {
+        "aegis": "fix: RecursionError: maximum recursion depth exceeded",
+        "codeql": "fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable."
+      },
+      "fix_sha": "d799e81edbdc971c6deb096b6474cd95b93504bf",
+      "fix_spans": [
+        [
+          "backend/open_webui/routers/auths.py",
+          1585,
+          1725
+        ],
+        [
+          "backend/open_webui/utils/oauth.py",
+          1501,
+          1586
+        ],
+        [
+          "backend/open_webui/utils/oauth.py",
+          1901,
+          2215
+        ]
+      ],
+      "ghsa_id": "GHSA-wvm9-9g5j-623f",
+      "repo": "open-webui/open-webui",
+      "vuln_sha": "c0d09a5de93d48517efe043ea2f4a2f6a7a44fc3",
+      "vuln_spans": [
+        [
+          "backend/open_webui/routers/auths.py",
+          1585,
+          1708
+        ],
+        [
+          "backend/open_webui/utils/oauth.py",
+          1501,
+          1586
+        ],
+        [
+          "backend/open_webui/utils/oauth.py",
+          1817,
+          2195
+        ]
+      ]
+    },
+    {
+      "class": "authz",
+      "detectors": {
+        "aegis-all": {
+          "fix": [],
+          "vuln": []
+        },
+        "aegis-high": {
+          "fix": [],
+          "vuln": []
+        },
+        "bandit": {
+          "fix": [],
+          "vuln": []
+        },
+        "ruff": {
+          "fix": [],
+          "vuln": []
+        },
+        "semgrep": {
+          "fix": [],
+          "vuln": []
+        }
+      },
+      "errors": {
+        "codeql": "fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable."
+      },
+      "fix_sha": "c4cf995a2803bdbe388addfc2b0f323277efc0e1",
+      "fix_spans": [
+        [
+          "src/pyload/core/api/__init__.py",
+          214,
+          289
+        ]
+      ],
+      "ghsa_id": "GHSA-4744-96p5-mp2j",
+      "repo": "pyload/pyload",
+      "vuln_sha": "33c55da084320430edfd941b60e3da0eb1be9443",
+      "vuln_spans": [
+        [
+          "src/pyload/core/api/__init__.py",
+          214,
+          278
+        ]
+      ]
+    },
+    {
+      "class": "authz",
+      "detectors": {
+        "bandit": {
+          "fix": [],
+          "vuln": []
+        },
+        "ruff": {
+          "fix": [],
+          "vuln": []
+        },
+        "semgrep": {
+          "fix": [],
+          "vuln": []
+        }
+      },
+      "errors": {
+        "aegis": "fix: RecursionError: maximum recursion depth exceeded",
+        "codeql": "fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable."
+      },
+      "fix_sha": "6989066af33fdcb03588fd71a1a67f8fc5ef12c9",
+      "fix_spans": [
+        [
+          "mlflow/server/auth/__init__.py",
+          2731,
+          2772
+        ]
+      ],
+      "ghsa_id": "GHSA-w5xq-c4pf-ghq7",
+      "repo": "mlflow/mlflow",
+      "vuln_sha": "6478047a6e466f337f9f6946d62b93aa6b356ed0",
+      "vuln_spans": [
+        [
+          "mlflow/server/auth/__init__.py",
+          2708,
+          2748
+        ]
+      ]
+    },
+    {
+      "class": "authz",
+      "detectors": {
+        "aegis-all": {
+          "fix": [],
+          "vuln": []
+        },
+        "aegis-high": {
+          "fix": [],
+          "vuln": []
+        },
+        "bandit": {
+          "fix": [],
+          "vuln": []
+        },
+        "ruff": {
+          "fix": [],
+          "vuln": []
+        },
+        "semgrep": {
+          "fix": [],
+          "vuln": []
+        }
+      },
+      "errors": {
+        "codeql": "fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable."
+      },
+      "fix_sha": "846568c7a5d8ce9e71e56e4c213f027c04909753",
+      "fix_spans": [
+        [
+          "src/praisonai-platform/praisonai_platform/api/routes/issues.py",
+          33,
+          70
+        ],
+        [
+          "src/praisonai-platform/praisonai_platform/api/routes/issues.py",
+          110,
+          153
+        ],
+        [
+          "src/praisonai-platform/praisonai_platform/api/routes/projects.py",
+          107,
+          118
+        ],
+        [
+          "src/praisonai-platform/praisonai_platform/services/project_service.py",
+          108,
+          121
+        ]
+      ],
+      "ghsa_id": "GHSA-c78w-2q4r-68r7",
+      "repo": "MervinPraison/PraisonAI",
+      "vuln_sha": "2c2678d192a46309a635e011115400d3c3417728",
+      "vuln_spans": [
+        [
+          "src/praisonai-platform/praisonai_platform/api/routes/issues.py",
+          27,
+          56
+        ],
+        [
+          "src/praisonai-platform/praisonai_platform/api/routes/issues.py",
+          96,
+          125
+        ],
+        [
+          "src/praisonai-platform/praisonai_platform/api/routes/projects.py",
+          107,
+          118
+        ],
+        [
+          "src/praisonai-platform/praisonai_platform/services/project_service.py",
+          108,
+          118
+        ]
+      ]
+    },
+    {
+      "class": "authz",
+      "detectors": {
+        "aegis-all": {
+          "fix": [],
+          "vuln": [
+            [
+              "wger/nutrition/api/views.py",
+              357
+            ],
+            [
+              "wger/nutrition/api/views.py",
+              403
+            ]
+          ]
+        },
+        "aegis-high": {
+          "fix": [],
+          "vuln": []
+        },
+        "bandit": {
+          "fix": [],
+          "vuln": []
+        },
+        "ruff": {
+          "fix": [],
+          "vuln": []
+        },
+        "semgrep": {
+          "fix": [],
+          "vuln": []
+        }
+      },
+      "errors": {
+        "codeql": "fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable."
+      },
+      "fix_sha": "29876a1954fe959e4b58ef070170e81703dab60e",
+      "fix_spans": [
+        [
+          "wger/nutrition/api/views.py",
+          295,
+          303
+        ],
+        [
+          "wger/nutrition/api/views.py",
+          351,
+          357
+        ],
+        [
+          "wger/nutrition/api/views.py",
+          398,
+          403
+        ]
+      ],
+      "ghsa_id": "GHSA-g8gc-6c4h-jg86",
+      "repo": "wger-project/wger",
+      "vuln_sha": "a912c313b8fec21469ff47e6f51a1040d03c92e8",
+      "vuln_spans": [
+        [
+          "wger/nutrition/api/views.py",
+          295,
+          303
+        ],
+        [
+          "wger/nutrition/api/views.py",
+          351,
+          357
+        ],
+        [
+          "wger/nutrition/api/views.py",
+          398,
+          403
+        ]
+      ]
+    },
+    {
+      "class": "authz",
+      "detectors": {
+        "aegis-all": {
+          "fix": [],
+          "vuln": []
+        },
+        "aegis-high": {
+          "fix": [],
+          "vuln": []
+        },
+        "bandit": {
+          "fix": [],
+          "vuln": []
+        },
+        "ruff": {
+          "fix": [],
+          "vuln": []
+        },
+        "semgrep": {
+          "fix": [],
+          "vuln": []
+        }
+      },
+      "errors": {
+        "codeql": "fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable."
+      },
+      "fix_sha": "ac65b82eeeeaa670e09a83c7da65cbac7e89f8db",
+      "fix_spans": [
+        [
+          "airflow/www/auth.py",
+          34,
+          68
+        ]
+      ],
+      "ghsa_id": "GHSA-2h84-3crq-vgfj",
+      "repo": "apache/airflow",
+      "vuln_sha": "2a79fb74fd7203fe82b9384af42a59b3a41f84e9",
+      "vuln_spans": [
+        [
+          "airflow/www/auth.py",
+          34,
+          67
+        ]
+      ]
+    },
+    {
+      "class": "injection",
+      "detectors": {
+        "aegis-all": {
+          "fix": [
+            [
+              "cps/helper.py",
+              740
+            ]
+          ],
+          "vuln": [
+            [
+              "cps/helper.py",
+              740
+            ]
+          ]
+        },
+        "aegis-high": {
+          "fix": [
+            [
+              "cps/helper.py",
+              740
+            ]
+          ],
+          "vuln": [
+            [
+              "cps/helper.py",
+              740
+            ]
+          ]
+        },
+        "bandit": {
+          "fix": [
+            [
+              "cps/helper.py",
+              737
+            ]
+          ],
+          "vuln": []
+        },
+        "ruff": {
+          "fix": [
+            [
+              "cps/helper.py",
+              737
+            ]
+          ],
+          "vuln": []
+        },
+        "semgrep": {
+          "fix": [],
+          "vuln": []
+        }
+      },
+      "errors": {
+        "codeql": "fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable."
+      },
+      "fix_sha": "965352c8d96c9eae7a6867ff76b0db137d04b0b8",
+      "fix_spans": [
+        [
+          "cps/helper.py",
+          732,
+          751
+        ]
+      ],
+      "ghsa_id": "GHSA-h65g-jfqg-2w6m",
+      "repo": "janeczku/calibre-web",
+      "vuln_sha": "8007e450b3178f517b83b0989744c6df38867932",
+      "vuln_spans": [
+        [
+          "cps/helper.py",
+          732,
+          751
+        ]
+      ]
+    },
+    {
+      "class": "injection",
+      "detectors": {
+        "aegis-all": {
+          "fix": [],
+          "vuln": []
+        },
+        "aegis-high": {
+          "fix": [],
+          "vuln": []
+        },
+        "bandit": {
+          "fix": [],
+          "vuln": []
+        },
+        "ruff": {
+          "fix": [],
+          "vuln": []
+        },
+        "semgrep": {
+          "fix": [],
+          "vuln": []
+        }
+      },
+      "errors": {
+        "codeql": "fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable."
+      },
+      "fix_sha": "a1b89e2a24e1911a40389ace2153a37f4eea92a9",
+      "fix_spans": [
+        [
+          "nicegui/app/app.py",
+          275,
+          281
+        ]
+      ],
+      "ghsa_id": "GHSA-hxp3-63hc-5366",
+      "repo": "zauberzeug/nicegui",
+      "vuln_sha": "a8fd25b7d5e23afb1952d0f60a1940e18b5f1ca8",
+      "vuln_spans": [
+        [
+          "nicegui/app/app.py",
+          275,
+          280
+        ]
+      ]
+    },
+    {
+      "class": "injection",
+      "detectors": {
+        "aegis-all": {
+          "fix": [
+            [
+              "src/llamafactory/api/chat.py",
+              123
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              125
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              128
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              136
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              141
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              149
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              154
+            ]
+          ],
+          "vuln": [
+            [
+              "src/llamafactory/api/chat.py",
+              123
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              124
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              126
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              134
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              137
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              145
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              148
+            ]
+          ]
+        },
+        "aegis-high": {
+          "fix": [],
+          "vuln": []
+        },
+        "bandit": {
+          "fix": [
+            [
+              "src/llamafactory/api/chat.py",
+              128
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              141
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              154
+            ]
+          ],
+          "vuln": [
+            [
+              "src/llamafactory/api/chat.py",
+              126
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              137
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              148
+            ]
+          ]
+        },
+        "codeql": {
+          "fix": [],
+          "vuln": []
+        },
+        "ruff": {
+          "fix": [
+            [
+              "src/llamafactory/api/chat.py",
+              128
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              141
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              154
+            ]
+          ],
+          "vuln": [
+            [
+              "src/llamafactory/api/chat.py",
+              126
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              137
+            ],
+            [
+              "src/llamafactory/api/chat.py",
+              148
+            ]
+          ]
+        },
+        "semgrep": {
+          "fix": [],
+          "vuln": []
+        }
+      },
+      "errors": {},
+      "fix_sha": "95b7188090a1018935c9dc072bfc97f24f1c96e9",
+      "fix_spans": [
+        [
+          "src/llamafactory/api/chat.py",
+          73,
+          175
+        ]
+      ],
+      "ghsa_id": "GHSA-527m-2xhr-j27g",
+      "repo": "hiyouga/LLaMAFactory",
+      "vuln_sha": "d5bb4e6394409394c4a892571a5bc94fadd874c7",
+      "vuln_spans": [
+        [
+          "src/llamafactory/api/chat.py",
+          73,
+          169
+        ]
+      ]
+    },
+    {
+      "class": "injection",
+      "detectors": {
+        "aegis-all": {
+          "fix": [],
+          "vuln": []
+        },
+        "aegis-high": {
+          "fix": [],
+          "vuln": []
+        },
+        "bandit": {
+          "fix": [],
+          "vuln": []
+        },
+        "ruff": {
+          "fix": [],
+          "vuln": []
+        },
+        "semgrep": {
+          "fix": [],
+          "vuln": []
+        }
+      },
+      "errors": {
+        "codeql": "fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable."
+      },
+      "fix_sha": "6f25326779fd1f528198098d6287c5a863176fc0",
+      "fix_spans": [
+        [
+          "fugue/rpc/flask.py",
+          54,
+          63
+        ],
+        [
+          "fugue/rpc/flask.py",
+          79,
+          92
+        ]
+      ],
+      "ghsa_id": "GHSA-xv5p-fjw5-vrj6",
+      "repo": "fugue-project/fugue",
+      "vuln_sha": "16416af693d03749fc875a42dc9e97fcfb0362c2",
+      "vuln_spans": [
+        [
+          "fugue/rpc/flask.py",
+          54,
+          62
+        ],
+        [
+          "fugue/rpc/flask.py",
+          78,
+          83
+        ]
+      ]
+    },
+    {
+      "class": "injection",
+      "detectors": {
+        "aegis-all": {
+          "fix": [],
+          "vuln": []
+        },
+        "aegis-high": {
+          "fix": [],
+          "vuln": []
+        },
+        "bandit": {
+          "fix": [],
+          "vuln": [
+            [
+              "lmdeploy/pytorch/config.py",
+              60
+            ],
+            [
+              "lmdeploy/pytorch/config.py",
+              633
+            ]
+          ]
+        },
+        "codeql": {
+          "fix": [],
+          "vuln": []
+        },
+        "ruff": {
+          "fix": [],
+          "vuln": [
+            [
+              "lmdeploy/pytorch/config.py",
+              60
+            ],
+            [
+              "lmdeploy/pytorch/config.py",
+              633
+            ]
+          ]
+        },
+        "semgrep": {
+          "fix": [],
+          "vuln": [
+            [
+              "lmdeploy/pytorch/config.py",
+              60
+            ],
+            [
+              "lmdeploy/pytorch/config.py",
+              633
+            ]
+          ]
+        }
+      },
+      "errors": {},
+      "fix_sha": "71d64a339edb901e9005358e0633fbbab367d626",
+      "fix_spans": [
+        [
+          "lmdeploy/pytorch/config.py",
+          17,
+          67
+        ],
+        [
+          "lmdeploy/pytorch/config.py",
+          598,
+          658
+        ],
+        [
+          "lmdeploy/vl/media/connection.py",
+          54,
+          71
+        ]
+      ],
+      "ghsa_id": "GHSA-6w67-hwm5-92mq",
+      "repo": "InternLM/lmdeploy",
+      "vuln_sha": "819a80836e991ca3f427b0e85faca159083d3d40",
+      "vuln_spans": [
+        [
+          "lmdeploy/pytorch/config.py",
+          17,
+          61
+        ],
+        [
+          "lmdeploy/pytorch/config.py",
+          592,
+          649
+        ],
+        [
+          "lmdeploy/vl/media/connection.py",
+          23,
+          37
+        ]
+      ]
+    }
+  ],
+  "provenance": {
+    "ablate": [],
+    "command": [
+      "scripts/run_taint_benchmark.py",
+      "run",
+      "--suite",
+      "all",
+      "--frozen",
+      "taint-freeze-v1",
+      "--detectors",
+      "aegis,semgrep,bandit,ruff,codeql",
+      "--output",
+      "benchmarks/results/taint-2026-12-04"
+    ],
+    "engine_commit": "6d48c38091fa09b14037ce6cac8743e26aafc4f1",
+    "engine_dirty": false,
+    "engine_version": "0.6.1",
+    "frozen": "taint-freeze-v1",
+    "frozen_commit": "6d48c38091fa09b14037ce6cac8743e26aafc4f1",
+    "hardware": {
+      "cpus": 8,
+      "machine": "arm64",
+      "system": "Darwin"
+    },
+    "post_freeze": false,
+    "post_freeze_diff": "",
+    "python": "3.13.0",
+    "role": "held-out"
+  },
+  "scores": {
+    "aegis-all": {
+      "all": {
+        "both": 1,
+        "both_ci": [
+          0.019890887638544907,
+          0.434999705576656
+        ],
+        "flagged_on_vuln": 3,
+        "flagged_on_vuln_ci": [
+          0.1205838183869109,
+          0.6457978644196036
+        ],
+        "n": 9,
+        "silent_on_fix": 7,
+        "silent_on_fix_ci": [
+          0.45258896910698887,
+          0.9367748928821533
+        ],
+        "too_few": true
+      },
+      "authz": {
+        "both": 1,
+        "both_ci": [
+          0.04558726080970055,
+          0.6993581574175981
+        ],
+        "flagged_on_vuln": 1,
+        "flagged_on_vuln_ci": [
+          0.04558726080970055,
+          0.6993581574175981
+        ],
+        "n": 4,
+        "silent_on_fix": 4,
+        "silent_on_fix_ci": [
+          0.5101091635454027,
+          1.0
+        ],
+        "too_few": true
+      },
+      "injection": {
+        "both": 0,
+        "both_ci": [
+          0.0,
+          0.43448246478317476
+        ],
+        "flagged_on_vuln": 2,
+        "flagged_on_vuln_ci": [
+          0.11762077423264783,
+          0.769275718723987
+        ],
+        "n": 5,
+        "silent_on_fix": 3,
+        "silent_on_fix_ci": [
+          0.2307242812760128,
+          0.882379225767352
+        ],
+        "too_few": true
+      }
+    },
+    "aegis-high": {
+      "all": {
+        "both": 0,
+        "both_ci": [
+          0.0,
+          0.2991450484195441
+        ],
+        "flagged_on_vuln": 1,
+        "flagged_on_vuln_ci": [
+          0.019890887638544907,
+          0.434999705576656
+        ],
+        "n": 9,
+        "silent_on_fix": 8,
+        "silent_on_fix_ci": [
+          0.5650002944233439,
+          0.9801091123614551
+        ],
+        "too_few": true
+      },
+      "authz": {
+        "both": 0,
+        "both_ci": [
+          0.0,
+          0.4898908364545973
+        ],
+        "flagged_on_vuln": 0,
+        "flagged_on_vuln_ci": [
+          0.0,
+          0.4898908364545973
+        ],
+        "n": 4,
+        "silent_on_fix": 4,
+        "silent_on_fix_ci": [
+          0.5101091635454027,
+          1.0
+        ],
+        "too_few": true
+      },
+      "injection": {
+        "both": 0,
+        "both_ci": [
+          0.0,
+          0.43448246478317476
+        ],
+        "flagged_on_vuln": 1,
+        "flagged_on_vuln_ci": [
+          0.03622410863243014,
+          0.6244653702374747
+        ],
+        "n": 5,
+        "silent_on_fix": 4,
+        "silent_on_fix_ci": [
+          0.37553462976252533,
+          0.9637758913675698
+        ],
+        "too_few": true
+      }
+    },
+    "bandit": {
+      "all": {
+        "both": 1,
+        "both_ci": [
+          0.016232172885884855,
+          0.37735843645159567
+        ],
+        "flagged_on_vuln": 2,
+        "flagged_on_vuln_ci": [
+          0.05136768974608513,
+          0.4769805619608442
+        ],
+        "n": 11,
+        "silent_on_fix": 9,
+        "silent_on_fix_ci": [
+          0.523019438039156,
+          0.9486323102539149
+        ],
+        "too_few": true
+      },
+      "authz": {
+        "both": 0,
+        "both_ci": [
+          2.7755575615628914e-17,
+          0.3903342879021653
+        ],
+        "flagged_on_vuln": 0,
+        "flagged_on_vuln_ci": [
+          2.7755575615628914e-17,
+          0.3903342879021653
+        ],
+        "n": 6,
+        "silent_on_fix": 6,
+        "silent_on_fix_ci": [
+          0.6096657120978346,
+          1.0
+        ],
+        "too_few": true
+      },
+      "injection": {
+        "both": 1,
+        "both_ci": [
+          0.03622410863243014,
+          0.6244653702374747
+        ],
+        "flagged_on_vuln": 2,
+        "flagged_on_vuln_ci": [
+          0.11762077423264783,
+          0.769275718723987
+        ],
+        "n": 5,
+        "silent_on_fix": 3,
+        "silent_on_fix_ci": [
+          0.2307242812760128,
+          0.882379225767352
+        ],
+        "too_few": true
+      }
+    },
+    "codeql": {
+      "all": {
+        "both": 0,
+        "both_ci": [
+          0.0,
+          0.6576197724933469
+        ],
+        "flagged_on_vuln": 0,
+        "flagged_on_vuln_ci": [
+          0.0,
+          0.6576197724933469
+        ],
+        "n": 2,
+        "silent_on_fix": 2,
+        "silent_on_fix_ci": [
+          0.34238022750665303,
+          1.0
+        ],
+        "too_few": true
+      },
+      "authz": {
+        "both": 0,
+        "both_ci": null,
+        "flagged_on_vuln": 0,
+        "flagged_on_vuln_ci": null,
+        "n": 0,
+        "silent_on_fix": 0,
+        "silent_on_fix_ci": null,
+        "too_few": true
+      },
+      "injection": {
+        "both": 0,
+        "both_ci": [
+          0.0,
+          0.6576197724933469
+        ],
+        "flagged_on_vuln": 0,
+        "flagged_on_vuln_ci": [
+          0.0,
+          0.6576197724933469
+        ],
+        "n": 2,
+        "silent_on_fix": 2,
+        "silent_on_fix_ci": [
+          0.34238022750665303,
+          1.0
+        ],
+        "too_few": true
+      }
+    },
+    "ruff": {
+      "all": {
+        "both": 1,
+        "both_ci": [
+          0.016232172885884855,
+          0.37735843645159567
+        ],
+        "flagged_on_vuln": 2,
+        "flagged_on_vuln_ci": [
+          0.05136768974608513,
+          0.4769805619608442
+        ],
+        "n": 11,
+        "silent_on_fix": 9,
+        "silent_on_fix_ci": [
+          0.523019438039156,
+          0.9486323102539149
+        ],
+        "too_few": true
+      },
+      "authz": {
+        "both": 0,
+        "both_ci": [
+          2.7755575615628914e-17,
+          0.3903342879021653
+        ],
+        "flagged_on_vuln": 0,
+        "flagged_on_vuln_ci": [
+          2.7755575615628914e-17,
+          0.3903342879021653
+        ],
+        "n": 6,
+        "silent_on_fix": 6,
+        "silent_on_fix_ci": [
+          0.6096657120978346,
+          1.0
+        ],
+        "too_few": true
+      },
+      "injection": {
+        "both": 1,
+        "both_ci": [
+          0.03622410863243014,
+          0.6244653702374747
+        ],
+        "flagged_on_vuln": 2,
+        "flagged_on_vuln_ci": [
+          0.11762077423264783,
+          0.769275718723987
+        ],
+        "n": 5,
+        "silent_on_fix": 3,
+        "silent_on_fix_ci": [
+          0.2307242812760128,
+          0.882379225767352
+        ],
+        "too_few": true
+      }
+    },
+    "semgrep": {
+      "all": {
+        "both": 1,
+        "both_ci": [
+          0.016232172885884855,
+          0.37735843645159567
+        ],
+        "flagged_on_vuln": 2,
+        "flagged_on_vuln_ci": [
+          0.05136768974608513,
+          0.4769805619608442
+        ],
+        "n": 11,
+        "silent_on_fix": 10,
+        "silent_on_fix_ci": [
+          0.6226415635484043,
+          0.9837678271141151
+        ],
+        "too_few": true
+      },
+      "authz": {
+        "both": 0,
+        "both_ci": [
+          2.7755575615628914e-17,
+          0.3903342879021653
+        ],
+        "flagged_on_vuln": 1,
+        "flagged_on_vuln_ci": [
+          0.030053369748306635,
+          0.5635028221864702
+        ],
+        "n": 6,
+        "silent_on_fix": 5,
+        "silent_on_fix_ci": [
+          0.43649717781352987,
+          0.9699466302516935
+        ],
+        "too_few": true
+      },
+      "injection": {
+        "both": 1,
+        "both_ci": [
+          0.03622410863243014,
+          0.6244653702374747
+        ],
+        "flagged_on_vuln": 1,
+        "flagged_on_vuln_ci": [
+          0.03622410863243014,
+          0.6244653702374747
+        ],
+        "n": 5,
+        "silent_on_fix": 5,
+        "silent_on_fix_ci": [
+          0.5655175352168251,
+          1.0
+        ],
+        "too_few": true
+      }
+    }
+  },
+  "screening_sha256": "d2646a9cd039f8f94b514a3b48a883fab9a538e89cef7b3592d9bbe7512be596",
+  "suite": "advisories",
+  "truth_sha256": "0f067b64a921795ec783438fad6a7969a70d5188924e2744e4fabd9a2faceb37"
+}

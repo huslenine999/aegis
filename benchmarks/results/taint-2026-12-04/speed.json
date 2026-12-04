@@ -1,0 +1,75 @@
+{
+  "commits": 30,
+  "provenance": {
+    "ablate": [],
+    "command": [
+      "scripts/run_taint_benchmark.py",
+      "run",
+      "--suite",
+      "all",
+      "--frozen",
+      "taint-freeze-v1",
+      "--detectors",
+      "aegis,semgrep,bandit,ruff,codeql",
+      "--output",
+      "benchmarks/results/taint-2026-12-04"
+    ],
+    "engine_commit": "6d48c38091fa09b14037ce6cac8743e26aafc4f1",
+    "engine_dirty": false,
+    "engine_version": "0.6.1",
+    "frozen": "taint-freeze-v1",
+    "frozen_commit": "6d48c38091fa09b14037ce6cac8743e26aafc4f1",
+    "hardware": {
+      "cpus": 8,
+      "machine": "arm64",
+      "system": "Darwin"
+    },
+    "post_freeze": false,
+    "post_freeze_diff": "",
+    "python": "3.13.0",
+    "role": "held-out"
+  },
+  "repositories": {
+    "VAmPI": {
+      "cache_bytes": 40176,
+      "median_changed_seconds": null,
+      "median_full_seconds": null,
+      "p95_changed_seconds": null,
+      "peak_rss_mb": 107.9,
+      "pushes": []
+    },
+    "dvpwa": {
+      "cache_bytes": 46044,
+      "median_changed_seconds": null,
+      "median_full_seconds": null,
+      "p95_changed_seconds": null,
+      "peak_rss_mb": 107.9,
+      "pushes": []
+    },
+    "full-stack-fastapi-template": {
+      "cache_bytes": 116788,
+      "median_changed_seconds": null,
+      "median_full_seconds": null,
+      "p95_changed_seconds": null,
+      "peak_rss_mb": 107.9,
+      "pushes": []
+    },
+    "microblog": {
+      "cache_bytes": 88032,
+      "median_changed_seconds": null,
+      "median_full_seconds": null,
+      "p95_changed_seconds": null,
+      "peak_rss_mb": 107.9,
+      "pushes": []
+    },
+    "pygoat": {
+      "cache_bytes": 162783,
+      "median_changed_seconds": null,
+      "median_full_seconds": null,
+      "p95_changed_seconds": null,
+      "peak_rss_mb": 107.9,
+      "pushes": []
+    }
+  },
+  "suite": "speed"
+}

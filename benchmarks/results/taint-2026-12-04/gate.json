@@ -1,0 +1,223 @@
+{
+  "exit_code": 0,
+  "provenance": {
+    "ablate": [],
+    "command": [
+      "scripts/run_taint_benchmark.py",
+      "run",
+      "--suite",
+      "all",
+      "--frozen",
+      "taint-freeze-v1",
+      "--detectors",
+      "aegis,semgrep,bandit,ruff,codeql",
+      "--output",
+      "benchmarks/results/taint-2026-12-04"
+    ],
+    "engine_commit": "6d48c38091fa09b14037ce6cac8743e26aafc4f1",
+    "engine_dirty": false,
+    "engine_version": "0.6.1",
+    "frozen": "taint-freeze-v1",
+    "frozen_commit": "6d48c38091fa09b14037ce6cac8743e26aafc4f1",
+    "hardware": {
+      "cpus": 8,
+      "machine": "arm64",
+      "system": "Darwin"
+    },
+    "post_freeze": false,
+    "post_freeze_diff": "",
+    "python": "3.13.0",
+    "role": "held-out"
+  },
+  "suite": "gate",
+  "tests": [
+    {
+      "outcome": "passed",
+      "test": "tests.taint.test_gate::test_high_finding_blocks_with_flow_signed_evidence_and_sarif_code_flows"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.taint.test_gate::test_fixed_code_passes"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.taint.test_gate::test_engine_fault_is_an_operational_error_under_strict"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.taint.test_gate::test_limit_in_a_changed_file_is_an_error_under_strict"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.taint.test_gate::test_suppression_applies_to_taint_findings"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.taint.test_gate::test_block_on_sets_the_confidence_floor"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.taint.test_gate::test_disabled_taint_is_skipped"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.taint.test_gate::test_lab_with_approved_policy[vulnerable-1]"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.taint.test_gate::test_lab_with_approved_policy[fixed-0]"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.taint.test_gate::test_scan_cli_flags"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.taint.test_gate::test_pre_push_hook_blocks_a_vulnerable_push"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_install_uninstall_hook"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_start_generates_private_config_and_launches_complete_stack"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_deep_runtime_enables_compose_profile"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_execute_scan_safe_target"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_execute_scan_unsafe_target"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_execute_scan_custom_output_summary"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_execute_scan_ignores_target_local_execution_and_output_config"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_execute_scan_uses_config_for_sarif_and_excludes"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_sarif_contains_all_iac_findings_with_framework_metadata"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_sarif_rules_carry_github_security_severity"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_execute_scan_applies_config_suppressions"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_folder_suppression_covers_only_files_under_that_folder"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_fingerprint_suppression_hides_only_that_occurrence"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_malformed_fingerprint_suppression_is_invalid"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_expired_suppression_is_reported_and_does_not_hide_finding"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_governed_suppression_can_disposition_an_osv_advisory"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_governed_suppression_matches_an_osv_advisory_alias"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_execute_scan_fast_mode_skips_slow_scanners"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_standard_scan_has_no_retired_scanner_artifacts"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_main_json_scan_outputs_machine_readable_summary"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_strict_scan_returns_operational_error_for_invalid_scanner_output"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_non_strict_scan_surfaces_operational_failures"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_main_json_reports_configuration_errors_without_traceback"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_report_command_prints_and_opens_report"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_report_command_markdown_and_missing_report"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_demo_command_creates_sample_and_reports_expected_block"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_doctor_and_version_commands"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_semgrep_version_constant_matches_the_pinned_scanner_extra"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_print_ascii_report"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_ascii_report_lists_blocking_findings_with_aligned_boxes"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_sarif_includes_every_finding_not_only_examples"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_hook_commands_leave_foreign_pre_push_hooks_alone"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_backup_archive_is_private"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_restore_stops_on_sql_errors_and_reports_failed_report_copy"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_cli_secrets_scan_finds_keys_in_a_target_outside_the_working_directory"
+    },
+    {
+      "outcome": "passed",
+      "test": "tests.test_cli::test_cli_secrets_scan_ignores_commit_sha_pins_but_not_tokens"
+    }
+  ]
+}
