@@ -1000,7 +1000,11 @@ class Engine:
                 raise TimeoutError(f"taint analysis exceeded {self.config.timeout_seconds}s")
             changed = False
             for name in component:
-                analysis = _Analysis(self, self.cg.functions[name])
+                try:
+                    analysis = _Analysis(self, self.cg.functions[name])
+                except RecursionError:  # a statement chain too deep for the CFG: no summary, findings through it LOW
+                    self.limits[name], self.hits[name], self.deps[name] = "recursion_limit", {}, set()
+                    continue
                 try:
                     analysis.run()
                 except RecursionError:

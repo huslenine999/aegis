@@ -224,3 +224,18 @@ def test_policy_infer_drafts_owner_policy_from_models_and_routes(tmp_path, monke
     assert (ops["GET /notes/{pk}/"].op, ops["GET /notes/{pk}/"].object, ops["GET /notes/{pk}/"].allow) == ("read", "note", ("owner",))
     assert (ops["POST /notes/{pk}/"].op, ops["POST /notes/{pk}/"].allow) == ("write", ("owner",))
     assert ops["GET /tags/"].op == "none"
+
+
+@pytest.mark.parametrize("body", [
+    "    note.body = " + " + ".join(["request.args['a']"] * 3000) + "\n",  # expression too deep (authz)
+    "    if note_id == 0:\n        pass\n" + "".join(f"    elif note_id == {i}:\n        pass\n" for i in range(1, 3000)),  # CFG
+], ids=["expression", "elif-chain"])
+def test_recursion_limit_is_opaque_low_not_a_crash(tmp_path, body):
+    (tmp_path / "app.py").write_text(
+        "from flask import Flask, request\nfrom flask_login import login_required\nfrom models import Note\n"
+        "app = Flask(__name__)\n\n\n@app.put('/notes/<int:note_id>')\n@login_required\ndef edit(note_id):\n"
+        "    note = Note.query.get_or_404(note_id)\n" + body
+    )
+    report = analyze_project(tmp_path, TaintConfig())
+    assert ("app.edit", "recursion_limit") in report.limits
+    assert [(f.rule_id, f.label, f.confidence, f.line) for f in report.findings] == [("authz.bola.opaque", "OPAQUE", "LOW", 9)]

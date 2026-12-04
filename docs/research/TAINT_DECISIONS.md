@@ -777,3 +777,21 @@ frozen numbers.
    too; the probe now also requires an expected body (`auth_token` present).
 6. Tag `taint-postfreeze-v1`; run `authz-targets`, `advisories`, `fusion` with `--post-freeze` into
    `benchmarks/results/taint-2026-12-04-postfreeze/`, then render.
+
+### Post-freeze session: done so far
+
+- **E5 speed:** pushes replayed VAmPI 30, dvpwa 14 (its whole history), fastapi-template 30, microblog 24, pygoat 30.
+  Incremental results equal full results on every push. Engine unchanged: `post_freeze: false`.
+- **E3 CodeQL:** the cause was in the environment, not the engine. Advisory repos also hold JS / TS, and
+  `run_codeql_scan_isolated` fails closed unless every detected language has a suite. New `only_languages` argument
+  (the harness passes `{"python"}`); the default behavior is unchanged. Test in `tests/test_codeql_scanner.py`.
+- **3a:** a RecursionError while building the CFG (`_Analysis`) records `recursion_limit` with no summary, so findings
+  that pass through it are LOW. A RecursionError in an authz handler records the limit and emits one
+  `authz.*.opaque` finding at LOW confidence at the `def`. The bound is Python's recursion limit. Tests:
+  `test_recursion_limit_is_opaque_low_not_a_crash` (3000-term expression; 3000-branch elif).
+- **3b:** no engine change. Every dev shape probed already folds `assume app.vuln`: module or local import, alias,
+  `import app`, static method, closure, `not`, `and`. Added the end-to-end dev test
+  `test_imported_global_assumption_end_to_end`.
+- **3c:** a SELF fetch (by principal predicates, or by an OBJ_REF that a check proves equal to the principal's id) is
+  now tagged `("principal", "")` instead of being left untagged. Its fields then classify as principal fields (ROLE via
+  `role_fields`, AUTHN). Fixture `tests/taint/fixtures/authz/flask_self_role.py`.

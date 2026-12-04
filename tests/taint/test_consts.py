@@ -2,6 +2,7 @@ import ast
 
 import pytest
 
+from app.taint import TaintConfig, analyze_project
 from app.taint.cfg import EXIT, build_cfg
 from app.taint.consts import UNKNOWN, assumption_lookup, evaluate, prune
 
@@ -150,3 +151,18 @@ def test_pruned_branch_body_is_unreachable(make_project):
     cfg = prune(build_cfg(fn.node), assumption_lookup(cg, fn, {"mode": "vulnerable"}))
     raise_node = next(n.id for n in cfg.nodes if n.line == 5)
     assert all(raise_node not in (a, b) for a, b, _ in cfg.edges)
+
+
+def test_imported_global_assumption_end_to_end(tmp_path):
+    """`from app import vuln` in a package module's static method: `assume app.vuln` decides the SQL sink."""
+    (tmp_path / "models").mkdir()
+    (tmp_path / "models" / "__init__.py").write_text("")
+    (tmp_path / "app.py").write_text("import os\nvuln = int(os.getenv('vulnerable', 1))\n")
+    (tmp_path / "models" / "user.py").write_text(
+        "from sqlalchemy import text\nfrom flask import Flask, request\nfrom app import vuln\n\nweb = Flask(__name__)\n\n\n"
+        "class User:\n    @staticmethod\n    def get(name):\n        if vuln:\n"
+        "            return db.session.execute(text(f\"SELECT * FROM users WHERE name = '{name}'\"))\n        return None\n\n\n"
+        "@web.get('/u')\ndef read():\n    return User.get(request.args['name'])\n"
+    )
+    found = {v: [f.rule_id for f in analyze_project(tmp_path, TaintConfig(assume={"app.vuln": v})).findings] for v in (0, 1)}
+    assert found == {0: [], 1: ["injection.sql.sqlalchemy.text"]}

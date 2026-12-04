@@ -73,6 +73,9 @@ def _names(target: ast.AST) -> list[str]:
     return []
 
 
+SELF: Tags = frozenset({("principal", "")})  # an object fetched by the principal's own key: its fields are the principal's
+
+
 def _elements(tags: Tags) -> Tags:
     return frozenset(("obj", t[1]) if t[0] == "coll" else t for t in tags)
 
@@ -507,11 +510,11 @@ class Scope:
         if any(_principal(t) and column in self.vocab.owner_fields for column, t in predicates):
             return EMPTY  # SCOPED
         if predicates and all(_principal(t) for _, t in predicates):
-            return EMPTY  # SELF
+            return EMPTY if collection else SELF
         if not collection and not any(("objref",) in t for _, t in predicates):
             return None
         if not collection and self._self_key(expr):
-            return EMPTY  # SELF: the key is the principal's own id
+            return SELF  # the key is the principal's own id
         oid = (self.file, getattr(expr, "lineno", 0), getattr(expr, "col_offset", 0))
         note = "unscoped collection fetch → UNBOUND_OBJ elements" if collection else "fetch by OBJ_REF → UNBOUND_OBJ"
         self.az.fetch_steps.setdefault(oid, Step(*oid, "fetch", text(expr), note))
@@ -789,9 +792,26 @@ class Authz:
             fn = self.cg.functions.get(route.handler)
             if fn is None or not isinstance(fn.node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
-            for finding in self._handler(fn, route, op):
+            try:
+                found = list(self._handler(fn, route, op))
+            except RecursionError:  # code nested too deep to analyze: an OPAQUE / LOW finding, never a crash
+                self.e.limits[fn.qualname] = "recursion_limit"
+                found = [self._unanalyzed(fn, route, op)]
+            for finding in found:
                 findings.setdefault(finding.fingerprint, finding)
         return list(findings.values())
+
+    def _unanalyzed(self, fn: Function, route: Route, op: Operation | None) -> Finding:
+        node: Any = fn.node
+        function = op is not None and op.op == "function"
+        rule_id = f"authz.{'bfla' if function else 'bola'}.opaque"
+        return Finding(
+            rule_id=rule_id, kind=Kind.UNBOUND_OBJ, cwe=285 if function else 639, severity="HIGH", confidence="LOW",
+            endpoint=f"{route.method} {route.path}", function=fn.qualname, path=fn.module.path, line=node.lineno,
+            flow=(Step(fn.module.path, node.lineno, node.col_offset, "sink", f"def {node.name}", "recursion limit: not analyzed"),),
+            fix_hint=_HINTS["OPAQUE"], fingerprint=hashlib.sha256(json.dumps([rule_id, fn.qualname, "recursion_limit"]).encode()).hexdigest(),
+            label="OPAQUE",
+        )
 
     def _handler(self, fn: Function, route: Route, op: Operation | None) -> Iterator[Finding]:
         kind = op.op if op else {"GET": "read", "HEAD": "read", "DELETE": "delete"}.get(route.method, "write")
