@@ -807,3 +807,12 @@ frozen numbers.
   only when the status matches and the JSON body has every listed key. `vampi-v1.json` now uses
   `expect_body_keys: [auth_token]`. The test stub answers 200 to every login, as VAmPI does. With the field the failed
   login is `no_violation`; with status alone it is a (wrong) `violation` (`tests/bac/test_target.py`).
+- **6 · Post-freeze run:** tag `taint-postfreeze-v1` (`d3fce3b`). `authz-targets`, `advisories` and `fusion` ran
+  `--frozen taint-freeze-v1 --post-freeze` with the frozen run's detectors, from a clean worktree at the tag, into
+  `benchmarks/results/taint-2026-12-04-postfreeze/` (provenance `post_freeze: true`). Tables were rendered with
+  `--no-figures`, so the untracked `docs/research/figures/` was left alone. Each frozen → post-freeze change below
+  combines items 3–5 and is not attributed to one item:
+  - Authz false alarms: VAmPI vuln=0 4 → 3, vuln=1 2 → 1, dvpwa 4 → 1. Found and missed are unchanged.
+  - E6 VAmPI fused blocked-wrong: vuln=0 1 → 0.
+  - E3: no detector errors; Aegis scores 11 pairs instead of 9 (no RecursionError).
+  The speed and CodeQL reruns have their own directories (`-speed`, `-codeql`), rendered the same way.

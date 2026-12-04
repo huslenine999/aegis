@@ -1,0 +1,4 @@
+detector,class,pairs,flagged_on_vuln,silent_on_fix,both,note
+codeql,all,10,"1/10 [1.8, 40.4]","9/10 [59.6, 98.2]","0/10 [0.0, 27.8]",too few cases to compare
+codeql,authz,5,"1/5 [3.6, 62.4]","4/5 [37.6, 96.4]","0/5 [0.0, 43.4]",too few cases to compare
+codeql,injection,5,"0/5 [0.0, 43.4]","5/5 [56.6, 100.0]","0/5 [0.0, 43.4]",too few cases to compare
