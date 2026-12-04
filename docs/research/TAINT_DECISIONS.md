@@ -565,3 +565,23 @@ Before: microblog gave 8 findings, all false alarms (4 authz UNBOUND, 3 redirect
   (`GET /api/users/{id}`, `/followers`, `/following`; severity HIGH, confidence MEDIUM, non-blocking), which is
   the no-policy default (reads allow owner / admin / public), so nothing at the HIGH gate tier. OWASP dev split
   unchanged: all tiers 74/141 TP, 0/228 FP; HIGH 68/141, 0/228. Lab 18/18. ENGINE_VERSION 0.6.1.
+
+## 2026-12-04 · Truth `allow` column and policy-from-truth (branch `taint-eval`)
+
+`taint-engine` merged first (fast-forward to `3ae8b4b`).
+
+- **`allow` per endpoint** in every sheet `benchmarks/truth/sheets/*.json`, next to `labels`, left `null`: who may
+  perform the endpoint's operation by intent, one list for all modes, from `owner`, `admin`, `public`,
+  `authenticated`, `any`, `none` (`none`: no object or function to protect). `any` and `none` stand alone; `public`
+  only on GET / HEAD (as the policy schema). A truth file now needs it on every endpoint (`validate_truth`). Only the
+  key was added to the sheets; no labels, no target code read.
+- **`kappa` reports `allow` agreement** (`result["allow"]`: agree, Cohen's κ over the sorted value sets,
+  disagreements) besides the per-mode label agreement.
+- **`policy-from-truth TRUTH.json`** writes `rules/taint/policies/<target>.authz.yml` (refuses to overwrite) with
+  `approved_by: null`: one operation per endpoint (path normalized), `op` from the method (GET / HEAD read, DELETE
+  delete, else write), `["admin"]` alone → `function`, `["none"]` → `op: none`. The header records the truth file's
+  sha256. No `objects` / `principal` sections: engine defaults apply until a person adds them and approves. The
+  output is parsed with the policy loader before it is written.
+- Covered by `test_kappa_between_two_labelers`, `test_truth_validation_checks_allow`,
+  `test_policy_from_truth_writes_a_loadable_unapproved_policy`, `test_policy_from_truth_refuses_blank_sheets`,
+  `test_sheets_are_blank_and_never_overwritten`, `test_checked_in_sheets_are_blank`.
