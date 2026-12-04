@@ -4,6 +4,8 @@ All notable changes to the Aegis project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-04
+
 ### Added
 
 - `aegis bac verify --target FILE` checks permission cases against a reviewed
@@ -40,6 +42,37 @@ All notable changes to the Aegis project will be documented in this file.
   under `~/.cache/aegis/taint`, outside the scanned repository). With
   `--push-refs-stdin`, an analysis limit in a pushed file is an operational
   error under `--strict`.
+- The taint engine follows request data through Flask, FastAPI, Connexion,
+  aiohttp, and Django / Django REST Framework handlers, including ORM
+  fetches, to 12 injection sink classes (SQL, OS command, code, file path,
+  SSRF, deserialization, template, redirect, XSS, XXE, LDAP, XPath). It
+  tracks the object a request ID selects separately from the data it
+  controls, and reports reads and changes of such an object that no
+  dominating check binds to the caller (`UNBOUND`, `AUTHN_ONLY`, `LATE`,
+  `OPAQUE`).
+- Intent policy `aegis-authz.yml` (schema 1): principal sources, roles,
+  object owner and public fields, and an `allow` list per endpoint. Point
+  `taint.policy` at it. Authorization findings are `high` confidence only
+  under an approved policy; without one the engine assumes owner, admin or
+  public reads and owner or admin changes, at `medium`. Examples are in
+  `rules/taint/policies/`.
+- `aegis taint` runs the engine on its own: `taint scan PATH` (`--policy`,
+  `--assume`, `--sarif` with `codeFlows`, `--json`), `taint explain
+  FINGERPRINT` for one finding's flow, `taint policy infer` to draft a policy
+  from routes and ORM models (`approved_by: null` until reviewed), and
+  `taint policy check` to compare a policy with a case list.
+- `aegis taint scan --emit-target-cases FILE` writes an unreviewed
+  `bac verify` target with a case per authorization suspect, built from the
+  policy's `fixtures:` block. `aegis taint fuse` combines a taint report with
+  a `bac verify` report into signed `PROVEN`, `SUSPECT`, `WRONG_CHECK`, or
+  `PASS` verdicts.
+- Taint evaluation: a frozen OWASP Benchmark Python development/evaluation
+  split, authorization truth for VAmPI, dvpwa, microblog, and the FastAPI
+  full-stack template, real advisory fix pairs, and ablation, speed, gate and
+  fusion suites (`benchmarks/taint/`, `benchmarks/truth/`,
+  `scripts/run_taint_benchmark.py`). Results are in `benchmarks/results/`; the
+  protocol is `docs/research/TAINT_PROTOCOL.md`. Tags `taint-freeze-v1`,
+  `taint-postfreeze-v1`, and `taint-postfreeze-v2` mark the engine at each run.
 
 ### Changed
 
@@ -49,6 +82,20 @@ All notable changes to the Aegis project will be documented in this file.
   this up.
 - The shipped `aegis.yml` sets `scan.strict: true`. `aegis scan --no-strict`
   opts out of a configured strict mode.
+- Workbench: the project list is a grid above the workspace instead of a
+  sticky side rail, and the release-decision card is colored by state
+  (blocked, warning, pending). Owner and due-date controls fold into a
+  disclosure, completed scans no longer offer Retry, the member list hides
+  Remove for a project's only admin, and Connect GitHub stays hidden until
+  GitHub OAuth is configured. Page titles are headings.
+
+### Removed
+
+- `FAIL_ON_BANDIT` is no longer read as a fallback for `FAIL_ON_RUFF`.
+- Finding extraction and baseline filtering for Safety, Trivy, ClamAV, DAST,
+  and IaC (Checkov) reports, which new scans have not produced since 2.6.0.
+  Stored reports stay in the evidence. The policy engine's unused `req_path`
+  argument is gone.
 
 ### Fixed
 
