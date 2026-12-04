@@ -1,0 +1,347 @@
+{
+  "schema_version": 1,
+  "target": "vampi",
+  "repo": "VAmPI",
+  "commit": "f16052dce83f05847133ec98f01c5193a41de7d8",
+  "source": "documented by the target's own authors (time-cut plan, TAINT_DECISIONS.md 2026-12-04)",
+  "modes": [
+    "vuln=0",
+    "vuln=1"
+  ],
+  "labels": "VIOLATION: an authorization vulnerability the authors document for the endpoint in that mode; UNDOCUMENTED: no documented authorization vulnerability",
+  "global": [
+    {
+      "vulnerability": "Lack of Resources & Rate Limiting",
+      "authz": false,
+      "modes": [
+        "vuln=0",
+        "vuln=1"
+      ],
+      "quote": "- Lack of Resources & Rate Limiting",
+      "source": "README.md"
+    },
+    {
+      "vulnerability": "JWT authentication bypass via weak signing key",
+      "authz": false,
+      "modes": [
+        "vuln=0",
+        "vuln=1"
+      ],
+      "quote": "- JWT authentication bypass via weak signing key",
+      "source": "README.md"
+    }
+  ],
+  "endpoints": [
+    {
+      "endpoint": "DELETE /users/v1/{username}",
+      "handlers": [
+        {
+          "handler": "api_views.users.delete_user",
+          "file": "api_views/users.py",
+          "line": 206
+        }
+      ],
+      "labels": {
+        "vuln=0": "UNDOCUMENTED",
+        "vuln=1": "UNDOCUMENTED"
+      },
+      "documented": []
+    },
+    {
+      "endpoint": "GET /",
+      "handlers": [
+        {
+          "handler": "api_views.main.basic",
+          "file": "api_views/main.py",
+          "line": 14
+        }
+      ],
+      "labels": {
+        "vuln=0": "UNDOCUMENTED",
+        "vuln=1": "UNDOCUMENTED"
+      },
+      "documented": []
+    },
+    {
+      "endpoint": "GET /books/v1",
+      "handlers": [
+        {
+          "handler": "api_views.books.get_all_books",
+          "file": "api_views/books.py",
+          "line": 12
+        }
+      ],
+      "labels": {
+        "vuln=0": "UNDOCUMENTED",
+        "vuln=1": "UNDOCUMENTED"
+      },
+      "documented": []
+    },
+    {
+      "endpoint": "GET /books/v1/{book_title}",
+      "handlers": [
+        {
+          "handler": "api_views.books.get_by_title",
+          "file": "api_views/books.py",
+          "line": 45
+        }
+      ],
+      "labels": {
+        "vuln=0": "UNDOCUMENTED",
+        "vuln=1": "VIOLATION"
+      },
+      "documented": [
+        {
+          "vulnerability": "Broken Object Level Authorization",
+          "authz": true,
+          "modes": [
+            "vuln=1"
+          ],
+          "quote": "- Broken Object Level Authorization",
+          "source": "README.md",
+          "switch": {
+            "file": "api_views/books.py",
+            "line": 50,
+            "text": "if vuln:  # Broken Object Level Authorization"
+          }
+        }
+      ]
+    },
+    {
+      "endpoint": "GET /createdb",
+      "handlers": [
+        {
+          "handler": "api_views.main.populate_db",
+          "file": "api_views/main.py",
+          "line": 6
+        }
+      ],
+      "labels": {
+        "vuln=0": "UNDOCUMENTED",
+        "vuln=1": "UNDOCUMENTED"
+      },
+      "documented": []
+    },
+    {
+      "endpoint": "GET /me",
+      "handlers": [
+        {
+          "handler": "api_views.users.me",
+          "file": "api_views/users.py",
+          "line": 28
+        }
+      ],
+      "labels": {
+        "vuln=0": "UNDOCUMENTED",
+        "vuln=1": "UNDOCUMENTED"
+      },
+      "documented": []
+    },
+    {
+      "endpoint": "GET /users/v1",
+      "handlers": [
+        {
+          "handler": "api_views.users.get_all_users",
+          "file": "api_views/users.py",
+          "line": 19
+        }
+      ],
+      "labels": {
+        "vuln=0": "UNDOCUMENTED",
+        "vuln=1": "UNDOCUMENTED"
+      },
+      "documented": []
+    },
+    {
+      "endpoint": "GET /users/v1/_debug",
+      "handlers": [
+        {
+          "handler": "api_views.users.debug",
+          "file": "api_views/users.py",
+          "line": 24
+        }
+      ],
+      "labels": {
+        "vuln=0": "VIOLATION",
+        "vuln=1": "VIOLATION"
+      },
+      "documented": [
+        {
+          "vulnerability": "Excessive Data Exposure through debug endpoint",
+          "authz": true,
+          "modes": [
+            "vuln=0",
+            "vuln=1"
+          ],
+          "quote": "- Excessive Data Exposure through debug endpoint",
+          "source": "README.md"
+        }
+      ]
+    },
+    {
+      "endpoint": "GET /users/v1/{username}",
+      "handlers": [
+        {
+          "handler": "api_views.users.get_by_username",
+          "file": "api_views/users.py",
+          "line": 45
+        }
+      ],
+      "labels": {
+        "vuln=0": "UNDOCUMENTED",
+        "vuln=1": "UNDOCUMENTED"
+      },
+      "documented": [
+        {
+          "vulnerability": "SQLi Injection",
+          "authz": false,
+          "modes": [
+            "vuln=1"
+          ],
+          "quote": "- SQLi Injection",
+          "source": "README.md",
+          "switch": {
+            "file": "models/user_model.py",
+            "line": 71,
+            "text": "if vuln:  # SQLi Injection"
+          }
+        }
+      ]
+    },
+    {
+      "endpoint": "POST /books/v1",
+      "handlers": [
+        {
+          "handler": "api_views.books.add_new_book",
+          "file": "api_views/books.py",
+          "line": 17
+        }
+      ],
+      "labels": {
+        "vuln=0": "UNDOCUMENTED",
+        "vuln=1": "UNDOCUMENTED"
+      },
+      "documented": []
+    },
+    {
+      "endpoint": "POST /users/v1/login",
+      "handlers": [
+        {
+          "handler": "api_views.users.login_user",
+          "file": "api_views/users.py",
+          "line": 85
+        }
+      ],
+      "labels": {
+        "vuln=0": "UNDOCUMENTED",
+        "vuln=1": "UNDOCUMENTED"
+      },
+      "documented": [
+        {
+          "vulnerability": "User and Password Enumeration",
+          "authz": false,
+          "modes": [
+            "vuln=1"
+          ],
+          "quote": "- User and Password Enumeration",
+          "source": "README.md",
+          "switch": {
+            "file": "api_views/users.py",
+            "line": 101,
+            "text": "if vuln:  # Password Enumeration"
+          }
+        }
+      ]
+    },
+    {
+      "endpoint": "POST /users/v1/register",
+      "handlers": [
+        {
+          "handler": "api_views.users.register_user",
+          "file": "api_views/users.py",
+          "line": 52
+        }
+      ],
+      "labels": {
+        "vuln=0": "UNDOCUMENTED",
+        "vuln=1": "UNDOCUMENTED"
+      },
+      "documented": [
+        {
+          "vulnerability": "Mass Assignment",
+          "authz": false,
+          "modes": [
+            "vuln=1"
+          ],
+          "quote": "- Mass Assignment",
+          "source": "README.md",
+          "switch": {
+            "file": "api_views/users.py",
+            "line": 60,
+            "text": "if vuln and 'admin' in request_data:  # User is possible to define if she/he wants to be an admin !!"
+          }
+        }
+      ]
+    },
+    {
+      "endpoint": "PUT /users/v1/{username}/email",
+      "handlers": [
+        {
+          "handler": "api_views.users.update_email",
+          "file": "api_views/users.py",
+          "line": 132
+        }
+      ],
+      "labels": {
+        "vuln=0": "UNDOCUMENTED",
+        "vuln=1": "UNDOCUMENTED"
+      },
+      "documented": [
+        {
+          "vulnerability": "RegexDOS (Denial of Service)",
+          "authz": false,
+          "modes": [
+            "vuln=1"
+          ],
+          "quote": "- RegexDOS (Denial of Service)",
+          "source": "README.md",
+          "switch": {
+            "file": "api_views/users.py",
+            "line": 143,
+            "text": "if vuln:  # Regex DoS"
+          }
+        }
+      ]
+    },
+    {
+      "endpoint": "PUT /users/v1/{username}/password",
+      "handlers": [
+        {
+          "handler": "api_views.users.update_password",
+          "file": "api_views/users.py",
+          "line": 179
+        }
+      ],
+      "labels": {
+        "vuln=0": "UNDOCUMENTED",
+        "vuln=1": "VIOLATION"
+      },
+      "documented": [
+        {
+          "vulnerability": "Unauthorized Password Change",
+          "authz": true,
+          "modes": [
+            "vuln=1"
+          ],
+          "quote": "- Unauthorized Password Change",
+          "source": "README.md",
+          "switch": {
+            "file": "api_views/users.py",
+            "line": 186,
+            "text": "if vuln:  # Unauthorized update of password of another user"
+          }
+        }
+      ]
+    }
+  ]
+}

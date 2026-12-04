@@ -90,3 +90,51 @@ def test_selection_is_seeded_one_per_repository_and_capped():
     assert chosen == adv.select(list(reversed(pool)), seed=adv.SEED, per_class=3)
     assert len(chosen) == 6 and len({c["repo"] for c in chosen}) == 6
     assert sum(c["class"] == "authz" for c in chosen) == 3
+
+
+TRUTH_SPEC = importlib.util.spec_from_file_location("advisory_truth", ROOT / "scripts" / "advisory_truth.py")
+truth = importlib.util.module_from_spec(TRUTH_SPEC)
+TRUTH_SPEC.loader.exec_module(truth)
+
+OLD = """import x
+
+class V:
+    def get(self, i):
+        return db.get(i)
+
+    def put(self, i):
+        db.put(i)
+
+def helper():
+    pass
+"""
+NEW = """import x
+import y
+
+class V:
+    @login_required
+    def get(self, i):
+        return db.get(i)
+
+    def put(self, i):
+        db.put(i)
+        audit(i)
+
+def helper():
+    return None
+"""
+
+
+def test_changed_functions_from_the_fix_diff():
+    functions, outside = truth.changed_functions(OLD, NEW)
+    assert [name for name, _, _ in functions] == ["V.get", "V.put", "helper"]  # decorator, appended line, replaced line
+    assert outside == [1]  # `import y` after line 1
+
+
+def test_checked_in_advisory_truth_takes_the_first_ten_per_class_in_seeded_order():
+    data = json.loads((ROOT / "benchmarks" / "truth" / "advisories-v1.json").read_text())
+    assert [(p["class"], p["rank"]) for p in data["pairs"]] == [(c, r) for c in ("authz", "injection") for r in range(1, 11)]
+    included = {c["ghsa_id"]: c for c in json.loads(adv.OUTPUT.read_text())["included"]}
+    assert all(included[p["ghsa_id"]]["fix_sha"] == p["fix_sha"] for p in data["pairs"])
+    sheet = (ROOT / "benchmarks" / "truth" / "advisories-screening-v1.csv").read_text().splitlines()
+    assert len(sheet) == 21

@@ -147,9 +147,9 @@ def test_cli_refuses_heldout_owasp_run_without_freeze(tmp_path):
 # --- authorization targets ----------------------------------------------------------------------------------------
 
 TRUTH = {"schema_version": 1, "target": "t", "labeler": "a", "endpoints": [
-    {"endpoint": "GET /books/{t}", "labels": {"vuln=1": "AUTHN_ONLY", "vuln=0": "BOUND"}, "reason": "", "lines": []},
-    {"endpoint": "PUT /users/{u}/password", "labels": {"vuln=1": "UNBOUND", "vuln=0": "UNBOUND"}, "reason": "", "lines": []},
-    {"endpoint": "GET /me", "labels": {"vuln=1": "BOUND", "vuln=0": "BOUND"}, "reason": "", "lines": []},
+    {"endpoint": "GET /books/{t}", "labels": {"vuln=1": "AUTHN_ONLY", "vuln=0": "BOUND"}, "allow": ["owner", "public"], "reason": "", "lines": []},
+    {"endpoint": "PUT /users/{u}/password", "labels": {"vuln=1": "UNBOUND", "vuln=0": "UNBOUND"}, "allow": ["owner"], "reason": "", "lines": []},
+    {"endpoint": "GET /me", "labels": {"vuln=1": "BOUND", "vuln=0": "BOUND"}, "allow": ["none"], "reason": "", "lines": []},
 ]}
 
 
@@ -171,6 +171,14 @@ def test_kappa_between_two_labelers():
     result = bench.labeler_agreement(TRUTH, other)
     assert result["vuln=0"]["agree"] == 3 and result["vuln=1"]["disagreements"] == ["GET /me"]
     assert result["vuln=1"]["kappa_binary"] == pytest.approx(0.0)
+    assert result["allow"] == {"endpoints": 3, "agree": 3, "kappa": 1.0, "disagreements": []}
+    other["endpoints"][0]["allow"] = ["public", "owner", "admin"]
+    other["endpoints"][1]["allow"] = ["admin", "owner"]
+    allow = bench.labeler_agreement(TRUTH, other)["allow"]
+    assert allow["agree"] == 1 and allow["disagreements"] == ["GET /books/{t}", "PUT /users/{u}/password"]
+    swapped = json.loads(json.dumps(TRUTH))
+    swapped["endpoints"][0]["allow"] = ["public", "owner"]  # order does not matter
+    assert bench.labeler_agreement(TRUTH, swapped)["allow"]["agree"] == 3
 
 
 def test_truth_validation_rejects_unknown_labels():
@@ -178,6 +186,51 @@ def test_truth_validation_rejects_unknown_labels():
     bad["endpoints"][0]["labels"]["vuln=1"] = "maybe"
     with pytest.raises(ValueError):
         bench.validate_truth(bad)
+
+
+@pytest.mark.parametrize(("index", "allow"), [
+    (0, None), (0, []), (0, ["friends"]), (0, ["owner", "owner"]), (0, ["any", "owner"]), (2, ["none", "admin"]),
+    (1, ["public"]),  # public is for reads only
+])
+def test_truth_validation_checks_allow(index, allow):
+    bad = json.loads(json.dumps(TRUTH))
+    bad["endpoints"][index]["allow"] = allow
+    with pytest.raises(ValueError, match="allow|public"):
+        bench.validate_truth(bad)
+
+
+def test_policy_from_truth_writes_a_loadable_unapproved_policy(tmp_path):
+    from app.taint.policy import load_policy
+
+    truth = json.loads(json.dumps(TRUTH))
+    truth["endpoints"] += [
+        {"endpoint": "POST /admin/users/<int:u>/disable", "labels": {"vuln=1": "UNBOUND", "vuln=0": "BOUND"}, "allow": ["admin"]},
+        {"endpoint": "DELETE /books/{t}", "labels": {"vuln=1": "UNBOUND", "vuln=0": "BOUND"}, "allow": ["owner", "admin"]},
+        {"endpoint": "GET /feed", "labels": {"vuln=1": "BOUND", "vuln=0": "BOUND"}, "allow": ["authenticated"]},
+        {"endpoint": "GET /health", "labels": {"vuln=1": "BOUND", "vuln=0": "BOUND"}, "allow": ["any"]},
+    ]
+    source = tmp_path / "t-truth-v1.json"
+    source.write_text(json.dumps(truth))
+    out = bench.policy_from_truth(source, tmp_path / "policies")
+    assert out == tmp_path / "policies" / "t.authz.yml"
+    policy = load_policy(out)
+    assert policy.target == "t" and policy.approved_by is None
+    ops = {op.endpoint: (op.op, op.allow) for op in policy.operations}
+    assert ops == {
+        "GET /books/{t}": ("read", ("owner", "public")), "PUT /users/{u}/password": ("write", ("owner",)),
+        "GET /me": ("none", ()), "POST /admin/users/{u}/disable": ("function", ("admin",)),
+        "DELETE /books/{t}": ("delete", ("admin", "owner")), "GET /feed": ("read", ("authenticated",)),
+        "GET /health": ("read", ("any",)),
+    }
+    assert policy.match("POST", "/admin/users/<int:u>/disable").op == "function"
+    with pytest.raises(SystemExit, match="exists"):
+        bench.policy_from_truth(source, tmp_path / "policies")
+
+
+def test_policy_from_truth_refuses_blank_sheets(tmp_path):
+    with pytest.raises(ValueError):
+        bench.policy_from_truth(ROOT / "benchmarks" / "truth" / "sheets" / "vampi-A.json", tmp_path)
+    assert not list(tmp_path.iterdir())
 
 
 FLASK_APP = """from flask import Flask
@@ -227,7 +280,7 @@ def test_sheets_are_blank_and_never_overwritten(tmp_path, monkeypatch):
     sheet = json.loads(written[0].read_text())
     assert sheet["labeler"] == "A" and sheet["commit"] == commit and sheet["modes"] == ["vuln=0", "vuln=1"]
     assert sheet["endpoints"][0] == {"endpoint": "GET /books/{b}", "handlers": [{"handler": "app.book", "file": "app.py", "line": 6}],
-                                     "labels": {"vuln=1": None, "vuln=0": None}, "reason": "", "lines": []}
+                                     "labels": {"vuln=1": None, "vuln=0": None}, "allow": None, "reason": "", "lines": []}
     with pytest.raises(SystemExit, match="exists"):
         bench.write_sheets(tmp_path / "repos", tmp_path / "sheets")
 
@@ -245,10 +298,48 @@ def test_checked_in_sheets_are_blank():
     assert {p.name for p in sheets} >= {f"{t}-{x}.json" for t in ("vampi", "fastapi-template", "pygoat", "dvpwa") for x in "AB"}
     for path in sheets:
         sheet = json.loads(path.read_text())
-        assert all(set(e) == {"endpoint", "handlers", "labels", "reason", "lines"} for e in sheet["endpoints"])
+        assert all(set(e) == {"endpoint", "handlers", "labels", "allow", "reason", "lines"} for e in sheet["endpoints"])
         assert all(label is None for e in sheet["endpoints"] for label in e["labels"].values())
+        assert all(e["allow"] is None for e in sheet["endpoints"])
         assert not any(e["reason"] or e["lines"] for e in sheet["endpoints"])
 
+
+REPOS = Path(os.environ.get("AEGIS_TAINT_REPOS", Path.home() / ".cache" / "aegis-taint-repos"))
+
+
+def test_undocumented_endpoints_are_not_violations():
+    endpoints = [{"endpoint": "GET /a", "labels": {"default": "UNDOCUMENTED"}}, {"endpoint": "GET /b", "labels": {"default": "VIOLATION"}}]
+    score = bench.score_authz(bench.validate_truth({"schema_version": 1, "endpoints": endpoints})["endpoints"], "default",
+                              [_authz("GET /a", "UNBOUND"), _authz("GET /b", "UNBOUND")])
+    assert score["all"]["found"] == ["GET /b"] and score["all"]["false_alarms"] == ["GET /a"]
+    assert score["all"]["exact_label_agreement"] == 1
+
+
+@pytest.mark.parametrize("target", ["vampi", "dvpwa", "fastapi-template"])
+def test_documented_truth_and_draft_policy(target):
+    from app.taint.policy import load_policy
+
+    spec = {t["name"]: t for t in json.loads(bench.AUTHZ_TARGETS.read_text())["targets"]}
+    assert set(spec) == {"vampi", "dvpwa", "fastapi-template"}
+    data = bench.validate_truth(json.loads((ROOT / spec[target]["truth"]).read_text()))
+    sheet = json.loads((ROOT / "benchmarks" / "truth" / "sheets" / f"{target}-A.json").read_text())
+    assert [e["endpoint"] for e in data["endpoints"]] == [e["endpoint"] for e in sheet["endpoints"]]
+    assert data["commit"] == sheet["commit"] and sorted(data["modes"]) == sorted(spec[target]["modes"])
+    for entry in data["endpoints"]:
+        for mode in data["modes"]:
+            documented = any(d["authz"] and mode in d["modes"] for d in entry["documented"])
+            assert entry["labels"][mode] == ("VIOLATION" if documented else "UNDOCUMENTED"), entry["endpoint"]
+    policy = load_policy(ROOT / spec[target]["policy"])
+    assert policy.approved_by is None
+    assert all(policy.match(*e["endpoint"].split(" ", 1)) for e in data["endpoints"])
+    checkout = REPOS / spec[target]["repo"]
+    if not (checkout / ".git").exists():
+        pytest.skip("target checkout not available; quotes not checked")
+    for item in data["global"] + [d for e in data["endpoints"] for d in e["documented"]]:
+        assert item["quote"] in (checkout / item["source"]).read_text(), item["quote"]
+        if "switch" in item:
+            line = (checkout / item["switch"]["file"]).read_text().splitlines()[item["switch"]["line"] - 1]
+            assert line.strip() == item["switch"]["text"] and "vuln" in line
 
 # --- speed (E5) ---------------------------------------------------------------------------------------------------
 

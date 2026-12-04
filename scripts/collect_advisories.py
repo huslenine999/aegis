@@ -6,7 +6,7 @@ Funnel, each stage on the previous one:
   with_fix_commit  a github.com commit URL in `references` that resolves to a commit with exactly one parent
   web_app          a changed non-test .py file imports flask / django / fastapi / aiohttp, and the package is not that framework
   parseable        every changed non-test .py file (at most MAX_FILES) parses with the engine's loader at vuln and fix
-  included         per class, seeded shuffle, one pair per repository, up to PER_CLASS pairs
+  included         per class, seeded shuffle, one pair per repository, up to PER_CLASS pairs (`rank`: seeded order)
 
 Writes benchmarks/taint/advisories-candidates-v1.json. Responses are cached under ~/.cache/aegis-eval/advisories.
 """
@@ -174,7 +174,7 @@ def select(candidates: list[dict], *, seed: int, per_class: int) -> list[dict]:
         taken = 0
         for candidate in pool:
             if taken < per_class and candidate["repo"].lower() not in repos:
-                chosen.append(candidate)
+                chosen.append({**candidate, "rank": taken + 1})  # position in the class's seeded order
                 repos.add(candidate["repo"].lower())
                 taken += 1
     return sorted(chosen, key=lambda c: c["ghsa_id"])
@@ -204,7 +204,7 @@ def collect(advisories: list[dict]) -> dict:
     by_class = {cls: {"parseable": sum(c["class"] == cls for c in candidates), "included": sum(c["class"] == cls for c in included)}
                 for cls in ("authz", "injection")}
     return {"funnel": reached, "by_class": by_class, "included": included,
-            "parseable_not_included": [c["ghsa_id"] for c in candidates if c not in included], "excluded": excluded}
+            "parseable_not_included": [c["ghsa_id"] for c in candidates if c["ghsa_id"] not in {i["ghsa_id"] for i in included}], "excluded": excluded}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -218,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
         "query": {"endpoint": "/advisories", "ecosystem": "pip", "type": "reviewed", "authz_cwes": AUTHZ_CWES,
                   "injection_cwes": INJECTION_CWES},
         "selection": {"seed": SEED, "per_class": PER_CLASS, "max_changed_py_files": MAX_FILES, "one_per_repository": True},
-        "labels": "none; two labelers mark the vulnerable functions independently in benchmarks/truth/advisories-v1.json",
+        "labels": "none here; scripts/advisory_truth.py computes the E3 truth (functions changed by the fix) for the first 10 per class by rank",
         **collect(advisories),
     }
     args.output.write_text(json.dumps(result, indent=2) + "\n")

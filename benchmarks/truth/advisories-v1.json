@@ -1,0 +1,1097 @@
+{
+  "schema_version": 1,
+  "candidates": "benchmarks/taint/advisories-candidates-v1.json",
+  "candidates_sha256": "fbe89007a2ce3784b464889ff4b33eccc7b9d0cc05eece76515954a24e40ddcf",
+  "per_class": 10,
+  "rule": "functions at vuln_sha changed by the vuln_sha -> fix_sha diff (scripts/advisory_truth.py); a team member screens pairs in advisories-screening-v1.csv",
+  "pairs": [
+    {
+      "rank": 1,
+      "class": "authz",
+      "ghsa_id": "GHSA-r2h2-g46h-8mx8",
+      "cve_id": "CVE-2025-14881",
+      "cwes": [
+        "CWE-639"
+      ],
+      "summary": "pretix has Broken Access Control Allowing Cross-User File Access via UUID",
+      "repo": "pretix/pretix",
+      "vuln_sha": "703be2ebb82c0d1cacb41fc76e55ba30561414d6",
+      "fix_sha": "4b5651862c57c6e384822d1d23292342126c479a",
+      "fix_commit_url": "https://github.com/pretix/pretix/commit/4b5651862c57c6e384822d1d23292342126c479a",
+      "functions": [
+        {
+          "file": "src/pretix/api/views/exporters.py",
+          "function": "ExportersMixin.download",
+          "line": 74,
+          "end_line": 104
+        },
+        {
+          "file": "src/pretix/api/views/exporters.py",
+          "function": "ExportersMixin.run",
+          "line": 106,
+          "end_line": 129
+        },
+        {
+          "file": "src/pretix/base/views/cachedfiles.py",
+          "function": "DownloadView.object",
+          "line": 35,
+          "end_line": 44
+        },
+        {
+          "file": "src/pretix/control/views/modelimport.py",
+          "function": "BaseImportView.post",
+          "line": 72,
+          "end_line": 95
+        },
+        {
+          "file": "src/pretix/control/views/modelimport.py",
+          "function": "BaseProcessView.file",
+          "line": 138,
+          "end_line": 140
+        },
+        {
+          "file": "src/pretix/control/views/pdf.py",
+          "function": "BaseEditorView.post",
+          "line": 177,
+          "end_line": 278
+        },
+        {
+          "file": "src/pretix/control/views/shredder.py",
+          "function": "ShredDownloadView.get_context_data",
+          "line": 92,
+          "end_line": 115
+        }
+      ],
+      "outside_functions": [
+        {
+          "file": "src/pretix/base/models/base.py",
+          "lines": [
+            59
+          ]
+        },
+        {
+          "file": "src/pretix/control/views/modelimport.py",
+          "lines": [
+            40
+          ]
+        },
+        {
+          "file": "src/pretix/control/views/shredder.py",
+          "lines": [
+            41
+          ]
+        }
+      ],
+      "added_files": []
+    },
+    {
+      "rank": 2,
+      "class": "authz",
+      "ghsa_id": "GHSA-wvm9-9g5j-623f",
+      "cve_id": "CVE-2026-88006",
+      "cwes": [
+        "CWE-863"
+      ],
+      "summary": "Open WebUI: Users denied by the OAuth role policy can still sign in via token exchange",
+      "repo": "open-webui/open-webui",
+      "vuln_sha": "c0d09a5de93d48517efe043ea2f4a2f6a7a44fc3",
+      "fix_sha": "d799e81edbdc971c6deb096b6474cd95b93504bf",
+      "fix_commit_url": "https://github.com/open-webui/open-webui/commit/d799e81edbdc971c6deb096b6474cd95b93504bf",
+      "functions": [
+        {
+          "file": "backend/open_webui/routers/auths.py",
+          "function": "token_exchange",
+          "line": 1585,
+          "end_line": 1708
+        },
+        {
+          "file": "backend/open_webui/utils/oauth.py",
+          "function": "OAuthManager.get_user_role",
+          "line": 1501,
+          "end_line": 1586
+        },
+        {
+          "file": "backend/open_webui/utils/oauth.py",
+          "function": "OAuthManager.handle_callback",
+          "line": 1817,
+          "end_line": 2195
+        }
+      ],
+      "outside_functions": [
+        {
+          "file": "backend/open_webui/utils/oauth.py",
+          "lines": [
+            1586
+          ]
+        }
+      ],
+      "added_files": []
+    },
+    {
+      "rank": 3,
+      "class": "authz",
+      "ghsa_id": "GHSA-4xqm-4p72-87h6",
+      "cve_id": "CVE-2023-36829",
+      "cwes": [
+        "CWE-697",
+        "CWE-863",
+        "CWE-942"
+      ],
+      "summary": "Sentry CORS misconfiguration",
+      "repo": "getsentry/sentry",
+      "vuln_sha": "3b1db144d8f434201bea67abd7fd9eb3390bb631",
+      "fix_sha": "19248fb9802c252665b802aeab02fdc65ed47dc9",
+      "fix_commit_url": "https://github.com/getsentry/sentry/commit/19248fb9802c252665b802aeab02fdc65ed47dc9",
+      "functions": [
+        {
+          "file": "src/sentry/api/base.py",
+          "function": "allow_cors_options.allow_cors_options_wrapper",
+          "line": 91,
+          "end_line": 127
+        }
+      ],
+      "outside_functions": [],
+      "added_files": []
+    },
+    {
+      "rank": 4,
+      "class": "authz",
+      "ghsa_id": "GHSA-4744-96p5-mp2j",
+      "cve_id": "CVE-2026-35464",
+      "cwes": [
+        "CWE-502",
+        "CWE-863"
+      ],
+      "summary": "pyLoad: Unprotected storage_folder enables arbitrary file write to Flask session store and code execution (Incomplete fix for CVE-2026-33509)",
+      "repo": "pyload/pyload",
+      "vuln_sha": "33c55da084320430edfd941b60e3da0eb1be9443",
+      "fix_sha": "c4cf995a2803bdbe388addfc2b0f323277efc0e1",
+      "fix_commit_url": "https://github.com/pyload/pyload/commit/c4cf995a2803bdbe388addfc2b0f323277efc0e1",
+      "functions": [
+        {
+          "file": "src/pyload/core/api/__init__.py",
+          "function": "Api.set_config_value",
+          "line": 214,
+          "end_line": 278
+        }
+      ],
+      "outside_functions": [],
+      "added_files": []
+    },
+    {
+      "rank": 5,
+      "class": "authz",
+      "ghsa_id": "GHSA-w5xq-c4pf-ghq7",
+      "cve_id": "CVE-2026-2734",
+      "cwes": [
+        "CWE-284"
+      ],
+      "summary": "MLflow authenticated users can enumerate any registered model versions due to lack of per-model permissions checks",
+      "repo": "mlflow/mlflow",
+      "vuln_sha": "6478047a6e466f337f9f6946d62b93aa6b356ed0",
+      "fix_sha": "6989066af33fdcb03588fd71a1a67f8fc5ef12c9",
+      "fix_commit_url": "https://github.com/mlflow/mlflow/commit/6989066af33fdcb03588fd71a1a67f8fc5ef12c9",
+      "functions": [
+        {
+          "file": "mlflow/server/auth/__init__.py",
+          "function": "GraphQLAuthorizationMiddleware.resolve",
+          "line": 2708,
+          "end_line": 2748
+        }
+      ],
+      "outside_functions": [
+        {
+          "file": "mlflow/server/auth/__init__.py",
+          "lines": [
+            68,
+            2089,
+            2165,
+            2705,
+            2794
+          ]
+        }
+      ],
+      "added_files": []
+    },
+    {
+      "rank": 6,
+      "class": "authz",
+      "ghsa_id": "GHSA-c78w-2q4r-68r7",
+      "cve_id": "CVE-2026-61442",
+      "cwes": [
+        "CWE-862",
+        "CWE-863"
+      ],
+      "summary": "PraisonAI: Platform member PATCH routes allow owner resource rewrites and project lead reassignment delete bypass",
+      "repo": "MervinPraison/PraisonAI",
+      "vuln_sha": "2c2678d192a46309a635e011115400d3c3417728",
+      "fix_sha": "846568c7a5d8ce9e71e56e4c213f027c04909753",
+      "fix_commit_url": "https://github.com/MervinPraison/PraisonAI/commit/846568c7a5d8ce9e71e56e4c213f027c04909753",
+      "functions": [
+        {
+          "file": "src/praisonai-platform/praisonai_platform/api/routes/issues.py",
+          "function": "create_issue",
+          "line": 27,
+          "end_line": 56
+        },
+        {
+          "file": "src/praisonai-platform/praisonai_platform/api/routes/issues.py",
+          "function": "update_issue",
+          "line": 96,
+          "end_line": 125
+        },
+        {
+          "file": "src/praisonai-platform/praisonai_platform/api/routes/projects.py",
+          "function": "project_stats",
+          "line": 107,
+          "end_line": 118
+        },
+        {
+          "file": "src/praisonai-platform/praisonai_platform/services/project_service.py",
+          "function": "ProjectService.get_stats",
+          "line": 108,
+          "end_line": 118
+        }
+      ],
+      "outside_functions": [
+        {
+          "file": "src/praisonai-platform/praisonai_platform/api/deps.py",
+          "lines": [
+            146
+          ]
+        },
+        {
+          "file": "src/praisonai-platform/praisonai_platform/api/routes/issues.py",
+          "lines": [
+            12
+          ]
+        }
+      ],
+      "added_files": []
+    },
+    {
+      "rank": 7,
+      "class": "authz",
+      "ghsa_id": "GHSA-g8gc-6c4h-jg86",
+      "cve_id": "CVE-2026-27839",
+      "cwes": [
+        "CWE-639"
+      ],
+      "summary": "wger: IDOR in nutritional_values endpoints exposes private dietary data via direct ORM lookup",
+      "repo": "wger-project/wger",
+      "vuln_sha": "a912c313b8fec21469ff47e6f51a1040d03c92e8",
+      "fix_sha": "29876a1954fe959e4b58ef070170e81703dab60e",
+      "fix_commit_url": "https://github.com/wger-project/wger/commit/29876a1954fe959e4b58ef070170e81703dab60e",
+      "functions": [
+        {
+          "file": "wger/nutrition/api/views.py",
+          "function": "NutritionPlanViewSet.nutritional_values",
+          "line": 295,
+          "end_line": 303
+        },
+        {
+          "file": "wger/nutrition/api/views.py",
+          "function": "MealViewSet.nutritional_values",
+          "line": 351,
+          "end_line": 357
+        },
+        {
+          "file": "wger/nutrition/api/views.py",
+          "function": "MealItemViewSet.nutritional_values",
+          "line": 398,
+          "end_line": 403
+        }
+      ],
+      "outside_functions": [],
+      "added_files": []
+    },
+    {
+      "rank": 8,
+      "class": "authz",
+      "ghsa_id": "GHSA-35fc-9hrj-3585",
+      "cve_id": "CVE-2024-53949",
+      "cwes": [
+        "CWE-285",
+        "CWE-863"
+      ],
+      "summary": "Apache Superset: Lower privilege users are able to create Role when FAB_ADD_SECURITY_API is enabled",
+      "repo": "apache/superset",
+      "vuln_sha": "18180541666200586ed297794a3151e924a9d134",
+      "fix_sha": "7650c47e72f28559e91524f5d68d50c2060df4c7",
+      "fix_commit_url": "https://github.com/apache/superset/commit/7650c47e72f28559e91524f5d68d50c2060df4c7",
+      "functions": [],
+      "outside_functions": [
+        {
+          "file": "superset/security/manager.py",
+          "lines": [
+            240
+          ]
+        }
+      ],
+      "added_files": []
+    },
+    {
+      "rank": 9,
+      "class": "authz",
+      "ghsa_id": "GHSA-5j53-63w8-8625",
+      "cve_id": "CVE-2025-68481",
+      "cwes": [
+        "CWE-285",
+        "CWE-352"
+      ],
+      "summary": "FastAPI Users Vulnerable to 1-click Account Takeover in Apps Using FastAPI SSO",
+      "repo": "fastapi-users/fastapi-users",
+      "vuln_sha": "bcee8c9b884de31decb5d799aead3974a0b5b158",
+      "fix_sha": "7cf413cd766b9cb0ab323ce424ddab2c0d235932",
+      "fix_commit_url": "https://github.com/fastapi-users/fastapi-users/commit/7cf413cd766b9cb0ab323ce424ddab2c0d235932",
+      "functions": [
+        {
+          "file": "fastapi_users/router/oauth.py",
+          "function": "get_oauth_router",
+          "line": 28,
+          "end_line": 172
+        },
+        {
+          "file": "fastapi_users/router/oauth.py",
+          "function": "get_oauth_router.authorize",
+          "line": 52,
+          "end_line": 73
+        },
+        {
+          "file": "fastapi_users/router/oauth.py",
+          "function": "get_oauth_router.callback",
+          "line": 75,
+          "end_line": 170
+        },
+        {
+          "file": "fastapi_users/router/oauth.py",
+          "function": "get_oauth_associate_router",
+          "line": 175,
+          "end_line": 310
+        },
+        {
+          "file": "fastapi_users/router/oauth.py",
+          "function": "get_oauth_associate_router.authorize",
+          "line": 204,
+          "end_line": 227
+        },
+        {
+          "file": "fastapi_users/router/oauth.py",
+          "function": "get_oauth_associate_router.callback",
+          "line": 229,
+          "end_line": 308
+        }
+      ],
+      "outside_functions": [
+        {
+          "file": "fastapi_users/router/common.py",
+          "lines": [
+            19
+          ]
+        },
+        {
+          "file": "fastapi_users/router/oauth.py",
+          "lines": [
+            0,
+            2,
+            14,
+            27
+          ]
+        }
+      ],
+      "added_files": []
+    },
+    {
+      "rank": 10,
+      "class": "authz",
+      "ghsa_id": "GHSA-2h84-3crq-vgfj",
+      "cve_id": "CVE-2023-35908",
+      "cwes": [
+        "CWE-863"
+      ],
+      "summary": "Apache Airflow Incorrect Authorization vulnerability",
+      "repo": "apache/airflow",
+      "vuln_sha": "2a79fb74fd7203fe82b9384af42a59b3a41f84e9",
+      "fix_sha": "ac65b82eeeeaa670e09a83c7da65cbac7e89f8db",
+      "fix_commit_url": "https://github.com/apache/airflow/commit/ac65b82eeeeaa670e09a83c7da65cbac7e89f8db",
+      "functions": [
+        {
+          "file": "airflow/www/auth.py",
+          "function": "has_access.requires_access_decorator.decorated",
+          "line": 34,
+          "end_line": 67
+        }
+      ],
+      "outside_functions": [],
+      "added_files": []
+    },
+    {
+      "rank": 1,
+      "class": "injection",
+      "ghsa_id": "GHSA-4w8f-hjm9-xwgf",
+      "cve_id": "CVE-2022-24840",
+      "cwes": [
+        "CWE-22",
+        "CWE-96"
+      ],
+      "summary": "Path Traversal in django-s3file",
+      "repo": "codingjoe/django-s3file",
+      "vuln_sha": "03f6ff81278a616619726ba3c51a71fec8a9f9e2",
+      "fix_sha": "68ccd2c621a40eb66fdd6af2be9d5fcc9c373318",
+      "fix_commit_url": "https://github.com/codingjoe/django-s3file/commit/68ccd2c621a40eb66fdd6af2be9d5fcc9c373318",
+      "functions": [
+        {
+          "file": "s3file/forms.py",
+          "function": "S3FileInputMixin.build_attrs",
+          "line": 33,
+          "end_line": 54
+        },
+        {
+          "file": "s3file/middleware.py",
+          "function": "S3FileMiddleware.__call__",
+          "line": 15,
+          "end_line": 24
+        },
+        {
+          "file": "s3file/middleware.py",
+          "function": "S3FileMiddleware.get_files_from_storage",
+          "line": 26,
+          "end_line": 40
+        }
+      ],
+      "outside_functions": [
+        {
+          "file": "s3file/forms.py",
+          "lines": [
+            6,
+            19,
+            20,
+            22
+          ]
+        },
+        {
+          "file": "s3file/middleware.py",
+          "lines": [
+            4,
+            6
+          ]
+        },
+        {
+          "file": "s3file/views.py",
+          "lines": [
+            4
+          ]
+        }
+      ],
+      "added_files": []
+    },
+    {
+      "rank": 2,
+      "class": "injection",
+      "ghsa_id": "GHSA-655w-fm8m-m478",
+      "cve_id": "CVE-2023-46229",
+      "cwes": [
+        "CWE-918"
+      ],
+      "summary": "LangChain Server Side Request Forgery vulnerability",
+      "repo": "langchain-ai/langchain",
+      "vuln_sha": "42dcc502c7ddb5079b584d31c549d861e94358db",
+      "fix_sha": "9ecb7240a480720ec9d739b3877a52f76098a2b8",
+      "fix_commit_url": "https://github.com/langchain-ai/langchain/commit/9ecb7240a480720ec9d739b3877a52f76098a2b8",
+      "functions": [
+        {
+          "file": "libs/langchain/langchain/document_loaders/recursive_url_loader.py",
+          "function": "RecursiveUrlLoader.__init__",
+          "line": 54,
+          "end_line": 114
+        }
+      ],
+      "outside_functions": [
+        {
+          "file": "libs/langchain/langchain/document_loaders/recursive_url_loader.py",
+          "lines": [
+            52
+          ]
+        }
+      ],
+      "added_files": []
+    },
+    {
+      "rank": 3,
+      "class": "injection",
+      "ghsa_id": "GHSA-h65g-jfqg-2w6m",
+      "cve_id": "CVE-2022-0767",
+      "cwes": [
+        "CWE-918"
+      ],
+      "summary": "Server-Side Request Forgery in calibreweb",
+      "repo": "janeczku/calibre-web",
+      "vuln_sha": "8007e450b3178f517b83b0989744c6df38867932",
+      "fix_sha": "965352c8d96c9eae7a6867ff76b0db137d04b0b8",
+      "fix_commit_url": "https://github.com/janeczku/calibre-web/commit/965352c8d96c9eae7a6867ff76b0db137d04b0b8",
+      "functions": [
+        {
+          "file": "cps/helper.py",
+          "function": "save_cover_from_url",
+          "line": 732,
+          "end_line": 751
+        }
+      ],
+      "outside_functions": [],
+      "added_files": []
+    },
+    {
+      "rank": 4,
+      "class": "injection",
+      "ghsa_id": "GHSA-hxp3-63hc-5366",
+      "cve_id": "CVE-2025-66645",
+      "cwes": [
+        "CWE-22"
+      ],
+      "summary": "NiceGUI has a path traversal in app.add_media_files() allows arbitrary file read",
+      "repo": "zauberzeug/nicegui",
+      "vuln_sha": "a8fd25b7d5e23afb1952d0f60a1940e18b5f1ca8",
+      "fix_sha": "a1b89e2a24e1911a40389ace2153a37f4eea92a9",
+      "fix_commit_url": "https://github.com/zauberzeug/nicegui/commit/a1b89e2a24e1911a40389ace2153a37f4eea92a9",
+      "functions": [
+        {
+          "file": "nicegui/app/app.py",
+          "function": "App.add_media_files.read_item",
+          "line": 275,
+          "end_line": 280
+        }
+      ],
+      "outside_functions": [],
+      "added_files": []
+    },
+    {
+      "rank": 5,
+      "class": "injection",
+      "ghsa_id": "GHSA-527m-2xhr-j27g",
+      "cve_id": "CVE-2025-61784",
+      "cwes": [
+        "CWE-22",
+        "CWE-918"
+      ],
+      "summary": "LLaMA Factory's Chat API Contains Critical SSRF and LFI Vulnerabilities",
+      "repo": "hiyouga/LLaMAFactory",
+      "vuln_sha": "d5bb4e6394409394c4a892571a5bc94fadd874c7",
+      "fix_sha": "95b7188090a1018935c9dc072bfc97f24f1c96e9",
+      "fix_commit_url": "https://github.com/hiyouga/LLaMAFactory/commit/95b7188090a1018935c9dc072bfc97f24f1c96e9",
+      "functions": [
+        {
+          "file": "src/llamafactory/api/chat.py",
+          "function": "_process_request",
+          "line": 73,
+          "end_line": 169
+        }
+      ],
+      "outside_functions": [
+        {
+          "file": "src/llamafactory/api/chat.py",
+          "lines": [
+            29
+          ]
+        },
+        {
+          "file": "src/llamafactory/api/common.py",
+          "lines": [
+            14,
+            15,
+            16,
+            20,
+            34
+          ]
+        }
+      ],
+      "added_files": []
+    },
+    {
+      "rank": 6,
+      "class": "injection",
+      "ghsa_id": "GHSA-xv5p-fjw5-vrj6",
+      "cve_id": "CVE-2025-62703",
+      "cwes": [
+        "CWE-502",
+        "CWE-78"
+      ],
+      "summary": "Fugue is Vulnerable to Remote Code Execution\u00a0by Pickle Deserialization via FlaskRPCServer",
+      "repo": "fugue-project/fugue",
+      "vuln_sha": "16416af693d03749fc875a42dc9e97fcfb0362c2",
+      "fix_sha": "6f25326779fd1f528198098d6287c5a863176fc0",
+      "fix_commit_url": "https://github.com/fugue-project/fugue/commit/6f25326779fd1f528198098d6287c5a863176fc0",
+      "functions": [
+        {
+          "file": "fugue/rpc/flask.py",
+          "function": "FlaskRPCServer.__init__",
+          "line": 54,
+          "end_line": 62
+        },
+        {
+          "file": "fugue/rpc/flask.py",
+          "function": "FlaskRPCServer.start_server",
+          "line": 78,
+          "end_line": 83
+        }
+      ],
+      "outside_functions": [],
+      "added_files": []
+    },
+    {
+      "rank": 7,
+      "class": "injection",
+      "ghsa_id": "GHSA-hwv5-w8gm-fq9f",
+      "cve_id": "CVE-2020-15239",
+      "cwes": [
+        "CWE-22"
+      ],
+      "summary": "Directory Traversal vulnerability in GET/PUT allows attackers to Disclose Information or Write Files via a crafted GET/PUT request",
+      "repo": "horazont/xmpp-http-upload",
+      "vuln_sha": "f0fc7443c06a0e8aecb5696fc2bd513a2cc8b611",
+      "fix_sha": "82056540191e89f0cd697c81f57714c00962ed75",
+      "fix_commit_url": "https://github.com/horazont/xmpp-http-upload/commit/82056540191e89f0cd697c81f57714c00962ed75",
+      "functions": [
+        {
+          "file": "xhu.py",
+          "function": "sanitized_join",
+          "line": 42,
+          "end_line": 46
+        },
+        {
+          "file": "xhu.py",
+          "function": "get_paths",
+          "line": 49,
+          "end_line": 53
+        },
+        {
+          "file": "xhu.py",
+          "function": "get_info",
+          "line": 61,
+          "end_line": 71
+        },
+        {
+          "file": "xhu.py",
+          "function": "put_file",
+          "line": 104,
+          "end_line": 170
+        },
+        {
+          "file": "xhu.py",
+          "function": "head_file",
+          "line": 189,
+          "end_line": 211
+        },
+        {
+          "file": "xhu.py",
+          "function": "get_file",
+          "line": 214,
+          "end_line": 235
+        }
+      ],
+      "outside_functions": [
+        {
+          "file": "xhu.py",
+          "lines": [
+            31,
+            47,
+            48
+          ]
+        }
+      ],
+      "added_files": []
+    },
+    {
+      "rank": 8,
+      "class": "injection",
+      "ghsa_id": "GHSA-95px-34x5-p37h",
+      "cve_id": "CVE-2026-68927",
+      "cwes": [
+        "CWE-918"
+      ],
+      "summary": "MobSF has SSRF port restriction bypass in assetlinks_check",
+      "repo": "MobSF/Mobile-Security-Framework-MobSF",
+      "vuln_sha": "c098134845a9f537a4feb64090883865cea5383e",
+      "fix_sha": "62563ca429a75b3e5d47a13b958e1d2e7d5e2bbf",
+      "fix_commit_url": "https://github.com/MobSF/Mobile-Security-Framework-MobSF/commit/62563ca429a75b3e5d47a13b958e1d2e7d5e2bbf",
+      "functions": [
+        {
+          "file": "mobsf/DynamicAnalyzer/views/common/shared.py",
+          "function": "untar_files",
+          "line": 77,
+          "end_line": 112
+        },
+        {
+          "file": "mobsf/DynamicAnalyzer/views/common/shared.py",
+          "function": "untar_files.is_within_directory",
+          "line": 91,
+          "end_line": 95
+        },
+        {
+          "file": "mobsf/DynamicAnalyzer/views/common/shared.py",
+          "function": "untar_files.safe_extract",
+          "line": 97,
+          "end_line": 105
+        },
+        {
+          "file": "mobsf/DynamicAnalyzer/views/common/shared.py",
+          "function": "is_attack_pattern",
+          "line": 178,
+          "end_line": 184
+        },
+        {
+          "file": "mobsf/DynamicAnalyzer/views/ios/corellium_instance.py",
+          "function": "download_app_data",
+          "line": 728,
+          "end_line": 747
+        },
+        {
+          "file": "mobsf/DynamicAnalyzer/views/ios/device/report.py",
+          "function": "download_app_data_device",
+          "line": 60,
+          "end_line": 73
+        },
+        {
+          "file": "mobsf/MobSF/utils.py",
+          "function": "is_pipe_or_link",
+          "line": 575,
+          "end_line": 577
+        },
+        {
+          "file": "mobsf/MobSF/utils.py",
+          "function": "is_safe_path",
+          "line": 614,
+          "end_line": 620
+        },
+        {
+          "file": "mobsf/MobSF/utils.py",
+          "function": "clean_filename",
+          "line": 648,
+          "end_line": 659
+        },
+        {
+          "file": "mobsf/MobSF/utils.py",
+          "function": "cmd_injection_check",
+          "line": 662,
+          "end_line": 669
+        },
+        {
+          "file": "mobsf/MobSF/utils.py",
+          "function": "is_path_traversal",
+          "line": 716,
+          "end_line": 752
+        },
+        {
+          "file": "mobsf/StaticAnalyzer/views/android/icon_analysis.py",
+          "function": "find_icon_path_zip",
+          "line": 105,
+          "end_line": 150
+        },
+        {
+          "file": "mobsf/StaticAnalyzer/views/android/manifest_analysis.py",
+          "function": "_check_url",
+          "line": 96,
+          "end_line": 141
+        },
+        {
+          "file": "mobsf/StaticAnalyzer/views/android/manifest_analysis.py",
+          "function": "get_browsable_activities",
+          "line": 144,
+          "end_line": 209
+        },
+        {
+          "file": "mobsf/StaticAnalyzer/views/common/shared_func.py",
+          "function": "unzip",
+          "line": 100,
+          "end_line": 199
+        }
+      ],
+      "outside_functions": [
+        {
+          "file": "mobsf/DynamicAnalyzer/views/android/operations.py",
+          "lines": [
+            17,
+            19,
+            22,
+            24
+          ]
+        },
+        {
+          "file": "mobsf/DynamicAnalyzer/views/android/tests_common.py",
+          "lines": [
+            29,
+            31
+          ]
+        },
+        {
+          "file": "mobsf/DynamicAnalyzer/views/android/tests_frida.py",
+          "lines": [
+            18,
+            20
+          ]
+        },
+        {
+          "file": "mobsf/DynamicAnalyzer/views/common/device.py",
+          "lines": [
+            13,
+            16
+          ]
+        },
+        {
+          "file": "mobsf/DynamicAnalyzer/views/common/frida/views.py",
+          "lines": [
+            11,
+            14
+          ]
+        },
+        {
+          "file": "mobsf/DynamicAnalyzer/views/common/shared.py",
+          "lines": [
+            17,
+            21,
+            22,
+            176,
+            177
+          ]
+        },
+        {
+          "file": "mobsf/DynamicAnalyzer/views/ios/corellium_instance.py",
+          "lines": [
+            4
+          ]
+        },
+        {
+          "file": "mobsf/DynamicAnalyzer/views/ios/device/dynamic_analyzer.py",
+          "lines": [
+            25,
+            27
+          ]
+        },
+        {
+          "file": "mobsf/DynamicAnalyzer/views/ios/device/report.py",
+          "lines": [
+            3
+          ]
+        },
+        {
+          "file": "mobsf/DynamicAnalyzer/views/ios/tests_frida.py",
+          "lines": [
+            13,
+            15
+          ]
+        },
+        {
+          "file": "mobsf/MobSF/init.py",
+          "lines": [
+            21
+          ]
+        },
+        {
+          "file": "mobsf/MobSF/security.py",
+          "lines": [
+            12,
+            369
+          ]
+        },
+        {
+          "file": "mobsf/MobSF/settings.py",
+          "lines": [
+            195,
+            197,
+            198,
+            201,
+            204,
+            205,
+            206,
+            207,
+            208,
+            209,
+            210,
+            211
+          ]
+        },
+        {
+          "file": "mobsf/MobSF/utils.py",
+          "lines": [
+            22,
+            578,
+            579,
+            621,
+            622,
+            646,
+            647,
+            660,
+            661,
+            714,
+            715
+          ]
+        },
+        {
+          "file": "mobsf/MobSF/views/apk_downloader.py",
+          "lines": [
+            17,
+            20
+          ]
+        },
+        {
+          "file": "mobsf/MobSF/views/home.py",
+          "lines": [
+            32,
+            38
+          ]
+        },
+        {
+          "file": "mobsf/StaticAnalyzer/forms.py",
+          "lines": [
+            5,
+            8
+          ]
+        },
+        {
+          "file": "mobsf/StaticAnalyzer/views/android/icon_analysis.py",
+          "lines": [
+            16,
+            21
+          ]
+        },
+        {
+          "file": "mobsf/StaticAnalyzer/views/android/network_security.py",
+          "lines": [
+            7,
+            10
+          ]
+        },
+        {
+          "file": "mobsf/StaticAnalyzer/views/android/views/view_source.py",
+          "lines": [
+            12,
+            14
+          ]
+        },
+        {
+          "file": "mobsf/StaticAnalyzer/views/android/xapk.py",
+          "lines": [
+            11,
+            16
+          ]
+        },
+        {
+          "file": "mobsf/StaticAnalyzer/views/common/shared_func.py",
+          "lines": [
+            25,
+            32,
+            33
+          ]
+        },
+        {
+          "file": "mobsf/StaticAnalyzer/views/common/suppression.py",
+          "lines": [
+            18,
+            20
+          ]
+        },
+        {
+          "file": "mobsf/StaticAnalyzer/views/ios/views/view_source.py",
+          "lines": [
+            16,
+            19
+          ]
+        }
+      ],
+      "added_files": []
+    },
+    {
+      "rank": 9,
+      "class": "injection",
+      "ghsa_id": "GHSA-6w67-hwm5-92mq",
+      "cve_id": "CVE-2026-33626",
+      "cwes": [
+        "CWE-918"
+      ],
+      "summary": "LMDeploy has Server-Side Request Forgery (SSRF) via Vision-Language Image Loading",
+      "repo": "InternLM/lmdeploy",
+      "vuln_sha": "819a80836e991ca3f427b0e85faca159083d3d40",
+      "fix_sha": "71d64a339edb901e9005358e0633fbbab367d626",
+      "fix_commit_url": "https://github.com/InternLM/lmdeploy/commit/71d64a339edb901e9005358e0633fbbab367d626",
+      "functions": [
+        {
+          "file": "lmdeploy/pytorch/config.py",
+          "function": "_update_torch_dtype",
+          "line": 17,
+          "end_line": 61
+        },
+        {
+          "file": "lmdeploy/pytorch/config.py",
+          "function": "QuantizationConfig.from_config",
+          "line": 592,
+          "end_line": 649
+        },
+        {
+          "file": "lmdeploy/vl/media/connection.py",
+          "function": "_load_http_url",
+          "line": 23,
+          "end_line": 37
+        }
+      ],
+      "outside_functions": [
+        {
+          "file": "docs/en/conf.py",
+          "lines": [
+            167
+          ]
+        },
+        {
+          "file": "lmdeploy/vl/media/connection.py",
+          "lines": [
+            1,
+            2,
+            22
+          ]
+        }
+      ],
+      "added_files": []
+    },
+    {
+      "rank": 10,
+      "class": "injection",
+      "ghsa_id": "GHSA-xc3p-ff3m-f46v",
+      "cve_id": "CVE-2020-25032",
+      "cwes": [
+        "CWE-22"
+      ],
+      "summary": "Flask-Cors Directory Traversal vulnerability",
+      "repo": "corydolphin/flask-cors",
+      "vuln_sha": "5c6e05e996f10be1df1f2ad178560e54a2f82f1b",
+      "fix_sha": "67c4b2cc98ae87cf1fa7df4f97fd81b40c79b895",
+      "fix_commit_url": "https://github.com/corydolphin/flask-cors/commit/67c4b2cc98ae87cf1fa7df4f97fd81b40c79b895",
+      "functions": [
+        {
+          "file": "examples/app_based_example.py",
+          "function": "get_exception",
+          "line": 118,
+          "end_line": 141
+        },
+        {
+          "file": "flask_cors/extension.py",
+          "function": "make_after_request_function.cors_after_request",
+          "line": 171,
+          "end_line": 185
+        }
+      ],
+      "outside_functions": [
+        {
+          "file": "flask_cors/extension.py",
+          "lines": [
+            12
+          ]
+        },
+        {
+          "file": "setup.py",
+          "lines": [
+            36
+          ]
+        }
+      ],
+      "added_files": []
+    }
+  ]
+}

@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "target": "dvpwa",
+  "repo": "dvpwa",
+  "commit": "a1d8f89fac2e57093189853c6527c2b01fc1d9c1",
+  "source": "documented by the target's own authors (time-cut plan, TAINT_DECISIONS.md 2026-12-04)",
+  "modes": [
+    "default"
+  ],
+  "labels": "VIOLATION: an authorization vulnerability the authors document for the endpoint in that mode; UNDOCUMENTED: no documented authorization vulnerability",
+  "global": [
+    {
+      "vulnerability": "Bad choice for storing passwords",
+      "authz": false,
+      "modes": [
+        "default"
+      ],
+      "quote": "passwords are not stored in the database themselves, but their md5 hashes.",
+      "source": "README.rst"
+    },
+    {
+      "vulnerability": "Cross-site request forgery",
+      "authz": false,
+      "modes": [
+        "default"
+      ],
+      "quote": "Cross-site request forgery",
+      "source": "README.rst"
+    }
+  ],
+  "endpoints": [
+    {
+      "endpoint": "GET /",
+      "handlers": [
+        {
+          "handler": "sqli.views.index",
+          "file": "sqli/views.py",
+          "line": 23
+        }
+      ],
+      "labels": {
+        "default": "UNDOCUMENTED"
+      },
+      "documented": []
+    },
+    {
+      "endpoint": "GET /courses/",
+      "handlers": [
+        {
+          "handler": "sqli.views.courses",
+          "file": "sqli/views.py",
+          "line": 84
+        }
+      ],
+      "labels": {
+        "default": "UNDOCUMENTED"
+      },
+      "documented": []
+    },
+    {
+      "endpoint": "GET /courses/{course_id}/review",
+      "handlers": [
+        {
+          "handler": "sqli.views.review",
+          "file": "sqli/views.py",
+          "line": 112
+        }
+      ],
+      "labels": {
+        "default": "UNDOCUMENTED"
+      },
+      "documented": []
+    },
+    {
+      "endpoint": "GET /courses/{id}",
+      "handlers": [
+        {
+          "handler": "sqli.views.course",
+          "file": "sqli/views.py",
+          "line": 97
+        }
+      ],
+      "labels": {
+        "default": "UNDOCUMENTED"
+      },
+      "documented": [
+        {
+          "vulnerability": "Stored XSS",
+          "authz": false,
+          "modes": [
+            "default"
+          ],
+          "quote": "Now whenever you load http://localhost:8080/courses/1, you will receive an",
+          "source": "README.rst"
+        }
+      ]
+    },
+    {
+      "endpoint": "GET /students/",
+      "handlers": [
+        {
+          "handler": "sqli.views.students",
+          "file": "sqli/views.py",
+          "line": 52
+        }
+      ],
+      "labels": {
+        "default": "UNDOCUMENTED"
+      },
+      "documented": []
+    },
+    {
+      "endpoint": "GET /students/{id}",
+      "handlers": [
+        {
+          "handler": "sqli.views.student",
+          "file": "sqli/views.py",
+          "line": 64
+        }
+      ],
+      "labels": {
+        "default": "UNDOCUMENTED"
+      },
+      "documented": []
+    },
+    {
+      "endpoint": "POST /",
+      "handlers": [
+        {
+          "handler": "sqli.views.index",
+          "file": "sqli/views.py",
+          "line": 23
+        }
+      ],
+      "labels": {
+        "default": "UNDOCUMENTED"
+      },
+      "documented": [
+        {
+          "vulnerability": "Session fixation",
+          "authz": false,
+          "modes": [
+            "default"
+          ],
+          "quote": "6. In the normal tab (the one from steps 1-3) log in as any user.",
+          "source": "README.rst"
+        }
+      ]
+    },
+    {
+      "endpoint": "POST /courses/",
+      "handlers": [
+        {
+          "handler": "sqli.views.courses",
+          "file": "sqli/views.py",
+          "line": 84
+        }
+      ],
+      "labels": {
+        "default": "UNDOCUMENTED"
+      },
+      "documented": []
+    },
+    {
+      "endpoint": "POST /courses/{course_id}/review",
+      "handlers": [
+        {
+          "handler": "sqli.views.review",
+          "file": "sqli/views.py",
+          "line": 112
+        }
+      ],
+      "labels": {
+        "default": "UNDOCUMENTED"
+      },
+      "documented": [
+        {
+          "vulnerability": "Stored XSS",
+          "authz": false,
+          "modes": [
+            "default"
+          ],
+          "quote": "1. Open http://localhost:8080/courses/1/review.",
+          "source": "README.rst"
+        }
+      ]
+    },
+    {
+      "endpoint": "POST /logout/",
+      "handlers": [
+        {
+          "handler": "sqli.views.logout",
+          "file": "sqli/views.py",
+          "line": 157
+        }
+      ],
+      "labels": {
+        "default": "UNDOCUMENTED"
+      },
+      "documented": []
+    },
+    {
+      "endpoint": "POST /students/",
+      "handlers": [
+        {
+          "handler": "sqli.views.students",
+          "file": "sqli/views.py",
+          "line": 52
+        }
+      ],
+      "labels": {
+        "default": "UNDOCUMENTED"
+      },
+      "documented": [
+        {
+          "vulnerability": "SQL Injection",
+          "authz": false,
+          "modes": [
+            "default"
+          ],
+          "quote": "4. Add new student with the name ``Robert'); DROP TABLE students CASCADE; --``.",
+          "source": "README.rst"
+        }
+      ]
+    },
+    {
+      "endpoint": "POST /students/{student_id}/evaluate/{course_id}",
+      "handlers": [
+        {
+          "handler": "sqli.views.evaluate",
+          "file": "sqli/views.py",
+          "line": 135
+        }
+      ],
+      "labels": {
+        "default": "UNDOCUMENTED"
+      },
+      "documented": []
+    }
+  ]
+}

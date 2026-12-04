@@ -5,6 +5,7 @@
   kappa  A.json B.json                        agreement of two independent authz truth files (before adjudication)
   run    --suite owasp-python|authz-targets|speed|gate|all --output DIR [--split dev|heldout] [--frozen TAG]
   sheets                                      blank labeling sheets (endpoint, handler file:line) for the authz targets
+  policy-from-truth TRUTH.json                adjudicated truth's "allow" column -> rules/taint/policies/<target>.authz.yml
 
 Held-out data (the OWASP held-out split, every authz target, every repository except the dev ones) runs only
 against a frozen tag (`--frozen taint-freeze-v1`); engine or rule changes since the tag need `--post-freeze`
@@ -53,10 +54,15 @@ RUFF_CWE = {
 }
 DEV_REPOS = frozenset({"microblog"})
 SPEED_REPOS = ("VAmPI", "dvpwa", "microblog", "full-stack-fastapi-template", "pygoat")
-TRUTH_LABELS = frozenset({"BOUND", "UNBOUND", "AUTHN_ONLY", "LATE", "VIOLATION"})
+# UNDOCUMENTED: no authorization vulnerability documented by the target's authors (E2 truth, time-cut plan).
+TRUTH_LABELS = frozenset({"BOUND", "UNBOUND", "AUTHN_ONLY", "LATE", "VIOLATION", "UNDOCUMENTED"})
+SAFE_LABELS = frozenset({"BOUND", "UNDOCUMENTED"})
 VIOLATION_LABELS = frozenset({"UNBOUND", "AUTHN_ONLY", "LATE"})
 AUTHZ_CWES = frozenset({639, 862, 863, 285, 284, 425})
 SHEETS = PROJECT_ROOT / "benchmarks" / "truth" / "sheets"
+POLICIES = PROJECT_ROOT / "rules" / "taint" / "policies"
+# Who may perform an endpoint's operation by intent (plan §8.1 `allow`); `none`: no object or function to protect.
+ALLOW = frozenset({"owner", "admin", "public", "authenticated", "any", "none"})
 GATE_TESTS = ("tests/taint/test_gate.py", "tests/test_cli.py")
 CODEQL_SUITE = "codeql/python-queries:codeql-suites/python-security-extended.qls"
 
@@ -350,6 +356,15 @@ def validate_truth(truth: dict) -> dict:
             raise ValueError(f"endpoint {endpoint!r} must be a unique 'METHOD /path'")
         if not isinstance(labels, dict) or not labels or not set(labels.values()) <= TRUTH_LABELS:
             raise ValueError(f"{endpoint}: labels must map each mode to one of {sorted(TRUTH_LABELS)}")
+        if "allow" not in entry:  # documented-vulnerability truth has no allow column; policies come from the docs
+            seen.add(endpoint)
+            continue
+        allow = entry["allow"]
+        if (not isinstance(allow, list) or not allow or not set(allow) <= ALLOW or len(set(allow)) != len(allow)
+                or (len(allow) > 1 and {"any", "none"} & set(allow))):
+            raise ValueError(f"{endpoint}: allow must be a nonempty list of {sorted(ALLOW)}; any / none stand alone")
+        if "public" in allow and not endpoint.startswith(("GET ", "HEAD ")):
+            raise ValueError(f"{endpoint}: public is allowed for reads only")
         seen.add(endpoint)
     return truth
 
@@ -378,7 +393,7 @@ def score_authz(endpoints: list[dict], mode: str, findings: list[dict]) -> dict:
         for entry in endpoints:
             key, truth = _normalize(entry["endpoint"]), entry["labels"][mode]
             label = predicted.get(key, "BOUND")
-            violation, flagged = truth != "BOUND", label in VIOLATION_LABELS
+            violation, flagged = truth not in SAFE_LABELS, label in VIOLATION_LABELS
             if label == "OPAQUE":
                 opaque.append(key)
             if violation and flagged:
@@ -387,7 +402,7 @@ def score_authz(endpoints: list[dict], mode: str, findings: list[dict]) -> dict:
                 missed.append(key)
             elif flagged:
                 false_alarms.append(key)
-            exact += label == truth or (truth == "VIOLATION" and flagged)
+            exact += label == truth or (truth == "VIOLATION" and flagged) or (truth == "UNDOCUMENTED" and not flagged)
         result[tier] = {"endpoints": len(endpoints), "found": found, "missed": missed, "false_alarms": false_alarms,
                         "opaque": opaque, "exact_label_agreement": exact}
     return result
@@ -425,7 +440,7 @@ def score_baseline_authz(endpoints: list[dict], mode: str, flagged: dict[str, se
     authz = {_normalize(e) for e, cwes in flagged.items() if cwes & AUTHZ_CWES}
     found, missed, false_alarms = [], [], []
     for entry in endpoints:
-        key, violation = _normalize(entry["endpoint"]), entry["labels"][mode] != "BOUND"
+        key, violation = _normalize(entry["endpoint"]), entry["labels"][mode] not in SAFE_LABELS
         if violation:
             (found if key in authz else missed).append(key)
         elif key in authz:
@@ -441,7 +456,7 @@ def write_sheets(repos: Path, destination: Path = SHEETS) -> list[Path]:
     for target in json.loads(AUTHZ_TARGETS.read_text())["targets"]:
         checkout = _pinned_checkout(repos, target["repo"])
         endpoints = [{"endpoint": e["endpoint"], "handlers": [{k: h[k] for k in ("handler", "file", "line")} for h in e["handlers"]],
-                      "labels": dict.fromkeys(target["modes"]), "reason": "", "lines": []} for e in endpoint_handlers(checkout)]
+                      "labels": dict.fromkeys(target["modes"]), "allow": None, "reason": "", "lines": []} for e in endpoint_handlers(checkout)]
         for labeler in ("A", "B"):
             path = destination / f"{target['name']}-{labeler}.json"
             if path.exists():
@@ -454,9 +469,12 @@ def write_sheets(repos: Path, destination: Path = SHEETS) -> list[Path]:
 
 
 def labeler_agreement(first: dict, second: dict) -> dict:
-    """Per mode: exact and violation-vs-bound agreement, Cohen's kappa, disagreements (plan §13.2)."""
+    """Per mode: exact and violation-vs-bound agreement, Cohen's kappa, disagreements (plan §13.2); the same for the
+    mode-independent `allow` column (compared as sets)."""
     a = {e["endpoint"]: e["labels"] for e in validate_truth(first)["endpoints"]}
     b = {e["endpoint"]: e["labels"] for e in validate_truth(second)["endpoints"]}
+    allow_a = {e["endpoint"]: "+".join(sorted(e["allow"])) for e in first["endpoints"]}
+    allow_b = {e["endpoint"]: "+".join(sorted(e["allow"])) for e in second["endpoints"]}
     if a.keys() != b.keys():
         raise ValueError(f"labelers covered different endpoints: {sorted(a.keys() ^ b.keys())}")
     endpoints = sorted(a)
@@ -469,7 +487,46 @@ def labeler_agreement(first: dict, second: dict) -> dict:
             "kappa_binary": cohen_kappa([x != "BOUND" for x in left], [y != "BOUND" for y in right]),
             "disagreements": [e for e, x, y in zip(endpoints, left, right) if x != y],
         }
+    left, right = [allow_a[e] for e in endpoints], [allow_b[e] for e in endpoints]
+    result["allow"] = {"endpoints": len(endpoints), "agree": sum(x == y for x, y in zip(left, right)),
+                       "kappa": cohen_kappa(left, right), "disagreements": [e for e, x, y in zip(endpoints, left, right) if x != y]}
     return result
+
+
+def policy_from_truth(path: Path, destination: Path = POLICIES) -> Path:
+    """Draft intent policy from an adjudicated truth file's `allow` column (plan §13.2); a human approves it."""
+    from app.taint.policy import parse_policy
+
+    truth = validate_truth(json.loads(path.read_text()))
+    target = truth.get("target")
+    if not isinstance(target, str) or not re.fullmatch(r"[\w.-]+", target):
+        raise ValueError("truth needs a target name")
+    out = destination / f"{target}.authz.yml"
+    if out.exists():
+        raise SystemExit(f"{out} exists; edit it by hand instead of regenerating")
+    lines = [
+        f"# Intent policy for {target}, generated from the `allow` column of {path.name} "
+        f"(sha256 {_sha256(path)}) by run_taint_benchmark.py policy-from-truth.",
+        "# Operations follow the HTTP method (GET/HEAD read, DELETE delete, else write); admin-only endpoints are",
+        "# function-level. Add objects / principal sections if the defaults do not fit; then approve.",
+        "schema_version: 1", f"target: {json.dumps(target)}", "approved_by: null", "approved_at: null", "operations:",
+    ]
+    for entry in truth["endpoints"]:
+        endpoint, allow = _normalize(entry["endpoint"]), sorted(entry["allow"])
+        method = endpoint.partition(" ")[0]
+        if allow == ["none"]:
+            op = "none"
+        elif allow == ["admin"]:
+            op = "function"
+        else:
+            op = {"GET": "read", "HEAD": "read", "DELETE": "delete"}.get(method, "write")
+        spec = f"endpoint: {json.dumps(endpoint)}, op: {op}" + (f", allow: [{', '.join(allow)}]" if op != "none" else "")
+        lines.append(f"  - {{{spec}}}")
+    text = "\n".join(lines) + "\n"
+    parse_policy(text)
+    destination.mkdir(parents=True, exist_ok=True)
+    out.write_text(text)
+    return out
 
 
 def _pinned_checkout(repos: Path, name: str) -> Path:
@@ -586,6 +643,8 @@ def main(argv: list[str] | None = None) -> int:
     kappa.add_argument("second", type=Path)
     sheets = commands.add_parser("sheets", help="Write blank labeling sheets for the authz targets")
     sheets.add_argument("--repos", type=Path, default=Path(os.environ.get("AEGIS_TAINT_REPOS", Path.home() / ".cache" / "aegis-taint-repos")))
+    from_truth = commands.add_parser("policy-from-truth", help="Draft rules/taint/policies/<target>.authz.yml from adjudicated truth")
+    from_truth.add_argument("truth", type=Path)
     run = commands.add_parser("run", help="Run evaluation suites")
     run.add_argument("--suite", choices=("owasp-python", "authz-targets", "speed", "gate", "all"), required=True)
     run.add_argument("--split", choices=("dev", "heldout"), default="dev")
@@ -616,6 +675,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "sheets":
         print("\n".join(map(str, write_sheets(args.repos))))
+        return 0
+    if args.command == "policy-from-truth":
+        print(policy_from_truth(args.truth))
         return 0
 
     suites = ("owasp-python", "authz-targets", "speed", "gate") if args.suite == "all" else (args.suite,)

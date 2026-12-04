@@ -565,3 +565,75 @@ Before: microblog gave 8 findings, all false alarms (4 authz UNBOUND, 3 redirect
   (`GET /api/users/{id}`, `/followers`, `/following`; severity HIGH, confidence MEDIUM, non-blocking), which is
   the no-policy default (reads allow owner / admin / public), so nothing at the HIGH gate tier. OWASP dev split
   unchanged: all tiers 74/141 TP, 0/228 FP; HIGH 68/141, 0/228. Lab 18/18. ENGINE_VERSION 0.6.1.
+
+## 2026-12-04 · Truth `allow` column and policy-from-truth (branch `taint-eval`)
+
+`taint-engine` merged first (fast-forward to `3ae8b4b`).
+
+- **`allow` per endpoint** in every sheet `benchmarks/truth/sheets/*.json`, next to `labels`, left `null`: who may
+  perform the endpoint's operation by intent, one list for all modes, from `owner`, `admin`, `public`,
+  `authenticated`, `any`, `none` (`none`: no object or function to protect). `any` and `none` stand alone; `public`
+  only on GET / HEAD (as the policy schema). A truth file now needs it on every endpoint (`validate_truth`). Only the
+  key was added to the sheets; no labels, no target code read.
+- **`kappa` reports `allow` agreement** (`result["allow"]`: agree, Cohen's κ over the sorted value sets,
+  disagreements) besides the per-mode label agreement.
+- **`policy-from-truth TRUTH.json`** writes `rules/taint/policies/<target>.authz.yml` (refuses to overwrite) with
+  `approved_by: null`: one operation per endpoint (path normalized), `op` from the method (GET / HEAD read, DELETE
+  delete, else write), `["admin"]` alone → `function`, `["none"]` → `op: none`. The header records the truth file's
+  sha256. No `objects` / `principal` sections: engine defaults apply until a person adds them and approves. The
+  output is parsed with the policy loader before it is written.
+- Covered by `test_kappa_between_two_labelers`, `test_truth_validation_checks_allow`,
+  `test_policy_from_truth_writes_a_loadable_unapproved_policy`, `test_policy_from_truth_refuses_blank_sheets`,
+  `test_sheets_are_blank_and_never_overwritten`, `test_checked_in_sheets_are_blank`.
+
+## 2026-12-04 · Held-out policies (logged before any held-out labeling or adjudication)
+
+Held-out policies = adjudicated allow column (policy-from-truth) + objects/principal/roles sections written by the
+two labelers together during adjudication, optionally seeded from `aegis taint policy infer` output (schema only:
+routes and ORM ownership; no authz analysis is run). The team approves each policy before tag taint-truth-v1.
+
+- Note: `infer` output also drafts `operations` with `allow: [owner]` guesses (handler names exactly one owned
+  model); only its `objects` / `principal` sections may seed. Operations come from policy-from-truth alone.
+
+## 2026-12-04 · Time-cut plan (logged before any held-out labeling, truth or policy work)
+
+Supersedes the two-labeler truth for E2 / E3 and the previous entry's held-out policy procedure.
+
+- **E2 targets:** VAmPI (vuln=1 / vuln=0), dvpwa, full-stack-fastapi-template. pygoat leaves E2 (crash / speed
+  only).
+- **E2 truth** = vulnerabilities documented by each target's own authors (VAmPI README + its vulnerable switch;
+  dvpwa README). Endpoints not documented as vulnerable are "no documented vulnerability". fastapi-template: none
+  documented, all expected safe.
+- After the held-out run, every Aegis finding not in the truth is checked by a team member and reported as
+  "new true finding" or "false alarm".
+- **E3 truth** = the functions changed by each advisory's fix commit (vuln_sha → fix_sha diff), computed
+  automatically. 20 pairs: first 10 authz + 10 injection in the seeded order. A team member screens out non-web
+  and CWE-mismatched pairs.
+- **Held-out policies** drafted only from each project's README / API docs and ORM models (no engine analysis on
+  them), approved by a team member.
+
+## 2026-12-04 · Time-cut truth and draft policies (branch `taint-eval`)
+
+No engine run on any held-out target. Target checkouts were read only for README / API docs, ORM models and the
+VAmPI `vuln` switch lines.
+
+- **E2 truth** `benchmarks/truth/{vampi,dvpwa,fastapi-template}-authz-v1.json`: endpoints from the sheets; per mode
+  `VIOLATION` (an authz vulnerability the authors document there) or the new label `UNDOCUMENTED` (scored as not a
+  violation, like `BOUND`; an Aegis hit there lands in `false_alarms` and is what the team checks as "new true
+  finding" / "false alarm"). Each endpoint's `documented` list quotes the README line verbatim, with the `vuln`
+  switch line for VAmPI; non-endpoint items (rate limiting, weak JWT key, md5, CSRF) are under `global`. These files
+  carry no `allow` column; `validate_truth` checks `allow` only when present.
+  VAmPI authz: BOLA `GET /books/v1/{book_title}` (vuln=1), unauthorized password change
+  `PUT /users/v1/{username}/password` (vuln=1), debug data exposure `GET /users/v1/_debug` (both modes: no switch).
+  Mass assignment, enumeration, RegexDOS, SQLi recorded as non-authz. dvpwa: no documented authz vulnerability
+  (session fixation, SQLi, stored XSS recorded as non-authz). fastapi-template: none documented.
+  `authz-targets-v1.json` drops pygoat.
+- **E3 truth** `scripts/advisory_truth.py` → `benchmarks/truth/advisories-v1.json`: ranks 1-10 per class. The
+  seeded order is now stored as `rank` in `advisories-candidates-v1.json` (regenerated 2026-12-04: identical apart
+  from `rank`). Changed function = innermost `def` (decorators included) at vuln_sha whose lines the fix deletes or
+  replaces, inside which it inserts, or right above which it inserts only decorators (difflib over both files).
+  Other changes are listed as `outside_functions`. Screening sheet `benchmarks/truth/advisories-screening-v1.csv`
+  (written once).
+- **Draft policies** `rules/taint/policies/{vampi,dvpwa,fastapi-template}.authz.yml` (`approved_by: null`), each
+  header names its doc sources. No `principal.sources` drafted (the docs do not name the identity expression);
+  `roles.admin` from the ORM admin column.
