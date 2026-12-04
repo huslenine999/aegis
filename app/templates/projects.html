@@ -117,6 +117,9 @@
                   <form id="policy-form" class="form-grid">
                     <label>Policy name<input id="policy-name" placeholder="High severity gate" required></label>
                     <label>Blocking threshold<select id="policy-threshold"><option value="medium">Medium and above</option><option value="high">High and critical</option><option value="critical">Critical only</option></select></label>
+                    <label class="full">Excluded paths<textarea id="policy-exclude-paths" placeholder="tests/fixtures&#10;benchmarks" aria-describedby="policy-scope-help"></textarea></label>
+                    <label class="full">Suppressions (YAML, same format as aegis.yml)<textarea id="policy-suppressions" class="mono" placeholder="- tool: Secrets&#10;  rule: Hex High Entropy String&#10;  path: benchmarks/&#10;  reason: Public git commit SHAs.&#10;  approved_by: security-owner&#10;  ticket: SEC-1&#10;  expires_at: 2027-06-30" aria-describedby="policy-scope-help"></textarea></label>
+                    <p id="policy-scope-help" class="full muted">One repository-relative path per line. Excluded paths are not scanned; suppressions need a reason, approver, ticket and expiry. Both take effect only after the policy is approved.</p>
                     <div class="full row"><button type="submit">Create draft</button></div>
                   </form>
                   <div id="policies"></div>
@@ -556,7 +559,7 @@
       const canAdmin = selected.role === "admin";
       byId("policy-form").hidden = !canAdmin;
       byId("policies").innerHTML = (data.policies || []).map(policy => `<div class="scan row spread">
-        <span><strong>v${policy.version} · ${escapeHtml(policy.name)}</strong><br><small class="muted">Blocks ${escapeHtml(policy.definition.fail_on_severities.join(", ") || "nothing")}</small></span>
+        <span><strong>v${policy.version} · ${escapeHtml(policy.name)}</strong><br><small class="muted">Blocks ${escapeHtml(policy.definition.fail_on_severities.join(", ") || "nothing")}${policy.definition.exclude_paths ? ` · excludes ${escapeHtml(policy.definition.exclude_paths.join(", "))}` : ""}${policy.definition.suppressions ? ` · ${policy.definition.suppressions.length} suppression(s)` : ""}</small></span>
         ${canAdmin && policy.state === "draft" ? `<button data-approve-policy="${policy.id}">Approve</button>` : `<span class="badge">${escapeHtml(policy.state)}</span>`}
       </div>`).join("") || "<p class='muted'>The default version will be created when the first scan starts.</p>";
       document.querySelectorAll("[data-approve-policy]").forEach(button => button.onclick = async () => {
@@ -716,7 +719,9 @@
       };
       const response = await api(`/api/projects/${selected.id}/policies`, {method:"POST", body:JSON.stringify({
         name:byId("policy-name").value,
-        definition:{schema_version:1,fail_on_severities:thresholds[byId("policy-threshold").value],required_tools:[]}
+        definition:{schema_version:1,fail_on_severities:thresholds[byId("policy-threshold").value],required_tools:[],
+          exclude_paths:byId("policy-exclude-paths").value.split("\n").map(line => line.trim()).filter(Boolean),
+          suppressions:byId("policy-suppressions").value}
       })});
       const data = await response.json();
       if (!response.ok) return message(data.detail || "Policy creation failed.", true);

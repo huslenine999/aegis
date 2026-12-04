@@ -1,3 +1,4 @@
+import pytest
 import json
 import time
 from pathlib import Path
@@ -304,3 +305,45 @@ def test_migration_027_removes_what_pr_scans_wrote(tmp_path, monkeypatch):
         assert {row[0] for row in connection.execute(
             "SELECT last_seen_run_id FROM security_findings WHERE project_id = ?", (project_id,)
         )} == {main_run}
+
+
+def test_approved_policy_scope_excludes_paths_and_applies_suppressions(tmp_path, monkeypatch):
+    from app import policies, projects, worker
+    from app.scan_engine import ScanJobPayload
+
+    project_id = _scan_setup(tmp_path, monkeypatch)
+    source = tmp_path / "source"
+    (source / "fixtures").mkdir(parents=True)
+    for name in ("fixtures/leak.py", "accepted.py", "real.py"):
+        (source / name).write_text(LEAKED_KEY)
+    policy = policies.create_policy(project_id, 10, "Scoped", {
+        "exclude_paths": ["fixtures/"],
+        "suppressions": "- tool: Secrets\n  path: accepted.py\n  reason: Documented example key.\n"
+                        "  approved_by: security-owner\n  ticket: SEC-1\n  expires_at: 2999-01-01\n",
+    }, approve=True)
+    assert policy["definition"]["exclude_paths"] == ["fixtures"]
+
+    run_id = projects.create_scan_run(
+        job_id="scoped", project_id=project_id, requested_by=10, target="project",
+        preset="quick", policy_version_id=policy["id"],
+    )
+    worker.async_scan_task(ScanJobPayload(
+        "scoped", "project", custom_file_path=str(source), scan_run_id=run_id,
+        project_id=project_id, requested_by=10, preset="quick",
+    ))
+
+    report = json.loads(next((tmp_path / "scans").rglob("secrets-report.json")).read_text())
+    assert [Path(name).name for name in report["results"]] == ["real.py"]
+    applied = json.loads(next((tmp_path / "scans").rglob("suppressions-report.json")).read_text())["applied"]
+    assert [Path(item["path"]).name for item in applied] == ["accepted.py"]
+
+
+def test_policy_scope_rejects_paths_outside_the_repository_and_incomplete_suppressions():
+    from app import policies
+
+    for path in ("../etc", "/etc/passwd", "a\\..\\b"):
+        with pytest.raises(ValueError, match="relative path"):
+            policies.normalize_definition({"exclude_paths": [path]})
+    with pytest.raises(ValueError, match="Suppression 1: .*approved_by is required"):
+        policies.normalize_definition({"suppressions": [{"tool": "Ruff", "reason": "long enough reason", "ticket": "T", "expires_at": "2999-01-01"}]})
+    assert "exclude_paths" not in policies.normalize_definition({"exclude_paths": [], "suppressions": ""})

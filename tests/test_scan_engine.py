@@ -1,3 +1,4 @@
+import re
 import json
 import subprocess
 import sys
@@ -8,6 +9,7 @@ import pytest
 
 from app.scan_engine import (
     CliEventSink,
+    DETECT_SECRETS_TRUSTED_FLAGS,
     RedisEventSink,
     ScanEvent,
     ScanJobPayload,
@@ -89,3 +91,20 @@ def test_ruff_scans_files_the_target_lists_in_its_ignore_files(tmp_path):
                                check=False, timeout=120)
     found = {Path(item["filename"]).name for item in json.loads(completed.stdout)}
     assert found == {"hidden.py", "also_hidden.py"}
+
+
+def test_ruff_command_ignores_assert_only_in_test_files():
+    command = build_ruff_command("/usr/bin/python3", "/tmp/target")
+    ignores = command[command.index("--per-file-ignores") + 1].split(",")
+
+    assert all(item.endswith(":S101") for item in ignores)
+
+
+def test_secrets_skip_only_whole_lines_that_pin_a_hash():
+    pattern = re.compile(DETECT_SECRETS_TRUSTED_FLAGS[-1])
+
+    assert pattern.search('    "vuln_sha": "' + "a" * 40 + '",')
+    assert pattern.search('  truth_sha256: ' + "b" * 64)
+    assert not pattern.search('  "api_key": "' + "a" * 40 + '",')
+    assert not pattern.search('  "fix_sha": "' + "a" * 40 + '", "token": "x"')
+    assert not pattern.search('  "commit": "' + "a" * 41 + '"')

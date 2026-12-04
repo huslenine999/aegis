@@ -1,8 +1,12 @@
 import hashlib
 import json
 from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
 from typing import Any
 
+import yaml  # type: ignore[import-untyped]
+
+from .cli_config import normalize_suppressions
 from .database import USING_POSTGRES, get_connection
 from .findings import extract_findings
 
@@ -26,7 +30,7 @@ def _now() -> str:
 def normalize_definition(value: dict[str, Any], *, allow_legacy: bool = False) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError("Policy definition must be an object.")
-    unknown = set(value) - {"schema_version", "fail_on_severities", "required_tools"}
+    unknown = set(value) - {"schema_version", "fail_on_severities", "required_tools", "exclude_paths", "suppressions"}
     if unknown:
         raise ValueError("Unsupported policy fields: " + ", ".join(sorted(unknown)))
     if value.get("schema_version", 1) != 1:
@@ -43,11 +47,37 @@ def normalize_definition(value: dict[str, Any], *, allow_legacy: bool = False) -
     normalized_tools = sorted({str(item).strip() for item in required_tools if str(item).strip()})
     if set(normalized_tools) - (KNOWN_TOOLS | LEGACY_TOOLS if allow_legacy else KNOWN_TOOLS):
         raise ValueError("Policy contains an unknown required tool.")
-    return {
+    normalized: dict[str, Any] = {
         "schema_version": 1,
         "fail_on_severities": normalized_fail_on,
         "required_tools": normalized_tools,
     }
+    # Operator-approved scan scope; omitted when empty so older policy hashes stay stable.
+    exclude_paths = value.get("exclude_paths") or []
+    if not isinstance(exclude_paths, list):
+        raise ValueError("exclude_paths must be a list.")
+    clean_paths = sorted({str(item).strip().rstrip("/") for item in exclude_paths if str(item).strip().rstrip("/")})
+    for path in clean_paths:
+        if PurePosixPath(path).is_absolute() or ".." in PurePosixPath(path).parts or "\\" in path:
+            raise ValueError(f"exclude_paths entry must be a relative path inside the repository: {path}")
+    if clean_paths:
+        normalized["exclude_paths"] = clean_paths
+    suppressions = value.get("suppressions") or []
+    if isinstance(suppressions, str):
+        try:
+            suppressions = yaml.safe_load(suppressions) or []
+        except yaml.YAMLError as exc:
+            raise ValueError(f"suppressions is not valid YAML: {exc}") from exc
+    if not isinstance(suppressions, list) or not all(isinstance(item, dict) for item in suppressions):
+        raise ValueError("suppressions must be a list of objects.")
+    keys = ("tool", "rule", "path", "fingerprint", "reason", "approved_by", "ticket", "expires_at")
+    clean_suppressions = [{key: str(item[key]).strip() for key in keys if item.get(key) not in (None, "")} for item in suppressions]
+    for index, item in enumerate(normalize_suppressions({"suppressions": clean_suppressions}, Path(".")), start=1):
+        if item["status"] == "invalid":
+            raise ValueError(f"Suppression {index}: " + "; ".join(item["validation_errors"]))
+    if clean_suppressions:
+        normalized["suppressions"] = clean_suppressions
+    return normalized
 
 
 def _serialize(definition: dict[str, Any]) -> tuple[dict[str, Any], str, str]:

@@ -40,6 +40,8 @@ DETECT_SECRETS_TRUSTED_FLAGS = (
     "--disable-filter", "detect_secrets.filters.allowlist.is_line_allowlisted",
     # A whole line that only pins a GitHub Action or checkout to a commit SHA holds no secret.
     "--exclude-lines", r'''^\s*(-\s*)?(uses:\s*["']?[\w.-]+/[\w./-]+@|ref:\s*["']?)[0-9a-f]{40}["']?(\s+#\s*[\w.-]*)?\s*$''',
+    # A whole line that only maps a sha/commit/hash/digest key to a 40- or 64-hex value is a pin, not a secret.
+    "--exclude-lines", r'''^\s*(-\s*)?["']?[\w.-]*(sha(1|256|512)?|commit|hash|digest|revision)["']?\s*:\s*["']?[0-9a-f]{40}([0-9a-f]{24})?["']?,?\s*$''',
 )
 
 
@@ -107,6 +109,9 @@ def build_ruff_command(
         "--no-cache",
         "--select",
         "S",
+        # assert in test code is how tests work, not a security finding.
+        "--per-file-ignores",
+        "**/tests/**:S101,**/test_*.py:S101,**/*_test.py:S101,**/conftest.py:S101",
         "--output-format",
         "json",
         target_path,

@@ -16,6 +16,7 @@ from typing import Any
 from rq import Worker
 
 from .database import PROJECT_ROOT, SCANS_DIR, redis_client
+from .cli_config import apply_suppressions, normalize_suppressions
 from .config import environment_positive_int
 from .dependencies import discover_dependency_manifests
 from policy_engine import query_osv_vulnerabilities, run_policy_engine
@@ -728,7 +729,9 @@ def async_scan_task(payload: ScanJobPayload):
             if custom_file_path is None:
                 raise RuntimeError("Custom scans require a target file path.")
             attested_source_path = Path(custom_file_path).expanduser().resolve()
-            source_snapshot = create_source_snapshot(attested_source_path)
+            source_snapshot = create_source_snapshot(
+                attested_source_path, excluded_paths=(policy_definition or {}).get("exclude_paths", ()),
+            )
             target_path = str(source_snapshot.scan_path)
             workspace_limits = {
                 "files": source_snapshot.file_count,
@@ -743,6 +746,7 @@ def async_scan_task(payload: ScanJobPayload):
             source_snapshot = create_source_snapshot(
                 attested_source_path,
                 ignored_names=DEFAULT_IGNORED_DIRS,
+                excluded_paths=(policy_definition or {}).get("exclude_paths", ()),
             )
             target_path = str(source_snapshot.scan_path)
             workspace_limits = {
@@ -961,6 +965,15 @@ def async_scan_task(payload: ScanJobPayload):
 
         safe_output.write_json("source-descriptor.json", source_snapshot.descriptor)
         normalize_scan_report_paths(report_dir, source_snapshot, safe_output)
+        policy_suppressions = normalize_suppressions(
+            {"suppressions": (policy_definition or {}).get("suppressions", [])}, attested_source_path,
+        )
+        if policy_suppressions:
+            apply_suppressions(
+                report_dir, policy_suppressions, safe_output=safe_output,
+                read_json_fn=load_json_report, write_json_fn=lambda path, value, **_: write_json(path, value),
+                source_root=attested_source_path, content_root=Path(target_path),
+            )
 
         # 3. State: ANALYZING -> CORRELATING
         runner.transition("correlating", 70)
