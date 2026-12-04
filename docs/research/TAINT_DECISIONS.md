@@ -851,3 +851,11 @@ the engine on the held-out VAmPI checkout. Fixes are developed against dev fixtu
   fail.
 - **VAmPI check (disclosed, post-freeze):** vuln=0 flags only `GET /users/v1/_debug` (books and password BOUND,
   DELETE not flagged). vuln=1 flags books (:58), password (:189) and `_debug`.
+- **3 · Post-freeze-2 run:** tag `taint-postfreeze-v2` (`1ff98e9`). `authz-targets` and `fusion` ran `--post-freeze`
+  from a clean worktree at the tag into `benchmarks/results/taint-2026-12-04-postfreeze2/`. Tables only
+  (`--no-figures`).
+  - Aegis authz on VAmPI: vuln=0 found 1/1, 0 false alarms, 14/14 exact labels (post-freeze 1: 3 false alarms);
+    vuln=1 found 3/3, 0 false alarms, 14/14 (post-freeze 1: 1).
+  - dvpwa: 1 false alarm left (`POST /students/{student_id}/evaluate/{course_id}`, not part of this fix).
+  - fastapi-template unchanged.
+  - E6 VAmPI static-only blocked-wrong: 0 in both modes (post-freeze 1: 3 / 1).

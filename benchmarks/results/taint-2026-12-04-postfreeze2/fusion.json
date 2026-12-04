@@ -1,0 +1,233 @@
+{
+  "errors": {},
+  "provenance": {
+    "ablate": [],
+    "command": [
+      "scripts/run_taint_benchmark.py",
+      "run",
+      "--suite",
+      "fusion",
+      "--frozen",
+      "taint-freeze-v1",
+      "--post-freeze",
+      "--output",
+      "/private/tmp/claude-501/s/860926697091/scratchpad/wt-post2/out/fusion"
+    ],
+    "engine_commit": "1ff98e9fbf4786cc4568e7b8c3ab7718e29b43d6",
+    "engine_dirty": false,
+    "engine_version": "0.6.1",
+    "frozen": "taint-freeze-v1",
+    "frozen_commit": "6d48c38091fa09b14037ce6cac8743e26aafc4f1",
+    "hardware": {
+      "cpus": 8,
+      "machine": "arm64",
+      "system": "Darwin"
+    },
+    "post_freeze": true,
+    "post_freeze_diff": "app/taint/authz.py                   | 36 +++++++++++++++++++++++++++++++-----\n app/taint/engine.py                  |  6 +++++-\n rules/taint/policies/dvpwa.authz.yml | 10 +++++-----\n rules/taint/policies/vampi.authz.yml |  6 +++---\n 4 files changed, 44 insertions(+), 14 deletions(-)",
+    "python": "3.13.0",
+    "role": "held-out"
+  },
+  "suite": "fusion",
+  "targets": {
+    "lab": {
+      "modes": {
+        "fixed": {
+          "dynamic-only": {
+            "blocked_correct": [],
+            "blocked_wrong": [],
+            "cases": 9,
+            "missed": [],
+            "requests": 41,
+            "status": "allowed"
+          },
+          "fused": {
+            "blocked_correct": [],
+            "blocked_wrong": [],
+            "cases": 0,
+            "counts": {
+              "PASS": 0,
+              "PROVEN": 0,
+              "SUSPECT": 0,
+              "WRONG_CHECK": 0
+            },
+            "missed": [],
+            "requests": 0,
+            "status": "allowed"
+          },
+          "static-only": {
+            "blocked_correct": [],
+            "blocked_wrong": [],
+            "missed": []
+          },
+          "violations": []
+        },
+        "vulnerable": {
+          "dynamic-only": {
+            "blocked_correct": [
+              "DELETE /documents/{document_id}",
+              "GET /admin/users",
+              "GET /documents",
+              "GET /documents/{document_id}",
+              "GET /documents/{document_id}/export",
+              "GET /documents/{document_id}/preview",
+              "PATCH /documents/{document_id}",
+              "POST /admin/users/{user_id}/disable",
+              "PUT /documents/{document_id}/title"
+            ],
+            "blocked_wrong": [],
+            "cases": 9,
+            "missed": [],
+            "requests": 41,
+            "status": "blocked"
+          },
+          "fused": {
+            "blocked_correct": [
+              "DELETE /documents/{document_id}",
+              "GET /admin/users",
+              "GET /documents",
+              "GET /documents/{document_id}",
+              "GET /documents/{document_id}/export",
+              "GET /documents/{document_id}/preview",
+              "PATCH /documents/{document_id}",
+              "POST /admin/users/{user_id}/disable",
+              "PUT /documents/{document_id}/title"
+            ],
+            "blocked_wrong": [],
+            "cases": 9,
+            "counts": {
+              "PASS": 0,
+              "PROVEN": 11,
+              "SUSPECT": 0,
+              "WRONG_CHECK": 0
+            },
+            "missed": [],
+            "requests": 41,
+            "status": "blocked"
+          },
+          "static-only": {
+            "blocked_correct": [
+              "DELETE /documents/{document_id}",
+              "GET /admin/users",
+              "GET /documents",
+              "GET /documents/{document_id}",
+              "GET /documents/{document_id}/export",
+              "GET /documents/{document_id}/preview",
+              "PATCH /documents/{document_id}",
+              "POST /admin/users/{user_id}/disable",
+              "PUT /documents/{document_id}/title"
+            ],
+            "blocked_wrong": [],
+            "missed": []
+          },
+          "violations": [
+            "DELETE /documents/{document_id}",
+            "GET /admin/users",
+            "GET /documents",
+            "GET /documents/{document_id}",
+            "GET /documents/{document_id}/export",
+            "GET /documents/{document_id}/preview",
+            "PATCH /documents/{document_id}",
+            "POST /admin/users/{user_id}/disable",
+            "PUT /documents/{document_id}/title"
+          ]
+        }
+      },
+      "policy_hash": "c5e16371d2fac10d06e0e4bfdc3c47faf0f0f3f117a322eb343ed67a766ca689"
+    },
+    "vampi": {
+      "modes": {
+        "vuln=0": {
+          "dynamic-only": {
+            "blocked_correct": [],
+            "blocked_wrong": [],
+            "cases": 5,
+            "missed": [
+              "GET /users/v1/_debug"
+            ],
+            "requests": 19,
+            "status": "error"
+          },
+          "fused": {
+            "blocked_correct": [],
+            "blocked_wrong": [],
+            "cases": 0,
+            "counts": {
+              "PASS": 0,
+              "PROVEN": 0,
+              "SUSPECT": 1,
+              "WRONG_CHECK": 0
+            },
+            "missed": [
+              "GET /users/v1/_debug"
+            ],
+            "requests": 0,
+            "status": "allowed"
+          },
+          "static-only": {
+            "blocked_correct": [
+              "GET /users/v1/_debug"
+            ],
+            "blocked_wrong": [],
+            "missed": []
+          },
+          "violations": [
+            "GET /users/v1/_debug"
+          ]
+        },
+        "vuln=1": {
+          "dynamic-only": {
+            "blocked_correct": [
+              "GET /books/v1/{book_title}",
+              "PUT /users/v1/{username}/password"
+            ],
+            "blocked_wrong": [],
+            "cases": 5,
+            "missed": [
+              "GET /users/v1/_debug"
+            ],
+            "requests": 19,
+            "status": "error"
+          },
+          "fused": {
+            "blocked_correct": [
+              "GET /books/v1/{book_title}",
+              "PUT /users/v1/{username}/password"
+            ],
+            "blocked_wrong": [],
+            "cases": 2,
+            "counts": {
+              "PASS": 0,
+              "PROVEN": 2,
+              "SUSPECT": 1,
+              "WRONG_CHECK": 0
+            },
+            "missed": [
+              "GET /users/v1/_debug"
+            ],
+            "requests": 10,
+            "status": "blocked"
+          },
+          "static-only": {
+            "blocked_correct": [
+              "GET /books/v1/{book_title}",
+              "GET /users/v1/_debug",
+              "PUT /users/v1/{username}/password"
+            ],
+            "blocked_wrong": [],
+            "missed": []
+          },
+          "violations": [
+            "GET /books/v1/{book_title}",
+            "GET /users/v1/_debug",
+            "PUT /users/v1/{username}/password"
+          ]
+        }
+      },
+      "policy_approved_by": "Khuslen Gan-Ochir",
+      "policy_hash": "0376b525532298055708b6e9ad479f577e81a76df855e205989ca548c599b04f",
+      "target_sha256": "1e8c531bec4a3ececba4a0df5e2632016f92f4d1d73baf6e17e451563f46caa2",
+      "truth_sha256": "f33810c56702bdfff2e94bb3cdff88476d31b686d39ecf5dc4175b843b175945"
+    }
+  }
+}
