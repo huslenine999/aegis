@@ -585,3 +585,12 @@ Before: microblog gave 8 findings, all false alarms (4 authz UNBOUND, 3 redirect
 - Covered by `test_kappa_between_two_labelers`, `test_truth_validation_checks_allow`,
   `test_policy_from_truth_writes_a_loadable_unapproved_policy`, `test_policy_from_truth_refuses_blank_sheets`,
   `test_sheets_are_blank_and_never_overwritten`, `test_checked_in_sheets_are_blank`.
+
+## 2026-12-04 · Held-out policies (logged before any held-out labeling or adjudication)
+
+Held-out policies = adjudicated allow column (policy-from-truth) + objects/principal/roles sections written by the
+two labelers together during adjudication, optionally seeded from `aegis taint policy infer` output (schema only:
+routes and ORM ownership; no authz analysis is run). The team approves each policy before tag taint-truth-v1.
+
+- Note: `infer` output also drafts `operations` with `allow: [owner]` guesses (handler names exactly one owned
+  model); only its `objects` / `principal` sections may seed. Operations come from policy-from-truth alone.
