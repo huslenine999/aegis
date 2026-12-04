@@ -60,6 +60,9 @@ TRUTH_LABELS = frozenset({"BOUND", "UNBOUND", "AUTHN_ONLY", "LATE", "VIOLATION",
 SAFE_LABELS = frozenset({"BOUND", "UNDOCUMENTED"})
 VIOLATION_LABELS = frozenset({"UNBOUND", "AUTHN_ONLY", "LATE"})
 AUTHZ_CWES = frozenset({639, 862, 863, 285, 284, 425})
+# Documented non-authz E2 entries that are injection (taint) bugs, by the CWE a detector must report. Stored XSS and
+# session fixation stay out (second-order / not taint).
+DOCUMENTED_INJECTION = {"SQLi Injection": 89, "SQL Injection": 89}
 SHEETS = PROJECT_ROOT / "benchmarks" / "truth" / "sheets"
 POLICIES = PROJECT_ROOT / "rules" / "taint" / "policies"
 # Who may perform an endpoint's operation by intent (plan §8.1 `allow`); `none`: no object or function to protect.
@@ -449,6 +452,45 @@ def flag_endpoints(handlers: list[dict], hits: list[Hit], root: Path) -> dict[st
     return flagged
 
 
+def endpoint_reach(root: Path) -> dict[str, set[tuple[str, int, int]]]:
+    """Per endpoint, the spans of its handlers and of the project functions they call directly (where a sink sits)."""
+    from app.taint.callgraph import build_callgraph
+    from app.taint.frameworks import discover_routes
+    from app.taint.loader import load_project
+
+    cg = build_callgraph(load_project(root))
+    reach: dict[str, set[tuple[str, int, int]]] = {}
+    for route in discover_routes(cg):
+        for qual in {route.handler} | {c.callee for c in cg.calls if c.caller == route.handler and c.callee}:
+            fn = cg.functions.get(qual)
+            if fn is not None and not isinstance(fn.node, ast.Module):
+                reach.setdefault(_normalize(f"{route.method} {route.path}"), set()).add(
+                    (fn.module.path, fn.node.lineno, fn.node.end_lineno or fn.node.lineno))
+    return reach
+
+
+def score_injection(endpoints: list[dict], mode: str, reach: dict[str, set[tuple[str, int, int]]], hits: list[Hit],
+                    root: Path) -> dict:
+    """Documented injection entries: found when the detector reports the CWE in the endpoint's reach (handler or a
+    direct callee); a flag in a mode the entry is not documented for is a false alarm."""
+    found: list[str] = []
+    missed: list[str] = []
+    false_alarms: list[str] = []
+    for entry in endpoints:
+        key = _normalize(entry["endpoint"])
+        for doc in entry.get("documented", ()):
+            cwe = DOCUMENTED_INJECTION.get(doc["vulnerability"])
+            if cwe is None:
+                continue
+            flagged = any(c == cwe and any(f == _rel(path, root) and a <= line <= b for f, a, b in reach.get(key, ()))
+                          for path, line, c in hits)
+            if mode in doc["modes"]:
+                (found if flagged else missed).append(key)
+            elif flagged:
+                false_alarms.append(key)
+    return {"documented": len(found) + len(missed), "found": found, "missed": missed, "false_alarms": false_alarms}
+
+
 def score_baseline_authz(endpoints: list[dict], mode: str, flagged: dict[str, set[int | None]]) -> dict:
     """An endpoint is flagged when the baseline reports an authorization CWE in its handler; any finding is listed too."""
     authz = {_normalize(e) for e, cwes in flagged.items() if cwes & AUTHZ_CWES}
@@ -565,12 +607,17 @@ def run_authz_targets(repos: Path, detectors: list[str], work: Path, ablate: fro
     for target in spec["targets"]:
         checkout = _pinned_checkout(repos, target["repo"])
         handlers = endpoint_handlers(checkout)
+        reach = endpoint_reach(checkout)
         policy = load_policy(PROJECT_ROOT / target["policy"])
         truth = validate_truth(json.loads((PROJECT_ROOT / target["truth"]).read_text()))
-        modes = {}
+        modes: dict = {}
+        injection: dict = {}
         for mode, assume in target["modes"].items():
             report = to_dict(analyze_project(checkout, TaintConfig(assume=assume), policy=policy, ablate=ablate))
             modes[mode] = {"aegis": score_authz(truth["endpoints"], mode, report["findings"])}
+            injection[mode] = {f"aegis-{tier}": score_injection(truth["endpoints"], mode, reach, [
+                (f["path"], f["line"], f["cwe"]) for f in report["findings"] if tier == "all" or f["confidence"] == "HIGH"
+            ], checkout) for tier in ("high", "all")}
         tools, errors = {}, {}
         for name in [d for d in detectors if d != "aegis"]:
             try:
@@ -581,9 +628,10 @@ def run_authz_targets(repos: Path, detectors: list[str], work: Path, ablate: fro
             flagged = flag_endpoints(handlers, hits, checkout)
             for mode in modes:
                 modes[mode][name] = score_baseline_authz(truth["endpoints"], mode, flagged)
+                injection[mode][name] = score_injection(truth["endpoints"], mode, reach, hits, checkout)
         targets[target["name"]] = {"policy_hash": policy.digest, "policy_approved_by": policy.approved_by,
                                    "truth_sha256": _sha256(PROJECT_ROOT / target["truth"]), "tools": tools,
-                                   "errors": errors, "modes": modes}
+                                   "errors": errors, "modes": modes, "injection": injection}
     return {"suite": "authz-targets", "targets": targets}
 
 

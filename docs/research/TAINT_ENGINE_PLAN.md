@@ -573,6 +573,9 @@ At a sink hit, rebuild the witness chain: source → each assignment, call and r
 - **Principal-derived** means the principal itself, its fields (`p.id`, `p.username`), values fetched by principal-only keys (SELF objects), and their fields.
 - **Role-derived** means principal fields in `roles` config (`is_superuser`, `is_staff`, `is_admin`, `admin`, `role`, `roles`, `groups`) and literal comparisons the policy maps to roles (`actor == "admin"`).
 - **AUTHN checks** come from adapter defaults plus the policy's `authn_only_checks`.
+- **Entry decorators** the policy declares under `principal.entry_decorators` (a project's own login decorators): each
+  `{name: <qualified name>, gives: authn | "role:<role>", when: {<kwarg>: <literal>}}` adds that entry check to a handler
+  it decorates (call or bare form) when every `when` keyword is passed with that literal. The body is not analyzed.
 
 Pass 1 runs before the taint pass because classifying a guard needs two facts at once (is this operand principal-derived? is that operand object-derived?). A per-fact IFDS-style transfer function can't express that.
 
@@ -685,6 +688,8 @@ principal:
     admin: {equals_literal: "admin"}          # actor == "admin"
   authn_only_checks:
     - {not_equals_literal: "guest"}
+  # entry_decorators:              # optional: a project's own login decorators
+  #   - {name: app.auth.authorize, gives: "role:admin", when: {ensure_admin: true}}
 objects:
   document:                      # seed fields: id, owner, public, title, content
     owner_fields: [owner]

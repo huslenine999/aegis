@@ -120,6 +120,20 @@ def test_policy_check_reports_mismatch():
     assert [m.split(":")[0] for m in check_cases(wrong, cases, seed="lab")] == ["dev-admin-private-delete"]
 
 
+@pytest.mark.parametrize(("case", "without", "declared"), [
+    ("flask", [("authz.bfla.unbound", "app.py", 18), ("authz.bfla.unbound", "app.py", 24), ("authz.bola.unbound", "app.py", 12)],
+     [("authz.bfla.authn_only", "app.py", 24)]),
+    ("aiohttp", [("authz.bfla.unbound", "shop/views.py", n) for n in (20, 21, 27, 28)],
+     [("authz.bfla.authn_only", "shop/views.py", n) for n in (27, 28)]),
+])
+def test_policy_entry_decorators(case, without, declared):
+    """A project's own login decorator binds as authn; with its kwarg condition (`ensure_admin=True`) as a role."""
+    root = Path(__file__).parent / "fixtures" / "entry_decorators" / case
+    policy = load_policy(root / "policy.yml")
+    for p, expected in ((replace(policy, entry_decorators=()), without), (policy, declared)):
+        assert sorted((f.rule_id, f.path, f.line) for f in analyze_project(root, TaintConfig(), policy=p).findings) == expected
+
+
 @pytest.mark.parametrize(("text", "message"), [
     ("schema_version: 2\noperations: []\n", "schema_version"),
     ("schema_version: 1\noperations:\n  - {endpoint: 'GET /x', op: read, allow: [everyone]}\n", "allow"),
@@ -128,6 +142,7 @@ def test_policy_check_reports_mismatch():
     ("schema_version: 1\noperations:\n  - {endpoint: 'GET /x', op: read, object: doc, allow: [owner]}\n", "object"),
     ("schema_version: 1\noperations:\n  - {endpoint: 'POST /x', op: write, allow: [public]}\n", "public"),
     ("- not a mapping\n", "mapping"),
+    ("schema_version: 1\nprincipal:\n  entry_decorators:\n    - {name: auth.login, gives: 'role:boss'}\noperations: []\n", "entry_decorators"),
 ])
 def test_policy_schema_errors(text, message):
     with pytest.raises(PolicyError, match=message):

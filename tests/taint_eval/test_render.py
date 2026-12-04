@@ -23,7 +23,8 @@ OWASP = {"suite": "owasp-python", "split": "dev", "cases": 4, "errors": {"pysa":
 AUTHZ = {"suite": "authz-targets", "provenance": {**PROVENANCE, "role": "held-out", "frozen": "taint-freeze-v1"}, "targets": {"vampi": {"modes": {"vuln=1": {
     "aegis": {"high": {"endpoints": 3, "found": ["a"], "missed": ["b"], "false_alarms": [], "opaque": [], "exact_label_agreement": 2},
               "all": {"endpoints": 3, "found": ["a", "b"], "missed": [], "false_alarms": ["c"], "opaque": [], "exact_label_agreement": 2}},
-    "semgrep": {"endpoints": 3, "found": [], "missed": ["a", "b"], "false_alarms": [], "any_finding": ["c"]}}}}}}
+    "semgrep": {"endpoints": 3, "found": [], "missed": ["a", "b"], "false_alarms": [], "any_finding": ["c"]}}},
+    "injection": {"vuln=1": {"aegis-all": {"documented": 1, "found": ["d"], "missed": [], "false_alarms": []}}}}}}
 
 
 def _write(tmp_path, **results):
@@ -37,13 +38,16 @@ def _write(tmp_path, **results):
 def test_tables_and_csv_copy_the_numbers(tmp_path):
     source = _write(tmp_path, **{"owasp-python": OWASP, "authz-targets": AUTHZ})
     written = render.render(source, tmp_path / "out", None)
-    assert {p.name for p in written} == {"results.md", "owasp-scores.csv", "owasp-paired.csv", "authz-endpoints.csv"}
+    assert {p.name for p in written} == {"results.md", "owasp-scores.csv", "owasp-paired.csv", "authz-endpoints.csv",
+                                         "authz-injection.csv"}
     md = (tmp_path / "out" / "results.md").read_text()
     assert "| aegis-all | sqli | 4 | 1 | 1 | 1 | 1 | 50.0% [10.0, 90.0] | 50.0% [10.0, 90.0] | 0.0% | too few cases to compare |" in md
     assert "frozen `taint-freeze-v1`" in md and "- pysa: cut" in md
     rows = list(csv.DictReader((tmp_path / "out" / "authz-endpoints.csv").open()))
     assert [(r["detector"], r["found"], r["missed"], r["false_alarms"], r["any_finding"]) for r in rows] == [
         ("aegis-high", "1", "1", "0", "–"), ("aegis-all", "2", "0", "1", "–"), ("semgrep", "0", "2", "0", "1")]
+    rows = list(csv.DictReader((tmp_path / "out" / "authz-injection.csv").open()))
+    assert [(r["detector"], r["documented"], r["found"], r["missed"]) for r in rows] == [("aegis-all", "1", "1", "0")]
 
 
 def test_refuses_an_empty_source(tmp_path):

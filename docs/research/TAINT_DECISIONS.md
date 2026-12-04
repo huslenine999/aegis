@@ -724,3 +724,34 @@ not committed). VAmPI / dvpwa / fastapi-template were read only in their authent
   fastapi-template (superuser = admin, `Item.owner_id`, user management admin-only, `GET /users/{id}` owner or admin),
   dvpwa (no owned objects; permissive reading of thin docs, so it cannot add false violations). Known gap at approval:
   dvpwa's project decorator `@authorize` is not modeled as an entry check.
+
+## 2026-12-04 · Pre-freeze: entry decorators, self-scan green, E2 injection entries (branch `taint-engine`)
+
+Nothing was run on held-out data. dvpwa was read only in `sqli/utils/auth.py`.
+
+- **`principal.entry_decorators`** (policy key): `{name: <qualified name>, gives: authn | "role:<role>", when: {<kwarg>:
+  <literal>}}`. A handler decorated by `name` (bare or called) gets that entry check (AUTHN, or ROLE with the role)
+  when every `when` keyword is passed with that literal; the role must be `admin` or one the policy declares. The
+  decorator body is not analyzed; positional arguments are not matched. Dev fixtures
+  `tests/taint/fixtures/entry_decorators/{flask,aiohttp}` (a bare login decorator; a decorator factory with
+  `ensure_admin`, in a package laid out like dvpwa's).
+- **dvpwa `@authorize` declared** in `dvpwa.authz.yml` from `sqli/utils/auth.py` only (no handler code): authn, plus
+  `role:admin` when `ensure_admin=True`. Added after the policy's approval; reviewed and accepted by the same reviewer
+  (Claude, at the owner's request). The qualified name `sqli.utils.auth.authorize` was not checked against dvpwa's
+  call graph (that would be a run on held-out code); the aiohttp fixture checks the same module layout.
+- **Held-out policy test** now asserts the three policies are approved (it asserted drafts).
+- **Self-scan green** (`aegis scan . --preset quick --config aegis.yml` exits 0): `scripts/collect_advisories.py`
+  resolves `gh` (its only subprocess executable; there is no `git` call) with `shutil.which` and builds the
+  `https://raw.githubusercontent.com/...` request inline in `urlopen`, so S607 / S310 no longer fire. Secrets
+  suppressions (owner-approved 2026-12-04, `approved_by: security-owner`): AEGIS-RISK-031 for
+  `benchmarks/taint/advisories-candidates-v1.json` (fix_sha / vuln_sha); AEGIS-RISK-032 for the folder
+  `benchmarks/truth/` (52 more commit SHAs in the truth files and sheets, which also blocked; the owner chose one
+  folder entry over twelve).
+- **E2 injection entries** in the `authz-targets` suite: `targets.<name>.injection.<mode>.<detector>` scores the
+  documented non-authz entries whose vulnerability is in `DOCUMENTED_INJECTION` ("SQLi Injection", "SQL Injection" →
+  CWE-89): VAmPI `GET /users/v1/{username}` (documented for vuln=1) and dvpwa `POST /students/`. Stored XSS and session
+  fixation are out of scope (second-order / not taint). Found = the detector reports that CWE inside the endpoint's
+  reach: its handlers or a project function a handler calls directly (`endpoint_reach`; VAmPI's sink is in
+  `User.get_user`, not the view). A flag in a mode the entry is not documented for (VAmPI vuln=0) is a false alarm.
+  Aegis per tier (`aegis-high`, `aegis-all`), baselines from the same hits as the authz scoring. Renderer table
+  `authz-injection`.

@@ -1,0 +1,15 @@
+schema_version: 1
+target: shop
+approved_by: dev
+principal:
+  sources:
+    - expr: "current_user(request)"
+  roles:
+    admin: {field: is_admin}
+  entry_decorators:
+    - {name: shop.utils.auth.authorize, gives: authn}
+    - {name: shop.utils.auth.authorize, gives: "role:admin", when: {ensure_admin: true}}
+operations:
+  - {endpoint: "POST /orders/", op: write, allow: [authenticated]}
+  - {endpoint: "DELETE /orders/{order_id}", op: function, allow: [admin]}
+  - {endpoint: "DELETE /carts/{cart_id}", op: function, allow: [admin]}

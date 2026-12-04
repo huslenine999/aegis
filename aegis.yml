@@ -119,6 +119,20 @@ scan:
       expires_at: 2027-07-20
     - tool: Secrets
       rule: Hex High Entropy String
+      path: benchmarks/taint/advisories-candidates-v1.json
+      reason: Values are public git commit SHAs (fix_sha, vuln_sha) of public GitHub advisory fix commits; the file is a frozen candidate list (owner-approved 2026-12-04).
+      approved_by: security-owner
+      ticket: AEGIS-RISK-031
+      expires_at: 2027-07-20
+    - tool: Secrets
+      rule: Hex High Entropy String
+      path: benchmarks/truth/
+      reason: Values are public git commit SHAs pinning the target repositories and advisory fix commits in the frozen truth files and labeling sheets (owner-approved 2026-12-04).
+      approved_by: security-owner
+      ticket: AEGIS-RISK-032
+      expires_at: 2027-07-20
+    - tool: Secrets
+      rule: Hex High Entropy String
       path: benchmarks/taint/baselines-v1.json
       reason: Value is the public SHA-256 of the pinned Semgrep p/python rule snapshot; the file is a frozen baseline pin.
       approved_by: security-owner

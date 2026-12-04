@@ -19,6 +19,7 @@ import hashlib
 import json
 import random
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -55,9 +56,16 @@ def _cached(key: str, produce) -> bytes | None:
     return data
 
 
+def _gh() -> str:
+    found = shutil.which("gh")
+    if found is None:
+        raise SystemExit("the GitHub CLI `gh` is not on PATH")
+    return found
+
+
 def fetch_advisories() -> list[dict]:
     completed = subprocess.run(
-        ["gh", "api", "-X", "GET", "/advisories", "-f", "ecosystem=pip", "-f", "type=reviewed",
+        [_gh(), "api", "-X", "GET", "/advisories", "-f", "ecosystem=pip", "-f", "type=reviewed",
          "-f", "cwes=" + ",".join(map(str, AUTHZ_CWES + INJECTION_CWES)), "-f", "per_page=100", "--paginate", "--slurp"],
         capture_output=True, text=True, check=True)
     return sorted((a for page in json.loads(completed.stdout) for a in page), key=lambda a: a["ghsa_id"])
@@ -65,7 +73,7 @@ def fetch_advisories() -> list[dict]:
 
 def fetch_commit(repo: str, sha: str) -> dict | None:
     def produce() -> bytes | None:
-        completed = subprocess.run(["gh", "api", f"/repos/{repo}/commits/{sha}"], capture_output=True)
+        completed = subprocess.run([_gh(), "api", f"/repos/{repo}/commits/{sha}"], capture_output=True)
         return completed.stdout if completed.returncode == 0 else None
 
     data = _cached(f"commit {repo} {sha}", produce)
@@ -74,10 +82,9 @@ def fetch_commit(repo: str, sha: str) -> dict | None:
 
 def fetch_file(repo: str, sha: str, path: str) -> bytes | None:
     def produce() -> bytes | None:
-        request = urllib.request.Request(f"https://raw.githubusercontent.com/{repo}/{sha}/{path}",
-                                         headers={"User-Agent": "aegis-eval"})
         try:
-            with urllib.request.urlopen(request, timeout=60) as response:
+            with urllib.request.urlopen(urllib.request.Request(f"https://raw.githubusercontent.com/{repo}/{sha}/{path}",
+                                                               headers={"User-Agent": "aegis-eval"}), timeout=60) as response:
                 return response.read()
         except urllib.error.HTTPError as exc:
             if exc.code == 404:
@@ -212,7 +219,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, default=OUTPUT)
     args = parser.parse_args(argv)
     advisories = fetch_advisories()
-    gh = subprocess.run(["gh", "--version"], capture_output=True, text=True).stdout.splitlines()[0]
+    gh = subprocess.run([_gh(), "--version"], capture_output=True, text=True).stdout.splitlines()[0]
     result = {
         "schema_version": 1, "fetched": date.today().isoformat(), "tool": gh, "command": sys.argv,
         "query": {"endpoint": "/advisories", "ecosystem": "pip", "type": "reviewed", "authz_cwes": AUTHZ_CWES,

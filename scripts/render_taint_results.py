@@ -52,7 +52,11 @@ def authz_tables(result: dict) -> dict[str, list[dict]]:
                                  "false_alarms": len(s["false_alarms"]),
                                  "exact_label_agreement": s.get("exact_label_agreement", "–"),
                                  "any_finding": len(s["any_finding"]) if "any_finding" in s else "–"})
-    return {"authz-endpoints": rows}
+    injection = [{"target": target, "mode": mode, "detector": detector, "documented": s["documented"],
+                  "found": len(s["found"]), "missed": len(s["missed"]), "false_alarms": len(s["false_alarms"])}
+                 for target, data in sorted(result["targets"].items())
+                 for mode, detectors in sorted(data.get("injection", {}).items()) for detector, s in sorted(detectors.items())]
+    return {"authz-endpoints": rows, "authz-injection": injection}
 
 
 def speed_tables(result: dict) -> dict[str, list[dict]]:

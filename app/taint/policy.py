@@ -60,6 +60,7 @@ class AuthzPolicy:
     operations: tuple[Operation, ...] = ()
     digest: str = ""
     fixtures: Mapping[str, Any] = field(default_factory=dict)  # dynamic proof: actors and owned objects (plan §11.4)
+    entry_decorators: tuple[tuple[str, str, tuple[tuple[str, object], ...]], ...] = ()  # (name, gives, kwarg when)
 
     def match(self, method: str, path: str) -> Operation | None:
         """The operation for a route: an exact endpoint first, then the first wildcard pattern."""
@@ -119,6 +120,14 @@ def parse_policy(text: str) -> AuthzPolicy:
         if not isinstance(source, dict) or not isinstance(source.get("expr"), str):
             raise PolicyError("principal.sources entries need expr")
         sources.append(source["expr"])
+    roles = {role for role, _ in [*role_literals, *role_fields]} | {"admin"}
+    decorators = []
+    for entry in principal.get("entry_decorators") or []:
+        gives = entry.get("gives") if isinstance(entry, dict) else None
+        if not isinstance(entry.get("name") if isinstance(entry, dict) else None, str) or not (
+                gives == "authn" or (isinstance(gives, str) and gives.startswith("role:") and gives[5:] in roles)):
+            raise PolicyError("entry_decorators entries need name and gives: authn or role:<declared role>")
+        decorators.append((entry["name"], gives, tuple(_mapping(entry.get("when"), "entry_decorators.when").items())))
     objects: dict[str, ObjectSpec] = {}
     for name, spec in _mapping(data.get("objects"), "objects").items():
         spec = _mapping(spec, f"object {name!r}")
@@ -161,7 +170,7 @@ def parse_policy(text: str) -> AuthzPolicy:
     return AuthzPolicy(
         str(data.get("target", "")), str(approved) if approved else None, tuple(sources), tuple(role_literals),
         tuple(role_fields), tuple(authn), objects, tuple(parsed), hashlib.sha256(text.encode()).hexdigest(),
-        _mapping(data.get("fixtures"), "fixtures"),
+        _mapping(data.get("fixtures"), "fixtures"), tuple(decorators),
     )
 
 

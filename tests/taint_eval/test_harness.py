@@ -262,6 +262,42 @@ def test_endpoint_handlers_and_baseline_flags_per_endpoint(tmp_path):
         "any_finding": ["GET /books/{b}", "GET /me"]}
 
 
+INJECTION_APP = """from flask import Flask, request
+import db
+
+app = Flask(__name__)
+
+
+def find(name):
+    return db.execute(f"SELECT * FROM users WHERE name = '{name}'")
+
+
+@app.route('/users/<name>')
+def user(name):
+    return find(name)
+"""
+
+
+def test_documented_injection_is_scored_in_the_endpoint_reach(tmp_path):
+    (tmp_path / "app.py").write_text(INJECTION_APP)
+    reach = bench.endpoint_reach(tmp_path)
+    assert reach == {"GET /users/{name}": {("app.py", 7, 8), ("app.py", 12, 13)}}
+    truth = [{"endpoint": "GET /users/<name>", "labels": {"on": "UNDOCUMENTED", "off": "UNDOCUMENTED"}, "documented": [
+        {"vulnerability": "SQLi Injection", "authz": False, "modes": ["on"]},
+        {"vulnerability": "Stored XSS", "authz": False, "modes": ["on", "off"]}]}]
+    from app.taint import TaintConfig, analyze_project
+    from app.taint.report import to_dict
+
+    findings = to_dict(analyze_project(tmp_path, TaintConfig()))["findings"]
+    hits = [(f["path"], f["line"], f["cwe"]) for f in findings]
+    assert (str(tmp_path / "app.py"), 8, 89) in [(str(tmp_path / p), line, c) for p, line, c in hits]
+    assert bench.score_injection(truth, "on", reach, hits, tmp_path) == {
+        "documented": 1, "found": ["GET /users/{name}"], "missed": [], "false_alarms": []}
+    assert bench.score_injection(truth, "off", reach, hits, tmp_path) == {
+        "documented": 0, "found": [], "missed": [], "false_alarms": ["GET /users/{name}"]}
+    assert bench.score_injection(truth, "on", reach, [("app.py", 8, 78), ("other.py", 8, 89)], tmp_path)["missed"] == ["GET /users/{name}"]
+
+
 def test_sheets_are_blank_and_never_overwritten(tmp_path, monkeypatch):
     repo = tmp_path / "repos" / "App"
     repo.mkdir(parents=True)
@@ -316,7 +352,7 @@ def test_undocumented_endpoints_are_not_violations():
 
 
 @pytest.mark.parametrize("target", ["vampi", "dvpwa", "fastapi-template"])
-def test_documented_truth_and_draft_policy(target):
+def test_documented_truth_and_approved_policy(target):
     from app.taint.policy import load_policy
 
     spec = {t["name"]: t for t in json.loads(bench.AUTHZ_TARGETS.read_text())["targets"]}
@@ -330,7 +366,7 @@ def test_documented_truth_and_draft_policy(target):
             documented = any(d["authz"] and mode in d["modes"] for d in entry["documented"])
             assert entry["labels"][mode] == ("VIOLATION" if documented else "UNDOCUMENTED"), entry["endpoint"]
     policy = load_policy(ROOT / spec[target]["policy"])
-    assert policy.approved_by is None
+    assert policy.approved_by  # approved 2026-12-04 (TAINT_DECISIONS.md)
     assert all(policy.match(*e["endpoint"].split(" ", 1)) for e in data["endpoints"])
     checkout = REPOS / spec[target]["repo"]
     if not (checkout / ".git").exists():

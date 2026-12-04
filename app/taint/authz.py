@@ -822,6 +822,14 @@ class Authz:
                 entry.append(lit(Atom("AUTHN", f"@{text(d)}")))
         method = route.method if route.framework == "django" else None
         entry += self._decorator_entry(fn, vocab, method)
+        for d in node.decorator_list:  # policy `principal.entry_decorators`: the project's own login decorators
+            call = d if isinstance(d, ast.Call) else None
+            name = self.cg.qualify(fn.parent or fn, call.func if call else d)
+            kwargs = {k.arg: k.value.value for k in call.keywords if isinstance(k.value, ast.Constant)} if call else {}
+            for qual, gives, when in self.policy.entry_decorators if self.policy else ():
+                if qual == name and all(kwargs.get(k, UNKNOWN) == v for k, v in when):
+                    atom = f"@{qual.rsplit('.', 1)[-1]}"
+                    entry.append(lit(Atom("AUTHN", atom) if gives == "authn" else Atom("ROLE", atom, True, gives[5:])))
         if is_drf(self.cg, fn.cls) or "rest_framework.decorators.api_view" in fn.decorators:
             entry.append(self.permissions(self.permission_classes(fn, fn.cls), None, vocab, method))
         scope = self.scope(fn, bound, {METHOD: method} if method else {}, False, vocab, 0)
