@@ -441,7 +441,7 @@ def test_dashboard_renders_with_current_starlette_template_api():
     response = TestClient(app_main.app).get("/")
 
     assert response.status_code == 200
-    assert "Release security, in context." in response.text
+    assert "<title>Security workbench | Aegis</title>" in response.text
     assert str(response.url).endswith("/projects")
 
 

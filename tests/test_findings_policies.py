@@ -140,10 +140,11 @@ def test_skipped_or_narrower_scans_do_not_resolve_findings(
 def test_new_profile_preserves_retired_findings_and_requires_matching_coverage(tmp_path, monkeypatch):
     project_id = configure_database(tmp_path, monkeypatch)
     old_run = create_run(project_id, "old-deep", preset="deep")
-    findings.sync_findings(old_run, {
-        "iac": {"findings": [{"rule_id": "CKV_1", "path": "Dockerfile"}]},
-        "tools": [{"name": "IaC", "status": "completed"}],
-    })
+    retired = {"fingerprint": "retired-iac", "tool": "IaC", "rule_id": "CKV_1", "title": "CKV_1",
+               "severity": "MEDIUM", "path": "Dockerfile", "line_number": None, "raw": {}}
+    with monkeypatch.context() as patch:
+        patch.setattr(findings, "extract_findings", lambda result: [dict(retired)])
+        findings.sync_findings(old_run, {"tools": [{"name": "IaC", "status": "completed"}]})
     codeql_report = {
         "status": "completed",
         "coverage": {"complete": True, "languages": ["python"]},
@@ -328,7 +329,6 @@ def test_findings_reconciliation_loads_reports_and_provenance_once(tmp_path, mon
         projects.update_scan_run(second, state="completed", progress=100, result=second_result)
     retired = create_run(project_id, "retired-tool", preset="deep")
     retired_result = {
-        "iac": {"findings": [{"rule_id": "CKV_1", "path": "Dockerfile"}]},
         "large_evidence": "retired evidence" * 2000,
     }
     findings.sync_findings(retired, retired_result)

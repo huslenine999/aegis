@@ -317,14 +317,9 @@ def normalize_scan_report_paths(
     report_names = (
         "ruff-report.json",
         "semgrep-report.json",
-        "safety-report.json",
         "osv-report.json",
-        "trivy-report.json",
         "secrets-report.json",
         "yara-report.json",
-        "clamav-report.json",
-        "zap-report.json",
-        "iac-report.json",
     )
 
     def normalize(value: Any, key: str | None = None) -> Any:

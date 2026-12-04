@@ -222,37 +222,6 @@ def extract_findings(result: dict | None) -> list[dict]:
             raw=item,
         )
 
-    safety = result.get("safety") or []
-    safety_items = (
-        safety.get("vulnerabilities", []) or safety.get("results", [])
-        if isinstance(safety, dict)
-        else safety
-    )
-    for item in safety_items or []:
-        rule = item.get("vulnerability_id") or item.get("advisory")
-        package = item.get("package_name") or item.get("package")
-        add(
-            "Safety",
-            rule,
-            item.get("description") or item.get("reason"),
-            "MEDIUM",
-            path=package,
-            identity=(package,),
-            raw=item,
-        )
-
-    for target in (result.get("trivy") or {}).get("Results", []):
-        for item in target.get("Vulnerabilities", []) or []:
-            add(
-                "Trivy",
-                item.get("VulnerabilityID"),
-                item.get("Title"),
-                item.get("Severity"),
-                path=target.get("Target"),
-                identity=(item.get("PkgName"),),
-                raw=item,
-            )
-
     for filename, items in (result.get("secrets") or {}).get("results", {}).items():
         for item in items:
             add(
@@ -274,76 +243,6 @@ def extract_findings(result: dict | None) -> list[dict]:
             path=item.get("filename"),
             raw=item,
         )
-
-    for item in result.get("clamav") or []:
-        add(
-            "ClamAV",
-            item.get("virus"),
-            item.get("description") or item.get("virus"),
-            "HIGH",
-            path=item.get("filename"),
-            raw=item,
-        )
-
-    for item in result.get("zap") or []:
-        if item.get("status") != "EXPOSED":
-            continue
-        add(
-            "DAST",
-            item.get("vuln_type"),
-            item.get("description") or item.get("vuln_type"),
-            "HIGH",
-            path=item.get("route"),
-            identity=(item.get("route"),),
-            raw=item,
-        )
-
-    iac = result.get("iac") or {}
-    if isinstance(iac, dict):
-        for item in iac.get("findings", []) or []:
-            if not isinstance(item, dict):
-                continue
-            severity = str(item.get("severity") or "MEDIUM").upper()
-            if severity not in SEVERITIES:
-                severity = "MEDIUM"
-            add(
-                "IaC",
-                item.get("rule_id"),
-                item.get("title") or item.get("rule_id"),
-                severity,
-                path=item.get("path"),
-                line_number=item.get("start_line"),
-                identity=(item.get("framework"), item.get("resource")),
-                fingerprint_parts=(
-                    "IaC",
-                    item.get("rule_id"),
-                    item.get("framework"),
-                    item.get("resource"),
-                    _stable_path(item.get("path")),
-                ),
-                raw=item,
-            )
-        for item in iac.get("unmanaged_suppressions", []) or []:
-            if not isinstance(item, dict):
-                continue
-            add(
-                "IaC",
-                item.get("rule_id"),
-                item.get("title") or f"Unmanaged inline Checkov suppression for {item.get('rule_id') or 'unknown rule'}",
-                "MEDIUM",
-                path=item.get("path"),
-                line_number=item.get("start_line"),
-                identity=(item.get("framework"), item.get("resource"), "unmanaged-suppression"),
-                fingerprint_parts=(
-                    "IaC",
-                    item.get("rule_id"),
-                    item.get("framework"),
-                    item.get("resource"),
-                    _stable_path(item.get("path")),
-                    "unmanaged-suppression",
-                ),
-                raw=item,
-            )
 
     if result.get("research_only") is True:
         corpus = (result.get("bac_report") or {}).get("corpus_id")
@@ -404,16 +303,7 @@ def strip_baseline_findings(report: Any, baseline: set[str]) -> tuple[Any, int]:
             exempted += count
             filtered_results[filename] = kept
         filtered["results"] = filtered_results
-    elif isinstance(filtered.get("Results"), list):  # Trivy
-        targets = []
-        for target in filtered["Results"]:
-            target_copy = dict(target)
-            if isinstance(target_copy.get("Vulnerabilities"), list):
-                target_copy["Vulnerabilities"], count = split(target_copy["Vulnerabilities"])
-                exempted += count
-            targets.append(target_copy)
-        filtered["Results"] = targets
-    elif isinstance(filtered.get("findings"), list):  # IaC
+    elif isinstance(filtered.get("findings"), list):  # CodeQL
         filtered["findings"], exempted = split(filtered["findings"])
     return filtered, exempted
 

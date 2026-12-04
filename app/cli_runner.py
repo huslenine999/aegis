@@ -28,7 +28,7 @@ from .cli_output import print_ascii_report, print_timing_summary, step
 from .cli_reports import read_json, utc_timestamp, write_json, write_sarif_report
 from .codeql_scanner import CodeQLScanError, import_codeql_sarif, operator_runtime_configuration, run_codeql_scan_isolated
 from .config import config_bool, load_advisory_config, load_config
-from .dependencies import discover_dependency_manifests, first_requirements_manifest
+from .dependencies import discover_dependency_manifests
 from .evidence import canonical_json, sign_manifest
 from .resource_budgets import (
     ResourceLimitError,
@@ -396,8 +396,6 @@ def _execute_scan(
     print(f"Aegis {get_package_version()} · {preset} scan · {source_path}\n")
 
     dependency_manifests = discover_dependency_manifests(target_path)
-    requirements_manifest = first_requirements_manifest(dependency_manifests)
-    req_file = requirements_manifest.path if requirements_manifest else None
 
     if output_dir:
         scan_dir = Path(output_dir).expanduser()
@@ -670,7 +668,6 @@ def _execute_scan(
             scan_dir=scan_dir,
             html_path=html_report,
             md_path=md_report,
-            req_path=req_file,
             dependency_manifests=dependency_manifests,
             reporter_callback=capture_policy_summary,
             operational_failures=pre_policy_failures if strict else None,

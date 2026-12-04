@@ -41,10 +41,6 @@ class DependencyManifest:
     packages: tuple[DependencyPackage, ...] = ()
     parse_error: str | None = None
 
-    @property
-    def safety_compatible(self) -> bool:
-        return self.kind == "requirements.txt"
-
 
 SUPPORTED_MANIFESTS = {
     "requirements.txt": ("requirements.txt", "PyPI"),
@@ -106,10 +102,6 @@ def discover_dependency_manifests(target_path: str | Path) -> list[DependencyMan
             )
         )
     return manifests
-
-
-def first_requirements_manifest(manifests: list[DependencyManifest]) -> DependencyManifest | None:
-    return next((manifest for manifest in manifests if manifest.safety_compatible), None)
 
 
 def extract_packages_from_manifest(

@@ -55,7 +55,7 @@ def get_env_set(var_name: str, default: set) -> set:
 
 
 FAIL_ON_SEVERITIES = get_env_set("FAIL_ON", {"MEDIUM", "HIGH", "CRITICAL"})
-FAIL_ON_RUFF_SEVERITIES = get_env_set("FAIL_ON_RUFF", get_env_set("FAIL_ON_BANDIT", FAIL_ON_SEVERITIES))
+FAIL_ON_RUFF_SEVERITIES = get_env_set("FAIL_ON_RUFF", FAIL_ON_SEVERITIES)
 FAIL_ON_SEMGREP_SEVERITIES = get_env_set("FAIL_ON_SEMGREP", FAIL_ON_SEVERITIES)
 SEVERITIES = {"LOW", "MEDIUM", "HIGH", "CRITICAL"}
 
@@ -1437,7 +1437,6 @@ def run_policy_engine(
     scan_dir: Path,
     html_path: Path | None = None,
     md_path: Path | None = None,
-    req_path: Path | None = None,
     dependency_manifests: list[DependencyManifest] | None = None,
     reporter_callback = None,
     operational_failures: List[str] | None = None,
@@ -1449,9 +1448,7 @@ def run_policy_engine(
 ) -> int:
     effective_operational_failures = list(operational_failures or [])
     if dependency_manifests is None:
-        if req_path:
-            dependency_manifests = _normalize_manifests(req_path)
-        elif os.environ.get("AEGIS_TARGET_PATH"):
+        if os.environ.get("AEGIS_TARGET_PATH"):
             dependency_manifests = discover_dependency_manifests(Path(os.environ["AEGIS_TARGET_PATH"]))
         else:
             dependency_manifests = []

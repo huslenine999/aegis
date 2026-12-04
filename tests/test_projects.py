@@ -320,7 +320,6 @@ def test_fingerprints_cover_every_scanner_family_and_ignore_line_moves():
         "ruff": [{"code": "S105", "filename": "a.py", "message": "secret", "location": {"row": 1}}],
         "secrets": {"results": {"a.py": [{"type": "API Key", "line_number": 4}]}},
         "yara": [{"rule": "Webshell", "filename": "a.py"}],
-        "trivy": {"Results": [{"Target": "image", "Vulnerabilities": [{"VulnerabilityID": "CVE-1", "PkgName": "lib"}]}]},
     }
     moved = {
         **first,
@@ -328,7 +327,7 @@ def test_fingerprints_cover_every_scanner_family_and_ignore_line_moves():
         "secrets": {"results": {"a.py": [{"type": "API Key", "line_number": 99}]}},
     }
     assert projects._fingerprints(first) == projects._fingerprints(moved)
-    assert len(projects._fingerprints(first)) == 4
+    assert len(projects._fingerprints(first)) == 3
 
 
 def test_fingerprints_ignore_ephemeral_github_workspace_ids():
@@ -363,39 +362,6 @@ def test_fingerprints_ignore_ephemeral_github_workspace_ids():
         ],
     }
     assert projects._fingerprints(first) == projects._fingerprints(second)
-
-
-def test_iac_fingerprints_ignore_line_moves_but_include_framework_and_resource():
-    first = {
-        "iac": {
-            "findings": [{
-                "rule_id": "CKV_AWS_18",
-                "framework": "terraform",
-                "resource": "aws_s3_bucket.logs",
-                "path": "infra/main.tf",
-                "start_line": 4,
-            }]
-        }
-    }
-    moved = {
-        "iac": {
-            "findings": [{
-                **first["iac"]["findings"][0],
-                "start_line": 99,
-            }]
-        }
-    }
-    changed_identity = {
-        "iac": {
-            "findings": [{
-                **first["iac"]["findings"][0],
-                "framework": "cloudformation",
-            }]
-        }
-    }
-
-    assert projects._fingerprints(first) == projects._fingerprints(moved)
-    assert projects._fingerprints(first) != projects._fingerprints(changed_identity)
 
 
 def test_project_scan_artifacts_are_run_scoped(tmp_path, monkeypatch):

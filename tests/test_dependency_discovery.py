@@ -1,6 +1,6 @@
 import json
 
-from app.dependencies import discover_dependency_manifests, first_requirements_manifest
+from app.dependencies import discover_dependency_manifests
 from policy_engine import generate_cyclonedx_sbom, run_policy_engine
 
 
@@ -22,7 +22,6 @@ def test_dependency_discovery_supports_python_and_npm_manifests(tmp_path):
     manifests = discover_dependency_manifests(tmp_path)
     packages = {(package.ecosystem, package.name, package.version) for manifest in manifests for package in manifest.packages}
 
-    assert first_requirements_manifest(manifests).path == tmp_path / "requirements.txt"
     assert ("PyPI", "Flask", "3.1.3") in packages
     assert ("PyPI", "requests", "2.34.2") in packages
     assert ("npm", "lodash", "4.17.21") in packages

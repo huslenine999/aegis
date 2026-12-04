@@ -279,7 +279,6 @@ def run_demo(*, execute_scan_fn, open_report: bool = False, output_dir: str | No
     try:
         summary = execute_scan_fn(
             str(target_dir),
-            use_docker=False,
             output_dir=str(report_dir),
             fast=True,
             quiet=True,
