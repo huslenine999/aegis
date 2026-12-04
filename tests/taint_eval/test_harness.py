@@ -90,16 +90,21 @@ def test_paired_comparison_counts_discordant_cases(tmp_path):
 
 
 def test_parsers_map_findings_to_cases_and_cwes():
-    semgrep = {"results": [{"path": "testcode/BenchmarkTest00001.py", "extra": {"metadata": {"cwe": ["CWE-89: SQL Injection"]}}},
-                           {"path": "helpers/utils.py", "extra": {"metadata": {"cwe": "CWE-78: x"}}}]}
-    assert bench.parse_semgrep(semgrep) == {"BenchmarkTest00001": {89}}
-    bandit = {"results": [{"filename": "/x/testcode/BenchmarkTest00002.py", "issue_cwe": {"id": 78}}]}
-    assert bench.parse_bandit(bandit) == {"BenchmarkTest00002": {78}}
-    ruff = [{"filename": "/x/testcode/BenchmarkTest00003.py", "code": "S608"}, {"filename": "/x/testcode/BenchmarkTest00003.py", "code": "S999"}]
-    assert bench.parse_ruff(ruff) == {"BenchmarkTest00003": {89}}
+    semgrep = {"results": [{"path": "testcode/BenchmarkTest00001.py", "start": {"line": 3}, "extra": {"metadata": {"cwe": ["CWE-89: SQL Injection"]}}},
+                           {"path": "helpers/utils.py", "start": {"line": 1}, "extra": {"metadata": {"cwe": "CWE-78: x"}}}]}
+    assert bench.parse_semgrep(semgrep)[0] == ("testcode/BenchmarkTest00001.py", 3, 89)
+    assert bench._collect(bench.parse_semgrep(semgrep)) == {"BenchmarkTest00001": {89}}
+    bandit = {"results": [{"filename": "/x/testcode/BenchmarkTest00002.py", "line_number": 5, "issue_cwe": {"id": 78}}]}
+    assert bench._collect(bench.parse_bandit(bandit)) == {"BenchmarkTest00002": {78}}
+    ruff = [{"filename": "/x/testcode/BenchmarkTest00003.py", "location": {"row": 2}, "code": "S608"},
+            {"filename": "/x/testcode/BenchmarkTest00003.py", "location": {"row": 4}, "code": "S999"}]
+    assert bench.parse_ruff(ruff) == [("/x/testcode/BenchmarkTest00003.py", 2, 89), ("/x/testcode/BenchmarkTest00003.py", 4, None)]
+    assert bench._collect(bench.parse_ruff(ruff)) == {"BenchmarkTest00003": {89}}
     sarif = {"runs": [{"tool": {"driver": {"rules": [{"id": "py/sql-injection", "properties": {"tags": ["external/cwe/cwe-089"]}}]}},
-                       "results": [{"ruleId": "py/sql-injection", "locations": [{"physicalLocation": {"artifactLocation": {"uri": "testcode/BenchmarkTest00004.py"}}}]}]}]}
-    assert bench.parse_sarif(sarif) == {"BenchmarkTest00004": {89}}
+                       "results": [{"ruleId": "py/sql-injection", "locations": [{"physicalLocation": {
+                           "artifactLocation": {"uri": "testcode/BenchmarkTest00004.py"}, "region": {"startLine": 7}}}]}]}]}
+    assert bench.parse_sarif(sarif) == [("testcode/BenchmarkTest00004.py", 7, 89)]
+    assert bench._collect(bench.parse_sarif(sarif)) == {"BenchmarkTest00004": {89}}
     taint = {"findings": [{"path": "testcode/BenchmarkTest00005.py", "cwe": 95, "confidence": "MEDIUM"},
                           {"path": "testcode/BenchmarkTest00006.py", "cwe": 78, "confidence": "HIGH"}]}
     assert bench.parse_taint(taint) == {"BenchmarkTest00005": {95}, "BenchmarkTest00006": {78}}
@@ -173,6 +178,76 @@ def test_truth_validation_rejects_unknown_labels():
     bad["endpoints"][0]["labels"]["vuln=1"] = "maybe"
     with pytest.raises(ValueError):
         bench.validate_truth(bad)
+
+
+FLASK_APP = """from flask import Flask
+app = Flask(__name__)
+
+
+@app.route('/books/<int:b>')
+def book(b):
+    return str(b)
+
+
+@app.route('/me')
+def me():
+    return 'me'
+"""
+
+
+def test_endpoint_handlers_and_baseline_flags_per_endpoint(tmp_path):
+    (tmp_path / "app.py").write_text(FLASK_APP)
+    handlers = bench.endpoint_handlers(tmp_path)
+    assert handlers == [{"endpoint": "GET /books/{b}", "handlers": [{"handler": "app.book", "file": "app.py", "line": 6, "end_line": 7}]},
+                        {"endpoint": "GET /me", "handlers": [{"handler": "app.me", "file": "app.py", "line": 11, "end_line": 12}]}]
+    hits = [(str(tmp_path / "app.py"), 7, 639), ("app.py", 11, None), ("app.py", 1, 862), ("other.py", 6, 639)]
+    flagged = bench.flag_endpoints(handlers, hits, tmp_path)
+    assert flagged == {"GET /books/{b}": {639}, "GET /me": {None}}
+    truth = [{"endpoint": "GET /books/{b}", "labels": {"m": "BOUND"}}, {"endpoint": "GET /me", "labels": {"m": "UNBOUND"}}]
+    assert bench.score_baseline_authz(truth, "m", flagged) == {
+        "endpoints": 2, "found": [], "missed": ["GET /me"], "false_alarms": ["GET /books/{b}"],
+        "any_finding": ["GET /books/{b}", "GET /me"]}
+
+
+def test_sheets_are_blank_and_never_overwritten(tmp_path, monkeypatch):
+    repo = tmp_path / "repos" / "App"
+    repo.mkdir(parents=True)
+    (repo / "app.py").write_text(FLASK_APP)
+    git = ["git", "-C", str(repo), "-c", "user.email=t@t", "-c", "user.name=t"]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "add", "."], check=True)
+    subprocess.run([*git, "commit", "-qm", "c"], check=True)
+    commit = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    (tmp_path / "repositories.json").write_text(json.dumps({"repositories": [{"name": "App", "commit": commit}]}))
+    (tmp_path / "targets.json").write_text(json.dumps({"targets": [{"name": "app", "repo": "App", "modes": {"vuln=1": {}, "vuln=0": {}}}]}))
+    monkeypatch.setattr(bench, "REPOSITORIES", tmp_path / "repositories.json")
+    monkeypatch.setattr(bench, "AUTHZ_TARGETS", tmp_path / "targets.json")
+    written = bench.write_sheets(tmp_path / "repos", tmp_path / "sheets")
+    assert [p.name for p in written] == ["app-A.json", "app-B.json"]
+    sheet = json.loads(written[0].read_text())
+    assert sheet["labeler"] == "A" and sheet["commit"] == commit and sheet["modes"] == ["vuln=0", "vuln=1"]
+    assert sheet["endpoints"][0] == {"endpoint": "GET /books/{b}", "handlers": [{"handler": "app.book", "file": "app.py", "line": 6}],
+                                     "labels": {"vuln=1": None, "vuln=0": None}, "reason": "", "lines": []}
+    with pytest.raises(SystemExit, match="exists"):
+        bench.write_sheets(tmp_path / "repos", tmp_path / "sheets")
+
+
+def test_cli_refuses_authz_targets_without_freeze(tmp_path):
+    result = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_taint_benchmark.py"), "run", "--suite", "authz-targets",
+                             "--detectors", "semgrep,bandit,codeql", "--output", str(tmp_path / "out")],
+                            capture_output=True, text=True, cwd=ROOT, env={**os.environ, "PYTHONPATH": str(ROOT)})
+    assert result.returncode != 0 and "frozen" in result.stderr
+    assert not (tmp_path / "out").exists()
+
+
+def test_checked_in_sheets_are_blank():
+    sheets = sorted((ROOT / "benchmarks" / "truth" / "sheets").glob("*.json"))
+    assert {p.name for p in sheets} >= {f"{t}-{x}.json" for t in ("vampi", "fastapi-template", "pygoat", "dvpwa") for x in "AB"}
+    for path in sheets:
+        sheet = json.loads(path.read_text())
+        assert all(set(e) == {"endpoint", "handlers", "labels", "reason", "lines"} for e in sheet["endpoints"])
+        assert all(label is None for e in sheet["endpoints"] for label in e["labels"].values())
+        assert not any(e["reason"] or e["lines"] for e in sheet["endpoints"])
 
 
 # --- speed (E5) ---------------------------------------------------------------------------------------------------

@@ -1,0 +1,357 @@
+{
+  "schema_version": 1,
+  "target": "fastapi-template",
+  "repo": "full-stack-fastapi-template",
+  "commit": "b1125d8839482cb7bbae603ddc6d0081bf87532e",
+  "labeler": "A",
+  "modes": [
+    "default"
+  ],
+  "endpoints": [
+    {
+      "endpoint": "DELETE /api/v1/items/{id}",
+      "handlers": [
+        {
+          "handler": "app.api.routes.items.delete_item",
+          "file": "backend/app/api/routes/items.py",
+          "line": 100
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "DELETE /api/v1/users/me",
+      "handlers": [
+        {
+          "handler": "app.api.routes.users.delete_user_me",
+          "file": "backend/app/api/routes/users.py",
+          "line": 133
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "DELETE /api/v1/users/{user_id}",
+      "handlers": [
+        {
+          "handler": "app.api.routes.users.delete_user",
+          "file": "backend/app/api/routes/users.py",
+          "line": 215
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /api/v1/items/",
+      "handlers": [
+        {
+          "handler": "app.api.routes.items.read_items",
+          "file": "backend/app/api/routes/items.py",
+          "line": 14
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /api/v1/items/{id}",
+      "handlers": [
+        {
+          "handler": "app.api.routes.items.read_item",
+          "file": "backend/app/api/routes/items.py",
+          "line": 49
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /api/v1/users/",
+      "handlers": [
+        {
+          "handler": "app.api.routes.users.read_users",
+          "file": "backend/app/api/routes/users.py",
+          "line": 37
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /api/v1/users/me",
+      "handlers": [
+        {
+          "handler": "app.api.routes.users.read_user_me",
+          "file": "backend/app/api/routes/users.py",
+          "line": 125
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /api/v1/users/{user_id}",
+      "handlers": [
+        {
+          "handler": "app.api.routes.users.read_user_by_id",
+          "file": "backend/app/api/routes/users.py",
+          "line": 163
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /api/v1/utils/health-check/",
+      "handlers": [
+        {
+          "handler": "app.api.routes.utils.health_check",
+          "file": "backend/app/api/routes/utils.py",
+          "line": 30
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "PATCH /api/v1/users/me",
+      "handlers": [
+        {
+          "handler": "app.api.routes.users.update_user_me",
+          "file": "backend/app/api/routes/users.py",
+          "line": 82
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "PATCH /api/v1/users/me/password",
+      "handlers": [
+        {
+          "handler": "app.api.routes.users.update_password_me",
+          "file": "backend/app/api/routes/users.py",
+          "line": 104
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "PATCH /api/v1/users/{user_id}",
+      "handlers": [
+        {
+          "handler": "app.api.routes.users.update_user",
+          "file": "backend/app/api/routes/users.py",
+          "line": 187
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /api/v1/items/",
+      "handlers": [
+        {
+          "handler": "app.api.routes.items.create_item",
+          "file": "backend/app/api/routes/items.py",
+          "line": 62
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /api/v1/login/access-token",
+      "handlers": [
+        {
+          "handler": "app.api.routes.login.login_access_token",
+          "file": "backend/app/api/routes/login.py",
+          "line": 24
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /api/v1/login/test-token",
+      "handlers": [
+        {
+          "handler": "app.api.routes.login.test_token",
+          "file": "backend/app/api/routes/login.py",
+          "line": 46
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /api/v1/password-recovery-html-content/{email}",
+      "handlers": [
+        {
+          "handler": "app.api.routes.login.recover_password_html_content",
+          "file": "backend/app/api/routes/login.py",
+          "line": 105
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /api/v1/password-recovery/{email}",
+      "handlers": [
+        {
+          "handler": "app.api.routes.login.recover_password",
+          "file": "backend/app/api/routes/login.py",
+          "line": 54
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /api/v1/private/users/",
+      "handlers": [
+        {
+          "handler": "app.api.routes.private.create_user",
+          "file": "backend/app/api/routes/private.py",
+          "line": 24
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /api/v1/reset-password/",
+      "handlers": [
+        {
+          "handler": "app.api.routes.login.reset_password",
+          "file": "backend/app/api/routes/login.py",
+          "line": 78
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /api/v1/users/",
+      "handlers": [
+        {
+          "handler": "app.api.routes.users.create_user",
+          "file": "backend/app/api/routes/users.py",
+          "line": 57
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /api/v1/users/signup",
+      "handlers": [
+        {
+          "handler": "app.api.routes.users.register_user",
+          "file": "backend/app/api/routes/users.py",
+          "line": 147
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /api/v1/utils/test-email/",
+      "handlers": [
+        {
+          "handler": "app.api.routes.utils.test_email",
+          "file": "backend/app/api/routes/utils.py",
+          "line": 16
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "PUT /api/v1/items/{id}",
+      "handlers": [
+        {
+          "handler": "app.api.routes.items.update_item",
+          "file": "backend/app/api/routes/items.py",
+          "line": 76
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    }
+  ]
+}

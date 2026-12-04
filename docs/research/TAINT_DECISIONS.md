@@ -393,3 +393,50 @@ no-crash test; no authz finding was printed or read.
   checked but the other object's data returned → AUTHN_ONLY; both checked → nothing).
 - `ENGINE_VERSION` 0.5.1 (invalidates incremental caches). No policy approved, no target file
   marked reviewed.
+
+## 2026-12-04 · Stream B (B3, E2 baselines, renderer, sheets; branch `taint-eval`)
+
+`taint-engine` merged first (fast-forward to `707d2a2`).
+
+- **B3 candidates** (`scripts/collect_advisories.py` → `benchmarks/taint/advisories-candidates-v1.json`). Selection
+  only; nothing labeled. Query as plan §13.5 (pip, reviewed, the 14 CWEs, one request with all of them). Stages:
+  *with fix commit* = a `github.com/<o>/<r>/commit/<sha>` reference (the advisory's own repository preferred, else
+  the first) that resolves to a commit with one parent; `vuln_sha` is that parent. *Web app* = a changed non-test
+  `.py` file at the fix imports flask / django / fastapi / aiohttp, and the advisory's package is not that framework
+  itself (framework code has no routes to analyze); test files (`test*/` dirs, `test_*.py`, `*_test.py`,
+  `conftest.py`) are ignored. *Parseable* = every such file parses with the engine's loader at both commits; a
+  commit with more than 40 changed `.py` files (or GitHub's truncated 300-file list) stops before *web app*.
+  *Included* = per class (authz if any authz CWE, else injection) a `random.Random(20261204)` shuffle of the
+  parseable pairs sorted by GHSA id, at most one pair per repository (authz drawn first), up to 20 per class.
+  Every excluded advisory is listed with the stage it stopped after and why. Responses are cached in
+  `~/.cache/aegis-eval/advisories` (the database changes, so the file records the fetch date).
+  **Funnel (fetched 2026-12-04): found 2209 → with fix commit 1180 → web app 364 → parseable 363 → included 40**
+  (authz 137 parseable / 20 included, injection 226 / 20). Main losses: 926 without a commit reference, 706 without
+  a framework import in the changed files, 29 framework-own packages. Known noise for the labelers to screen
+  before labeling: the import test accepts extensions (e.g. flask-cors) and aiohttp used only as an HTTP client
+  (e.g. langchain); no pair was removed by hand.
+- **E2 baselines** (code only; `authz-targets` still refuses to run without `--frozen`). `run --suite authz-targets
+  --detectors aegis,semgrep,bandit,codeql` runs each non-Aegis detector once per target (the code is the same in
+  every mode) and maps each finding to the endpoints whose handler span (`def` line to `end_lineno`) contains it.
+  An endpoint is flagged when a finding there carries an authorization CWE (639, 862, 863, 285, 284, 425); scored
+  as found / missed / false alarm against the truth per mode. `any_finding` lists endpoints with any finding at
+  all, so a tool that reports nothing authz-related is visibly not silent. Parsers now return `(path, line, CWE)`
+  hits; E1 collapses them to cases as before. Smoke on microblog (dev): the three tools' paths (absolute for
+  Semgrep / Bandit, root-relative for CodeQL) map to handlers. Known gap: a Django class-based view's synthesized
+  handler spans only the class line.
+- **CodeQL on the OWASP dev split** ran: `make codeql-setup` pinned CodeQL 2.27.0 as
+  `aegis-codeql@sha256:4dab23a4…c8a5`. Docker Desktop's socket is `~/.docker/run/docker.sock`, so runs need
+  `AEGIS_CODEQL_DOCKER_HOST=unix://$HOME/.docker/run/docker.sock` (the default `/var/run/docker.sock` failed with
+  "Local Docker socket is unavailable"). Dev run with Aegis, Semgrep, Bandit, Ruff and CodeQL: no detector
+  errors. Dev numbers are not committed.
+- **Renderer** `scripts/render_taint_results.py`: Markdown + one CSV per table (OWASP scores with Wilson CIs and
+  the n < 20 note, paired McNemar, authz per endpoint and detector, speed, gate) and PNG figures (OWASP TPR/FPR,
+  per-category score, authz stacked bars, speed). Copies numbers from the result JSON; recomputes nothing.
+  matplotlib 3.10.7 lives in `~/.cache/aegis-eval-venv` like the other eval-only tools (no lock change);
+  `--no-figures` needs none, and the figure test skips without it.
+- **Blank labeling sheets** `benchmarks/truth/sheets/<target>-<A|B>.json` for vampi (modes vuln=1 / vuln=0),
+  fastapi-template, pygoat and dvpwa, written by `run_taint_benchmark.py sheets` (refuses to overwrite). Each
+  endpoint lists its handlers (qualified name, file, `def` line) and null labels: route discovery only, no taint
+  analysis, no finding. pygoat has five endpoints served by more than one handler (its separate lab apps); they
+  are listed together under one endpoint, not dropped. Counts: vampi 14, fastapi-template 23, pygoat 253
+  (258 handlers), dvpwa 12. Pinned commits are recorded in each sheet. Written before tag `taint-truth-v1`.

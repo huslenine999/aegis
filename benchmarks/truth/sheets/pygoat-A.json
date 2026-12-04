@@ -1,0 +1,3832 @@
+{
+  "schema_version": 1,
+  "target": "pygoat",
+  "repo": "pygoat",
+  "commit": "19d17cc8874861142b330636d068bbde54e86b85",
+  "labeler": "A",
+  "modes": [
+    "default"
+  ],
+  "endpoints": [
+    {
+      "endpoint": "DELETE /challenge/{challenge}",
+      "handlers": [
+        {
+          "handler": "challenge.views.DoItFast.delete",
+          "file": "challenge/views.py",
+          "line": 68
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /",
+      "handlers": [
+        {
+          "handler": "app.index",
+          "file": "dockerized_labs/broken_auth_lab/app.py",
+          "line": 28
+        },
+        {
+          "handler": "dataexposure.views.index",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 12
+        },
+        {
+          "handler": "introduction.views.home",
+          "file": "introduction/views.py",
+          "line": 69
+        },
+        {
+          "handler": "main.index",
+          "file": "dockerized_labs/insec_des_lab/main.py",
+          "line": 18
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /2021/A8",
+      "handlers": [
+        {
+          "handler": "introduction.views.software_and_data_integrity_failure",
+          "file": "introduction/views.py",
+          "line": 1214
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /2021/A8/lab2",
+      "handlers": [
+        {
+          "handler": "introduction.views.software_and_data_integrity_failure_lab2",
+          "file": "introduction/views.py",
+          "line": 1220
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /2021/A8/lab3",
+      "handlers": [
+        {
+          "handler": "introduction.views.software_and_data_integrity_failure_lab3",
+          "file": "introduction/views.py",
+          "line": 1230
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /2021/discussion/A6",
+      "handlers": [
+        {
+          "handler": "introduction.views.A6_discussion",
+          "file": "introduction/views.py",
+          "line": 1236
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /2021/discussion/A6/api",
+      "handlers": [
+        {
+          "handler": "introduction.apis.A6_disscussion_api",
+          "file": "introduction/apis.py",
+          "line": 113
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /2021/discussion/A6/api2",
+      "handlers": [
+        {
+          "handler": "introduction.apis.A6_disscussion_api_2",
+          "file": "introduction/apis.py",
+          "line": 126
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /2021/discussion/A7",
+      "handlers": [
+        {
+          "handler": "introduction.views.A7_discussion",
+          "file": "introduction/views.py",
+          "line": 1209
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /2021/discussion/A7/api",
+      "handlers": [
+        {
+          "handler": "introduction.apis.A7_disscussion_api",
+          "file": "introduction/apis.py",
+          "line": 94
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /2021/discussion/A9",
+      "handlers": [
+        {
+          "handler": "introduction.views.A9_discussion",
+          "file": "introduction/views.py",
+          "line": 609
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /2021/discussion/A9/api",
+      "handlers": [
+        {
+          "handler": "introduction.apis.log_function_checker",
+          "file": "introduction/apis.py",
+          "line": 61
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /500error",
+      "handlers": [
+        {
+          "handler": "introduction.views.error",
+          "file": "introduction/views.py",
+          "line": 403
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /a10",
+      "handlers": [
+        {
+          "handler": "introduction.views.a10",
+          "file": "introduction/views.py",
+          "line": 614
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /a10_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.a10_lab",
+          "file": "introduction/views.py",
+          "line": 619
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /a10_lab_2",
+      "handlers": [
+        {
+          "handler": "introduction.views.a10_lab2",
+          "file": "introduction/views.py",
+          "line": 645
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /a9",
+      "handlers": [
+        {
+          "handler": "introduction.views.a9",
+          "file": "introduction/views.py",
+          "line": 545
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /a9_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.a9_lab",
+          "file": "introduction/views.py",
+          "line": 551
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /a9_lab2",
+      "handlers": [
+        {
+          "handler": "introduction.views.a9_lab2",
+          "file": "introduction/views.py",
+          "line": 574
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /about/",
+      "handlers": [
+        {
+          "handler": "dataexposure.views.about",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 16
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /api/all-users/",
+      "handlers": [
+        {
+          "handler": "dataexposure.views.all_users_data_view",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 112
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /api/ssrf",
+      "handlers": [
+        {
+          "handler": "introduction.apis.ssrf_code_checker",
+          "file": "introduction/apis.py",
+          "line": 23
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /api/user-data/",
+      "handlers": [
+        {
+          "handler": "dataexposure.views.api_data_view",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 87
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /auth",
+      "handlers": [
+        {
+          "handler": "introduction.views.auth_home",
+          "file": "introduction/views.py",
+          "line": 272
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /auth_failure",
+      "handlers": [
+        {
+          "handler": "introduction.views.auth_failure",
+          "file": "introduction/views.py",
+          "line": 1114
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /auth_failure/lab2/admin12983gfugef81e8yeryepanel",
+      "handlers": [
+        {
+          "handler": "introduction.views.auth_failure_lab2",
+          "file": "introduction/views.py",
+          "line": 1122
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /auth_failure/lab3",
+      "handlers": [
+        {
+          "handler": "introduction.views.auth_failure_lab3",
+          "file": "introduction/views.py",
+          "line": 1179
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /auth_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.auth_lab",
+          "file": "introduction/views.py",
+          "line": 276
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /auth_lab/login",
+      "handlers": [
+        {
+          "handler": "introduction.views.auth_lab_login",
+          "file": "introduction/views.py",
+          "line": 299
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /auth_lab/logout",
+      "handlers": [
+        {
+          "handler": "introduction.views.auth_lab_logout",
+          "file": "introduction/views.py",
+          "line": 327
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /auth_lab/signup",
+      "handlers": [
+        {
+          "handler": "introduction.views.auth_lab_signup",
+          "file": "introduction/views.py",
+          "line": 279
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /ba",
+      "handlers": [
+        {
+          "handler": "introduction.views.ba",
+          "file": "introduction/views.py",
+          "line": 336
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /ba_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.ba_lab",
+          "file": "introduction/views.py",
+          "line": 342
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /bau",
+      "handlers": [
+        {
+          "handler": "introduction.views.bau",
+          "file": "introduction/views.py",
+          "line": 473
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /bau_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.bau_lab",
+          "file": "introduction/views.py",
+          "line": 479
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /broken_access_control",
+      "handlers": [
+        {
+          "handler": "introduction.views.a1_broken_access",
+          "file": "introduction/views.py",
+          "line": 739
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /broken_access_control/secret",
+      "handlers": [
+        {
+          "handler": "introduction.views.a1_broken_access_lab3_secret",
+          "file": "introduction/views.py",
+          "line": 837
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /broken_access_lab_1",
+      "handlers": [
+        {
+          "handler": "introduction.views.a1_broken_access_lab_1",
+          "file": "introduction/views.py",
+          "line": 747
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /broken_access_lab_2",
+      "handlers": [
+        {
+          "handler": "introduction.views.a1_broken_access_lab_2",
+          "file": "introduction/views.py",
+          "line": 783
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /broken_access_lab_3",
+      "handlers": [
+        {
+          "handler": "introduction.views.a1_broken_access_lab_3",
+          "file": "introduction/views.py",
+          "line": 822
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /challenge/{challenge}",
+      "handlers": [
+        {
+          "handler": "challenge.views.DoItFast.get",
+          "file": "challenge/views.py",
+          "line": 12
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /cmd",
+      "handlers": [
+        {
+          "handler": "introduction.views.cmd",
+          "file": "introduction/views.py",
+          "line": 409
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /cmd_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.cmd_lab",
+          "file": "introduction/views.py",
+          "line": 415
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /cmd_lab2",
+      "handlers": [
+        {
+          "handler": "introduction.views.cmd_lab2",
+          "file": "introduction/views.py",
+          "line": 453
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /cryptographic_failure",
+      "handlers": [
+        {
+          "handler": "introduction.views.crypto_failure",
+          "file": "introduction/views.py",
+          "line": 1012
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /cryptographic_failure/lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.crypto_failure_lab",
+          "file": "introduction/views.py",
+          "line": 1018
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /cryptographic_failure/lab2",
+      "handlers": [
+        {
+          "handler": "introduction.views.crypto_failure_lab2",
+          "file": "introduction/views.py",
+          "line": 1034
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /cryptographic_failure/lab3",
+      "handlers": [
+        {
+          "handler": "introduction.views.crypto_failure_lab3",
+          "file": "introduction/views.py",
+          "line": 1049
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /dashboard",
+      "handlers": [
+        {
+          "handler": "app.dashboard",
+          "file": "dockerized_labs/broken_auth_lab/app.py",
+          "line": 104
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /data_exp",
+      "handlers": [
+        {
+          "handler": "introduction.views.data_exp",
+          "file": "introduction/views.py",
+          "line": 386
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /data_exp_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.data_exp_lab",
+          "file": "introduction/views.py",
+          "line": 392
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /debug",
+      "handlers": [
+        {
+          "handler": "introduction.views.debug",
+          "file": "introduction/views.py",
+          "line": 636
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /get_version",
+      "handlers": [
+        {
+          "handler": "introduction.views.get_version",
+          "file": "introduction/views.py",
+          "line": 570
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /injection",
+      "handlers": [
+        {
+          "handler": "introduction.views.injection",
+          "file": "introduction/views.py",
+          "line": 847
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /injection_sql_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.injection_sql_lab",
+          "file": "introduction/views.py",
+          "line": 855
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /insec_des",
+      "handlers": [
+        {
+          "handler": "introduction.views.insec_des",
+          "file": "introduction/views.py",
+          "line": 193
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /insec_des_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.insec_des_lab",
+          "file": "introduction/views.py",
+          "line": 205
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /insecure-design",
+      "handlers": [
+        {
+          "handler": "introduction.views.insec_desgine",
+          "file": "introduction/views.py",
+          "line": 682
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /insecure-design_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.insec_desgine_lab",
+          "file": "introduction/views.py",
+          "line": 688
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /lab",
+      "handlers": [
+        {
+          "handler": "app.lab",
+          "file": "dockerized_labs/broken_auth_lab/app.py",
+          "line": 32
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /lesson/",
+      "handlers": [
+        {
+          "handler": "dataexposure.views.sensitive_data_exposure_lesson",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 140
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /login/",
+      "handlers": [
+        {
+          "handler": "dataexposure.views.login_view",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 20
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /login_otp",
+      "handlers": [
+        {
+          "handler": "introduction.views.login_otp",
+          "file": "introduction/views.py",
+          "line": 489
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /logout/",
+      "handlers": [
+        {
+          "handler": "dataexposure.views.logout_view",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 134
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/1",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top1",
+          "file": "introduction/mitre.py",
+          "line": 25
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/10",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top10",
+          "file": "introduction/mitre.py",
+          "line": 70
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/11",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top11",
+          "file": "introduction/mitre.py",
+          "line": 75
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/12",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top12",
+          "file": "introduction/mitre.py",
+          "line": 80
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/13",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top13",
+          "file": "introduction/mitre.py",
+          "line": 85
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/14",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top14",
+          "file": "introduction/mitre.py",
+          "line": 90
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/15",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top15",
+          "file": "introduction/mitre.py",
+          "line": 95
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/16",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top16",
+          "file": "introduction/mitre.py",
+          "line": 100
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/17",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top17",
+          "file": "introduction/mitre.py",
+          "line": 105
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/17/lab",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_lab_17",
+          "file": "introduction/mitre.py",
+          "line": 229
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/17/lab/api",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_lab_17_api",
+          "file": "introduction/mitre.py",
+          "line": 238
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/18",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top18",
+          "file": "introduction/mitre.py",
+          "line": 110
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/19",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top19",
+          "file": "introduction/mitre.py",
+          "line": 115
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/2",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top2",
+          "file": "introduction/mitre.py",
+          "line": 30
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/20",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top20",
+          "file": "introduction/mitre.py",
+          "line": 121
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/21",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top21",
+          "file": "introduction/mitre.py",
+          "line": 127
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/22",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top22",
+          "file": "introduction/mitre.py",
+          "line": 133
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/23",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top23",
+          "file": "introduction/mitre.py",
+          "line": 139
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/24",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top24",
+          "file": "introduction/mitre.py",
+          "line": 145
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/25",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top25",
+          "file": "introduction/mitre.py",
+          "line": 150
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/25/lab",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_lab_25",
+          "file": "introduction/mitre.py",
+          "line": 225
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/25/lab/api",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_lab_25_api",
+          "file": "introduction/mitre.py",
+          "line": 215
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/3",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top3",
+          "file": "introduction/mitre.py",
+          "line": 35
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/4",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top4",
+          "file": "introduction/mitre.py",
+          "line": 40
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/5",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top5",
+          "file": "introduction/mitre.py",
+          "line": 45
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/6",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top6",
+          "file": "introduction/mitre.py",
+          "line": 50
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/7",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top7",
+          "file": "introduction/mitre.py",
+          "line": 55
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/8",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top8",
+          "file": "introduction/mitre.py",
+          "line": 60
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/9",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top9",
+          "file": "introduction/mitre.py",
+          "line": 65
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/9/lab/api/{recipent}/{amount}",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.csrf_transfer_monei_api",
+          "file": "introduction/mitre.py",
+          "line": 191
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/9/lab/login",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.csrf_lab_login",
+          "file": "introduction/mitre.py",
+          "line": 155
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /mitre/9/lab/transaction",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.csrf_transfer_monei",
+          "file": "introduction/mitre.py",
+          "line": 178
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /otp",
+      "handlers": [
+        {
+          "handler": "introduction.views.Otp",
+          "file": "introduction/views.py",
+          "line": 493
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /profile/",
+      "handlers": [
+        {
+          "handler": "dataexposure.views.profile_view",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 69
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /register",
+      "handlers": [
+        {
+          "handler": "introduction.views.register",
+          "file": "introduction/views.py",
+          "line": 46
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /register/",
+      "handlers": [
+        {
+          "handler": "dataexposure.views.register_view",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 44
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /reset/{token}",
+      "handlers": [
+        {
+          "handler": "app.reset_form",
+          "file": "dockerized_labs/broken_auth_lab/app.py",
+          "line": 98
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /robots.txt",
+      "handlers": [
+        {
+          "handler": "introduction.views.robots",
+          "file": "introduction/views.py",
+          "line": 397
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /sec_mis",
+      "handlers": [
+        {
+          "handler": "introduction.views.sec_mis",
+          "file": "introduction/views.py",
+          "line": 523
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /sec_mis_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.sec_mis_lab",
+          "file": "introduction/views.py",
+          "line": 529
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /sec_mis_lab3",
+      "handlers": [
+        {
+          "handler": "introduction.views.sec_misconfig_lab3",
+          "file": "introduction/views.py",
+          "line": 1090
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /secret",
+      "handlers": [
+        {
+          "handler": "introduction.views.secret",
+          "file": "introduction/views.py",
+          "line": 535
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /sql",
+      "handlers": [
+        {
+          "handler": "introduction.views.sql",
+          "file": "introduction/views.py",
+          "line": 140
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /sql_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.sql_lab",
+          "file": "introduction/views.py",
+          "line": 147
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /sql_lab1",
+      "handlers": [
+        {
+          "handler": "introduction.views.sql_lab",
+          "file": "introduction/views.py",
+          "line": 147
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /ssrf",
+      "handlers": [
+        {
+          "handler": "introduction.views.ssrf",
+          "file": "introduction/views.py",
+          "line": 912
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /ssrf_discussion",
+      "handlers": [
+        {
+          "handler": "introduction.views.ssrf_discussion",
+          "file": "introduction/views.py",
+          "line": 935
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /ssrf_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.ssrf_lab",
+          "file": "introduction/views.py",
+          "line": 918
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /ssrf_lab2",
+      "handlers": [
+        {
+          "handler": "introduction.views.ssrf_lab2",
+          "file": "introduction/views.py",
+          "line": 956
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /ssrf_target",
+      "handlers": [
+        {
+          "handler": "introduction.views.ssrf_target",
+          "file": "introduction/views.py",
+          "line": 942
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /ssti",
+      "handlers": [
+        {
+          "handler": "introduction.views.ssti",
+          "file": "introduction/views.py",
+          "line": 969
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /ssti/blog/{blog_id}",
+      "handlers": [
+        {
+          "handler": "introduction.views.ssti_view_blog",
+          "file": "introduction/views.py",
+          "line": 1003
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /ssti/lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.ssti_lab",
+          "file": "introduction/views.py",
+          "line": 975
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /xss",
+      "handlers": [
+        {
+          "handler": "introduction.views.xss",
+          "file": "introduction/views.py",
+          "line": 87
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /xssL",
+      "handlers": [
+        {
+          "handler": "introduction.views.xss_lab",
+          "file": "introduction/views.py",
+          "line": 93
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /xssL1",
+      "handlers": [
+        {
+          "handler": "introduction.views.xss_lab",
+          "file": "introduction/views.py",
+          "line": 93
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /xssL2",
+      "handlers": [
+        {
+          "handler": "introduction.views.xss_lab2",
+          "file": "introduction/views.py",
+          "line": 106
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /xssL3",
+      "handlers": [
+        {
+          "handler": "introduction.views.xss_lab3",
+          "file": "introduction/views.py",
+          "line": 122
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /xxe",
+      "handlers": [
+        {
+          "handler": "introduction.views.xxe",
+          "file": "introduction/views.py",
+          "line": 226
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /xxe_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.xxe_lab",
+          "file": "introduction/views.py",
+          "line": 233
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /xxe_parse",
+      "handlers": [
+        {
+          "handler": "introduction.views.xxe_parse",
+          "file": "introduction/views.py",
+          "line": 256
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /xxe_see",
+      "handlers": [
+        {
+          "handler": "introduction.views.xxe_see",
+          "file": "introduction/views.py",
+          "line": 240
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /",
+      "handlers": [
+        {
+          "handler": "dataexposure.views.index",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 12
+        },
+        {
+          "handler": "introduction.views.home",
+          "file": "introduction/views.py",
+          "line": 69
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /2021/A8",
+      "handlers": [
+        {
+          "handler": "introduction.views.software_and_data_integrity_failure",
+          "file": "introduction/views.py",
+          "line": 1214
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /2021/A8/lab2",
+      "handlers": [
+        {
+          "handler": "introduction.views.software_and_data_integrity_failure_lab2",
+          "file": "introduction/views.py",
+          "line": 1220
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /2021/A8/lab3",
+      "handlers": [
+        {
+          "handler": "introduction.views.software_and_data_integrity_failure_lab3",
+          "file": "introduction/views.py",
+          "line": 1230
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /2021/discussion/A6",
+      "handlers": [
+        {
+          "handler": "introduction.views.A6_discussion",
+          "file": "introduction/views.py",
+          "line": 1236
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /2021/discussion/A6/api",
+      "handlers": [
+        {
+          "handler": "introduction.apis.A6_disscussion_api",
+          "file": "introduction/apis.py",
+          "line": 113
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /2021/discussion/A6/api2",
+      "handlers": [
+        {
+          "handler": "introduction.apis.A6_disscussion_api_2",
+          "file": "introduction/apis.py",
+          "line": 126
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /2021/discussion/A7",
+      "handlers": [
+        {
+          "handler": "introduction.views.A7_discussion",
+          "file": "introduction/views.py",
+          "line": 1209
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /2021/discussion/A7/api",
+      "handlers": [
+        {
+          "handler": "introduction.apis.A7_disscussion_api",
+          "file": "introduction/apis.py",
+          "line": 94
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /2021/discussion/A9",
+      "handlers": [
+        {
+          "handler": "introduction.views.A9_discussion",
+          "file": "introduction/views.py",
+          "line": 609
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /2021/discussion/A9/api",
+      "handlers": [
+        {
+          "handler": "introduction.apis.log_function_checker",
+          "file": "introduction/apis.py",
+          "line": 61
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /500error",
+      "handlers": [
+        {
+          "handler": "introduction.views.error",
+          "file": "introduction/views.py",
+          "line": 403
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /a10",
+      "handlers": [
+        {
+          "handler": "introduction.views.a10",
+          "file": "introduction/views.py",
+          "line": 614
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /a10_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.a10_lab",
+          "file": "introduction/views.py",
+          "line": 619
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /a10_lab_2",
+      "handlers": [
+        {
+          "handler": "introduction.views.a10_lab2",
+          "file": "introduction/views.py",
+          "line": 645
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /a9",
+      "handlers": [
+        {
+          "handler": "introduction.views.a9",
+          "file": "introduction/views.py",
+          "line": 545
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /a9_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.a9_lab",
+          "file": "introduction/views.py",
+          "line": 551
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /a9_lab2",
+      "handlers": [
+        {
+          "handler": "introduction.views.a9_lab2",
+          "file": "introduction/views.py",
+          "line": 574
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /about/",
+      "handlers": [
+        {
+          "handler": "dataexposure.views.about",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 16
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /api/all-users/",
+      "handlers": [
+        {
+          "handler": "dataexposure.views.all_users_data_view",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 112
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /api/ssrf",
+      "handlers": [
+        {
+          "handler": "introduction.apis.ssrf_code_checker",
+          "file": "introduction/apis.py",
+          "line": 23
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /api/user-data/",
+      "handlers": [
+        {
+          "handler": "dataexposure.views.api_data_view",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 87
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /auth",
+      "handlers": [
+        {
+          "handler": "introduction.views.auth_home",
+          "file": "introduction/views.py",
+          "line": 272
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /auth_failure",
+      "handlers": [
+        {
+          "handler": "introduction.views.auth_failure",
+          "file": "introduction/views.py",
+          "line": 1114
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /auth_failure/lab2/admin12983gfugef81e8yeryepanel",
+      "handlers": [
+        {
+          "handler": "introduction.views.auth_failure_lab2",
+          "file": "introduction/views.py",
+          "line": 1122
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /auth_failure/lab3",
+      "handlers": [
+        {
+          "handler": "introduction.views.auth_failure_lab3",
+          "file": "introduction/views.py",
+          "line": 1179
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /auth_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.auth_lab",
+          "file": "introduction/views.py",
+          "line": 276
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /auth_lab/login",
+      "handlers": [
+        {
+          "handler": "introduction.views.auth_lab_login",
+          "file": "introduction/views.py",
+          "line": 299
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /auth_lab/logout",
+      "handlers": [
+        {
+          "handler": "introduction.views.auth_lab_logout",
+          "file": "introduction/views.py",
+          "line": 327
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /auth_lab/signup",
+      "handlers": [
+        {
+          "handler": "introduction.views.auth_lab_signup",
+          "file": "introduction/views.py",
+          "line": 279
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /ba",
+      "handlers": [
+        {
+          "handler": "introduction.views.ba",
+          "file": "introduction/views.py",
+          "line": 336
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /ba_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.ba_lab",
+          "file": "introduction/views.py",
+          "line": 342
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /bau",
+      "handlers": [
+        {
+          "handler": "introduction.views.bau",
+          "file": "introduction/views.py",
+          "line": 473
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /bau_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.bau_lab",
+          "file": "introduction/views.py",
+          "line": 479
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /broken_access_control",
+      "handlers": [
+        {
+          "handler": "introduction.views.a1_broken_access",
+          "file": "introduction/views.py",
+          "line": 739
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /broken_access_control/secret",
+      "handlers": [
+        {
+          "handler": "introduction.views.a1_broken_access_lab3_secret",
+          "file": "introduction/views.py",
+          "line": 837
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /broken_access_lab_1",
+      "handlers": [
+        {
+          "handler": "introduction.views.a1_broken_access_lab_1",
+          "file": "introduction/views.py",
+          "line": 747
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /broken_access_lab_2",
+      "handlers": [
+        {
+          "handler": "introduction.views.a1_broken_access_lab_2",
+          "file": "introduction/views.py",
+          "line": 783
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /broken_access_lab_3",
+      "handlers": [
+        {
+          "handler": "introduction.views.a1_broken_access_lab_3",
+          "file": "introduction/views.py",
+          "line": 822
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /challenge/{challenge}",
+      "handlers": [
+        {
+          "handler": "challenge.views.DoItFast.post",
+          "file": "challenge/views.py",
+          "line": 27
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /cmd",
+      "handlers": [
+        {
+          "handler": "introduction.views.cmd",
+          "file": "introduction/views.py",
+          "line": 409
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /cmd_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.cmd_lab",
+          "file": "introduction/views.py",
+          "line": 415
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /cmd_lab2",
+      "handlers": [
+        {
+          "handler": "introduction.views.cmd_lab2",
+          "file": "introduction/views.py",
+          "line": 453
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /cryptographic_failure",
+      "handlers": [
+        {
+          "handler": "introduction.views.crypto_failure",
+          "file": "introduction/views.py",
+          "line": 1012
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /cryptographic_failure/lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.crypto_failure_lab",
+          "file": "introduction/views.py",
+          "line": 1018
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /cryptographic_failure/lab2",
+      "handlers": [
+        {
+          "handler": "introduction.views.crypto_failure_lab2",
+          "file": "introduction/views.py",
+          "line": 1034
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /cryptographic_failure/lab3",
+      "handlers": [
+        {
+          "handler": "introduction.views.crypto_failure_lab3",
+          "file": "introduction/views.py",
+          "line": 1049
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /data_exp",
+      "handlers": [
+        {
+          "handler": "introduction.views.data_exp",
+          "file": "introduction/views.py",
+          "line": 386
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /data_exp_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.data_exp_lab",
+          "file": "introduction/views.py",
+          "line": 392
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /debug",
+      "handlers": [
+        {
+          "handler": "introduction.views.debug",
+          "file": "introduction/views.py",
+          "line": 636
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /deserialize",
+      "handlers": [
+        {
+          "handler": "main.deserialize_data",
+          "file": "dockerized_labs/insec_des_lab/main.py",
+          "line": 31
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /get_version",
+      "handlers": [
+        {
+          "handler": "introduction.views.get_version",
+          "file": "introduction/views.py",
+          "line": 570
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /injection",
+      "handlers": [
+        {
+          "handler": "introduction.views.injection",
+          "file": "introduction/views.py",
+          "line": 847
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /injection_sql_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.injection_sql_lab",
+          "file": "introduction/views.py",
+          "line": 855
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /insec_des",
+      "handlers": [
+        {
+          "handler": "introduction.views.insec_des",
+          "file": "introduction/views.py",
+          "line": 193
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /insec_des_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.insec_des_lab",
+          "file": "introduction/views.py",
+          "line": 205
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /insecure-design",
+      "handlers": [
+        {
+          "handler": "introduction.views.insec_desgine",
+          "file": "introduction/views.py",
+          "line": 682
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /insecure-design_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.insec_desgine_lab",
+          "file": "introduction/views.py",
+          "line": 688
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /lesson/",
+      "handlers": [
+        {
+          "handler": "dataexposure.views.sensitive_data_exposure_lesson",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 140
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /login",
+      "handlers": [
+        {
+          "handler": "app.login",
+          "file": "dockerized_labs/broken_auth_lab/app.py",
+          "line": 36
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /login/",
+      "handlers": [
+        {
+          "handler": "dataexposure.views.login_view",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 20
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /login_otp",
+      "handlers": [
+        {
+          "handler": "introduction.views.login_otp",
+          "file": "introduction/views.py",
+          "line": 489
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /logout/",
+      "handlers": [
+        {
+          "handler": "dataexposure.views.logout_view",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 134
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/1",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top1",
+          "file": "introduction/mitre.py",
+          "line": 25
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/10",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top10",
+          "file": "introduction/mitre.py",
+          "line": 70
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/11",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top11",
+          "file": "introduction/mitre.py",
+          "line": 75
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/12",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top12",
+          "file": "introduction/mitre.py",
+          "line": 80
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/13",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top13",
+          "file": "introduction/mitre.py",
+          "line": 85
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/14",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top14",
+          "file": "introduction/mitre.py",
+          "line": 90
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/15",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top15",
+          "file": "introduction/mitre.py",
+          "line": 95
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/16",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top16",
+          "file": "introduction/mitre.py",
+          "line": 100
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/17",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top17",
+          "file": "introduction/mitre.py",
+          "line": 105
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/17/lab",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_lab_17",
+          "file": "introduction/mitre.py",
+          "line": 229
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/17/lab/api",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_lab_17_api",
+          "file": "introduction/mitre.py",
+          "line": 238
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/18",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top18",
+          "file": "introduction/mitre.py",
+          "line": 110
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/19",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top19",
+          "file": "introduction/mitre.py",
+          "line": 115
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/2",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top2",
+          "file": "introduction/mitre.py",
+          "line": 30
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/20",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top20",
+          "file": "introduction/mitre.py",
+          "line": 121
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/21",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top21",
+          "file": "introduction/mitre.py",
+          "line": 127
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/22",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top22",
+          "file": "introduction/mitre.py",
+          "line": 133
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/23",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top23",
+          "file": "introduction/mitre.py",
+          "line": 139
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/24",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top24",
+          "file": "introduction/mitre.py",
+          "line": 145
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/25",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top25",
+          "file": "introduction/mitre.py",
+          "line": 150
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/25/lab",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_lab_25",
+          "file": "introduction/mitre.py",
+          "line": 225
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/25/lab/api",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_lab_25_api",
+          "file": "introduction/mitre.py",
+          "line": 215
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/3",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top3",
+          "file": "introduction/mitre.py",
+          "line": 35
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/4",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top4",
+          "file": "introduction/mitre.py",
+          "line": 40
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/5",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top5",
+          "file": "introduction/mitre.py",
+          "line": 45
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/6",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top6",
+          "file": "introduction/mitre.py",
+          "line": 50
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/7",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top7",
+          "file": "introduction/mitre.py",
+          "line": 55
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/8",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top8",
+          "file": "introduction/mitre.py",
+          "line": 60
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/9",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.mitre_top9",
+          "file": "introduction/mitre.py",
+          "line": 65
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/9/lab/api/{recipent}/{amount}",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.csrf_transfer_monei_api",
+          "file": "introduction/mitre.py",
+          "line": 191
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/9/lab/login",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.csrf_lab_login",
+          "file": "introduction/mitre.py",
+          "line": 155
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /mitre/9/lab/transaction",
+      "handlers": [
+        {
+          "handler": "introduction.mitre.csrf_transfer_monei",
+          "file": "introduction/mitre.py",
+          "line": 178
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /otp",
+      "handlers": [
+        {
+          "handler": "introduction.views.Otp",
+          "file": "introduction/views.py",
+          "line": 493
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /profile/",
+      "handlers": [
+        {
+          "handler": "dataexposure.views.profile_view",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 69
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /register",
+      "handlers": [
+        {
+          "handler": "app.register",
+          "file": "dockerized_labs/broken_auth_lab/app.py",
+          "line": 59
+        },
+        {
+          "handler": "introduction.views.register",
+          "file": "introduction/views.py",
+          "line": 46
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /register/",
+      "handlers": [
+        {
+          "handler": "dataexposure.views.register_view",
+          "file": "dockerized_labs/sensitive_data_exposure/dataexposure/views.py",
+          "line": 44
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /reset-password",
+      "handlers": [
+        {
+          "handler": "app.reset_password",
+          "file": "dockerized_labs/broken_auth_lab/app.py",
+          "line": 79
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /robots.txt",
+      "handlers": [
+        {
+          "handler": "introduction.views.robots",
+          "file": "introduction/views.py",
+          "line": 397
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /sec_mis",
+      "handlers": [
+        {
+          "handler": "introduction.views.sec_mis",
+          "file": "introduction/views.py",
+          "line": 523
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /sec_mis_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.sec_mis_lab",
+          "file": "introduction/views.py",
+          "line": 529
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /sec_mis_lab3",
+      "handlers": [
+        {
+          "handler": "introduction.views.sec_misconfig_lab3",
+          "file": "introduction/views.py",
+          "line": 1090
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /secret",
+      "handlers": [
+        {
+          "handler": "introduction.views.secret",
+          "file": "introduction/views.py",
+          "line": 535
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /serialize",
+      "handlers": [
+        {
+          "handler": "main.serialize_data",
+          "file": "dockerized_labs/insec_des_lab/main.py",
+          "line": 22
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /sql",
+      "handlers": [
+        {
+          "handler": "introduction.views.sql",
+          "file": "introduction/views.py",
+          "line": 140
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /sql_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.sql_lab",
+          "file": "introduction/views.py",
+          "line": 147
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /sql_lab1",
+      "handlers": [
+        {
+          "handler": "introduction.views.sql_lab",
+          "file": "introduction/views.py",
+          "line": 147
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /ssrf",
+      "handlers": [
+        {
+          "handler": "introduction.views.ssrf",
+          "file": "introduction/views.py",
+          "line": 912
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /ssrf_discussion",
+      "handlers": [
+        {
+          "handler": "introduction.views.ssrf_discussion",
+          "file": "introduction/views.py",
+          "line": 935
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /ssrf_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.ssrf_lab",
+          "file": "introduction/views.py",
+          "line": 918
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /ssrf_lab2",
+      "handlers": [
+        {
+          "handler": "introduction.views.ssrf_lab2",
+          "file": "introduction/views.py",
+          "line": 956
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /ssrf_target",
+      "handlers": [
+        {
+          "handler": "introduction.views.ssrf_target",
+          "file": "introduction/views.py",
+          "line": 942
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /ssti",
+      "handlers": [
+        {
+          "handler": "introduction.views.ssti",
+          "file": "introduction/views.py",
+          "line": 969
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /ssti/blog/{blog_id}",
+      "handlers": [
+        {
+          "handler": "introduction.views.ssti_view_blog",
+          "file": "introduction/views.py",
+          "line": 1003
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /ssti/lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.ssti_lab",
+          "file": "introduction/views.py",
+          "line": 975
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /xss",
+      "handlers": [
+        {
+          "handler": "introduction.views.xss",
+          "file": "introduction/views.py",
+          "line": 87
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /xssL",
+      "handlers": [
+        {
+          "handler": "introduction.views.xss_lab",
+          "file": "introduction/views.py",
+          "line": 93
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /xssL1",
+      "handlers": [
+        {
+          "handler": "introduction.views.xss_lab",
+          "file": "introduction/views.py",
+          "line": 93
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /xssL2",
+      "handlers": [
+        {
+          "handler": "introduction.views.xss_lab2",
+          "file": "introduction/views.py",
+          "line": 106
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /xssL3",
+      "handlers": [
+        {
+          "handler": "introduction.views.xss_lab3",
+          "file": "introduction/views.py",
+          "line": 122
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /xxe",
+      "handlers": [
+        {
+          "handler": "introduction.views.xxe",
+          "file": "introduction/views.py",
+          "line": 226
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /xxe_lab",
+      "handlers": [
+        {
+          "handler": "introduction.views.xxe_lab",
+          "file": "introduction/views.py",
+          "line": 233
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /xxe_parse",
+      "handlers": [
+        {
+          "handler": "introduction.views.xxe_parse",
+          "file": "introduction/views.py",
+          "line": 256
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /xxe_see",
+      "handlers": [
+        {
+          "handler": "introduction.views.xxe_see",
+          "file": "introduction/views.py",
+          "line": 240
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "PUT /challenge/{challenge}",
+      "handlers": [
+        {
+          "handler": "challenge.views.DoItFast.put",
+          "file": "challenge/views.py",
+          "line": 85
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "reason": "",
+      "lines": []
+    }
+  ]
+}
