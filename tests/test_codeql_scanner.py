@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import sys
 import tarfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -336,3 +337,17 @@ def test_imported_sarif_rejects_unknown_category(tmp_path: Path) -> None:
 
     with pytest.raises(codeql_scanner.CodeQLScanError, match="category '/language:go'"):
         codeql_scanner.import_codeql_sarif([sarif], source, tmp_path / "out")
+
+
+def test_isolated_runner_only_languages_skips_other_detected_languages(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "app.py").write_text("pass\n", encoding="utf-8")
+    (source / "static.js").write_text("1;\n", encoding="utf-8")
+    image = "aegis-codeql@sha256:" + "a" * 64
+    kwargs = {"image": image, "query_suites": {"python": "codeql/python-queries"}, "docker_host": "tcp://remote"}
+    with pytest.raises(codeql_scanner.CodeQLScanError, match="languages or query suites are unavailable"):
+        codeql_scanner.run_codeql_scan_isolated(source, tmp_path / "out", **kwargs)
+    with pytest.raises(codeql_scanner.CodeQLScanError, match="local Docker Unix socket"):
+        codeql_scanner.run_codeql_scan_isolated(source, tmp_path / "out", only_languages={"python"},
+                                                docker_path=Path(sys.executable), **kwargs)

@@ -755,3 +755,25 @@ Nothing was run on held-out data. dvpwa was read only in `sqli/utils/auth.py`.
   `User.get_user`, not the view). A flag in a mode the entry is not documented for (VAmPI vuln=0) is a false alarm.
   Aegis per tier (`aegis-high`, `aegis-all`), baselines from the same hits as the authz scoring. Renderer table
   `authz-injection`.
+
+## 2026-12-04 · Post-freeze session (logged before any post-freeze change or run)
+
+Everything below is after the held-out run at `taint-freeze-v1` (`benchmarks/results/taint-2026-12-04/`, never
+edited). Each result here is post-freeze and is reported in its own labeled column / directory, never merged into the
+frozen numbers.
+
+1. **E5 speed rerun** (engine unchanged, `--suite speed --frozen taint-freeze-v1`): the pinned held-out checkouts were
+   depth-1, so the frozen run replayed 0 pushes. Deepened with `git fetch --depth 60 <url> <pinned sha>`; HEAD stays
+   the pinned commit. Output `benchmarks/results/taint-2026-12-04-speed/`.
+2. **E3 CodeQL rerun** (baseline environment, engine unchanged): fix "Required CodeQL languages or query suites are
+   unavailable", rerun only the `codeql` detector on `advisories`. Output `benchmarks/results/taint-2026-12-04-codeql/`.
+3. **Engine fixes, developed on dev fixtures only:** (a) RecursionError on large repos becomes a bounded / iterative
+   walk that marks the function OPAQUE / LOW instead of crashing; (b) `assume` on imported module constants (`from app
+   import vuln` with `assume app.vuln`); (c) ROLE atoms on a field of the SELF object (fetched by the principal's own
+   key, e.g. `user = User.query.filter_by(username=principal).first(); if user.admin`).
+4. **Policy keyword correction, intent unchanged:** in `vampi.authz.yml` and `dvpwa.authz.yml`, reads whose own comment
+   says anyone may read used `public` (reserved for objects with a public flag); changed to `any`.
+5. **VAmPI target effect probe:** the password probe checked only HTTP 200, but VAmPI answers 200 to failed logins
+   too; the probe now also requires an expected body (`auth_token` present).
+6. Tag `taint-postfreeze-v1`; run `authz-targets`, `advisories`, `fusion` with `--post-freeze` into
+   `benchmarks/results/taint-2026-12-04-postfreeze/`, then render.

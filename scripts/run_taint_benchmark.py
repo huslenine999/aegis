@@ -299,7 +299,8 @@ def run_baseline(name: str, root: Path, pins: dict, work: Path) -> tuple[list[Hi
         from app.codeql_scanner import run_codeql_scan_isolated
 
         image = os.environ.get("AEGIS_CODEQL_IMAGE", "")
-        run_codeql_scan_isolated(root, work / "codeql", image=image, query_suites={"python": CODEQL_SUITE})
+        run_codeql_scan_isolated(root, work / "codeql", image=image, query_suites={"python": CODEQL_SUITE},
+                                 only_languages={"python"})
         sarif = work / "codeql" / "codeql.sarif"
         return parse_sarif(json.loads(sarif.read_text())), {"image": image, "suite": CODEQL_SUITE, "sarif_sha256": _sha256(sarif)}
     binary = _tool(name)

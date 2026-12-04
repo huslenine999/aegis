@@ -15,7 +15,7 @@ import tempfile
 import time
 import uuid
 from pathlib import Path
-from typing import Mapping
+from typing import Collection, Mapping
 from urllib.parse import unquote, urlsplit
 
 from .resource_budgets import (
@@ -453,17 +453,19 @@ def run_codeql_scan_isolated(
     query_suites: Mapping[str, str | Path],
     docker_host: str | None = None,
     docker_path: Path | None = None,
+    only_languages: Collection[str] | None = None,
 ) -> dict:
     """Analyze in a pinned, offline container with no host credentials mounted.
 
     The operator image must contain /opt/codeql/codeql, /bin/sh, and its query packs.
+    `only_languages` (benchmarks) scans just those of the detected languages instead of requiring all of them.
     """
     source, output = Path(source).resolve(), Path(output).resolve()
     if not source.exists() or source == output or source in output.parents or output in source.parents:
         raise CodeQLScanError("CodeQL source and output paths are invalid.")
     if not re.fullmatch(r"[A-Za-z0-9./_-]+@sha256:[0-9a-f]{64}", image):
         raise CodeQLScanError("CodeQL image must be pinned by SHA-256 digest.")
-    languages = _detected_languages(source)
+    languages = [language for language in _detected_languages(source) if only_languages is None or language in only_languages]
     if not languages or not set(languages).issubset(query_suites):
         raise CodeQLScanError("Required CodeQL languages or query suites are unavailable.")
     suites = {language: str(query_suites[language]) for language in languages}
