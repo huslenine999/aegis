@@ -468,9 +468,9 @@ async def update_user(
             if not USING_POSTGRES:
                 connection.execute("BEGIN IMMEDIATE")
             admin_count = len(connection.execute(
-                """SELECT id FROM auth_users
-                   WHERE role = 'admin' AND active = 1 AND tenant_id = ?"""
-                + (" FOR UPDATE" if USING_POSTGRES else ""),
+                "SELECT id FROM auth_users WHERE role = 'admin' AND active = 1 AND tenant_id = ? FOR UPDATE"
+                if USING_POSTGRES
+                else "SELECT id FROM auth_users WHERE role = 'admin' AND active = 1 AND tenant_id = ?",
                 (principal.tenant_id,),
             ).fetchall())
             if admin_count <= 1:

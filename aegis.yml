@@ -11,6 +11,7 @@ scan:
     - benchmarks/results
     - test-results
     - tests
+    - .impeccable
   suppressions:
     - tool: Ruff
       rule: S104
@@ -224,6 +225,31 @@ scan:
       approved_by: security-owner
       ticket: AEGIS-RISK-023
       expires_at: 2027-07-20
+    - tool: Secrets
+      rule: Base64 High Entropy String
+      path: app/evidence.py
+      reason: DEVELOPMENT_PUBLIC_KEY is the public half of the published development seed on the line above; it verifies only local demo bundles and is rejected as a production trust anchor.
+      approved_by: security-owner
+      ticket: AEGIS-RISK-033
+      expires_at: 2027-07-20
+    - tool: OSV Dependency Audit
+      rule: GHSA-qx49-fqc8-xw99
+      reason: MCP OAuth client issuer check; mcp is installed only as a semgrep dependency (semgrep pins mcp==1.29.0). Aegis never imports mcp or runs semgrep's MCP client. Remove once semgrep allows a fixed mcp.
+      approved_by: security-owner
+      ticket: AEGIS-RISK-034
+      expires_at: 2027-01-27
+    - tool: OSV Dependency Audit
+      rule: GHSA-mf5v-w3w3-f6cg
+      reason: traceparent parsing DoS; opentelemetry-api is installed only as a semgrep dependency (semgrep requires ~=1.37.0) and Aegis does not parse traceparent from untrusted input. Remove once semgrep allows a fixed release.
+      approved_by: security-owner
+      ticket: AEGIS-RISK-035
+      expires_at: 2027-01-27
+    - tool: OSV Dependency Audit
+      rule: GHSA-53pm-wgxf-c6qf
+      reason: wcmatch ReDoS; installed only as a semgrep dependency (semgrep requires ~=8.3, no fixed 8.x). Worst case slows a semgrep run, which the per-tool timeout bounds. Remove once semgrep allows a fixed release.
+      approved_by: security-owner
+      ticket: AEGIS-RISK-036
+      expires_at: 2027-01-27
 taint:
   enabled: true
   block_on: high
