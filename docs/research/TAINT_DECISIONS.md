@@ -594,3 +594,20 @@ routes and ORM ownership; no authz analysis is run). The team approves each poli
 
 - Note: `infer` output also drafts `operations` with `allow: [owner]` guesses (handler names exactly one owned
   model); only its `objects` / `principal` sections may seed. Operations come from policy-from-truth alone.
+
+## 2026-12-04 · Time-cut plan (logged before any held-out labeling, truth or policy work)
+
+Supersedes the two-labeler truth for E2 / E3 and the previous entry's held-out policy procedure.
+
+- **E2 targets:** VAmPI (vuln=1 / vuln=0), dvpwa, full-stack-fastapi-template. pygoat leaves E2 (crash / speed
+  only).
+- **E2 truth** = vulnerabilities documented by each target's own authors (VAmPI README + its vulnerable switch;
+  dvpwa README). Endpoints not documented as vulnerable are "no documented vulnerability". fastapi-template: none
+  documented, all expected safe.
+- After the held-out run, every Aegis finding not in the truth is checked by a team member and reported as
+  "new true finding" or "false alarm".
+- **E3 truth** = the functions changed by each advisory's fix commit (vuln_sha → fix_sha diff), computed
+  automatically. 20 pairs: first 10 authz + 10 injection in the seeded order. A team member screens out non-web
+  and CWE-mismatched pairs.
+- **Held-out policies** drafted only from each project's README / API docs and ORM models (no engine analysis on
+  them), approved by a team member.
