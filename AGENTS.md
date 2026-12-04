@@ -89,3 +89,17 @@ For review/audit tasks:
 - prioritize real defects, security issues, regressions, unnecessary complexity, and over-engineering
 - ignore cosmetic preferences unless they materially affect maintainability
 - do not invent issues just to produce findings
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `huslenine999/aegis`, via `gh`; external PRs are not a triage surface. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five role labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context. See `docs/agents/domain.md`.

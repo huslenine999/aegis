@@ -1,7 +1,7 @@
 # Aegis — Engineering Handoff
 
 Date: 2026-10-16
-Branch: `main`. Version 2.5.0 (tagged locally as `v2.5.0`; see `CHANGELOG.md`). MIT.
+Branch: `main`. Version 2.6.0 (tagged as `v2.6.0`; see `CHANGELOG.md`). MIT.
 Author: Khuslen Gan-Ochir.
 
 ## What Aegis is
