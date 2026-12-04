@@ -201,6 +201,8 @@ class Scope:
                 pairs.append((node.optional_vars, node.context_expr, False))
             elif returns_principal and isinstance(node, ast.Return) and isinstance(node.value, ast.Name):
                 self.env[node.value.id] = self.env.get(node.value.id, EMPTY) | {("principal", "")}
+        # Assignments in code the assumptions pruned (`if vuln:` with vuln=0) bind nothing.
+        pairs = [p for p in pairs if (n := self.node_of.get(id(p[1]))) is None or self.dom.idom[n] is not None]
         counts = Counter(n for target, _, _ in pairs for n in _names(target))
         self.single = {t.id: v for t, v, it in pairs if not it and isinstance(t, ast.Name) and counts[t.id] == 1}
         for _ in range(_ROUNDS):
@@ -507,8 +509,10 @@ class Scope:
         return None
 
     def _keyed(self, expr: ast.expr, predicates: list[tuple[str, Tags]], collection: bool = False) -> Tags | None:
-        if any(_principal(t) and column in self.vocab.owner_fields for column, t in predicates):
-            return EMPTY  # SCOPED
+        if any(_principal(t) and (column in self.vocab.owner_fields
+                                  or (("principal", "") in t and f"{column}_id" in self.vocab.owner_fields))
+               for column, t in predicates):
+            return EMPTY  # SCOPED; `user=<the principal's own object>` is the relationship of owner field `user_id`
         if predicates and all(_principal(t) for _, t in predicates):
             return EMPTY if collection else SELF
         if not collection and not any(("objref",) in t for _, t in predicates):
@@ -863,6 +867,8 @@ class Authz:
                 continue
             if isinstance(stmt, ast.Return):
                 write = False
+                if kind == "function" and scope.deny_return(node_id):
+                    continue  # `return Response(..., 401)` denies: it is not the function's effect
                 if kind == "function":
                     conds, oids = [(scope.cond(node_id), EMPTY)], set()
                 else:

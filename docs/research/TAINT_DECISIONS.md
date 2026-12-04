@@ -816,3 +816,38 @@ frozen numbers.
   - E6 VAmPI fused blocked-wrong: vuln=0 1 → 0.
   - E3: no detector errors; Aegis scores 11 pairs instead of 9 (no RecursionError).
   The speed and CodeQL reruns have their own directories (`-speed`, `-codeql`), rendered the same way.
+
+## 2026-12-04 · Post-freeze fix 2 (logged before any change or run)
+
+Post-freeze. Results go only in `benchmarks/results/taint-2026-12-04-postfreeze2/`. Disclosed: diagnosis reads and runs
+the engine on the held-out VAmPI checkout. Fixes are developed against dev fixtures first.
+
+1. Aegis's VAmPI authz findings are the same for `app.vuln=0` and `app.vuln=1`, and the `assume` ablation changes
+   nothing, while the injection pass folds `app.vuln`. Goal: the authz pass applies the same assumptions and pruning
+   to an imported module constant. Check on VAmPI: books / password are BOUND in vuln=0.
+2. Explain why `DELETE /users/v1/{username}` is still flagged (SELF user, `if user.admin:`, then
+   `User.delete_user(username)`). Fix only a general gap, with a dev fixture.
+3. Tag `taint-postfreeze-v2`; rerun `authz-targets` and `fusion` `--post-freeze`; render.
+
+### Post-freeze fix 2: diagnosis and changes
+
+- **1 · Why vuln=0 matched vuln=1:** the authz pass already pruned with the same `assumption_lookup` as the injection
+  pass, which is why the flagged lines differed (books 70 vs 58, password 195 vs 189). But `Scope._build_env` read
+  every assignment in the function, including those in pruned branches. In vuln=0 the dead `if vuln:` fetch
+  (`User.query.filter_by(username=username)`, users.py:187; books.py:51) still tagged `user` / `book` as an unbound
+  object. **Fix:** assignments in CFG nodes unreachable after pruning bind nothing.
+- **Books, the second gap on the same endpoint:** the vuln=0 branch is `Book.query.filter_by(user=<SELF user>,
+  book_title=...)`, a filter on the relationship whose foreign key is the owner field `user_id`. **Fix (general):** a
+  predicate `col=<the principal object itself>` is scoped when `col` or `col_id` is an owner field. It applies only to
+  the bare principal / SELF object, never to one of its fields.
+- **2 · DELETE /users/v1/{username}:** the role check worked (`user.admin`, SELF, which is post-freeze fix 3c). The
+  admin-only success return (users.py:218) was never flagged. The two flagged lines were the denial returns
+  `return Response(..., 401)` (users.py:209 token error; :222 "Only Admins"). For `op: function` every return was a
+  sink, but `allow()` and `_late` already skip `deny_return`. **Fix (general):** a deny return is not a function op's
+  effect.
+- **Dev fixture first:** `tests/taint/fixtures/assume_authz/` (a VAmPI-like `from app import vuln` with SELF password
+  write, a relationship-scoped book read, and an admin delete with a 401 return), tested by
+  `test_assumptions_prune_authz_and_self_scoped_handlers_bind`. Removing any one of the three fixes makes the test
+  fail.
+- **VAmPI check (disclosed, post-freeze):** vuln=0 flags only `GET /users/v1/_debug` (books and password BOUND,
+  DELETE not flagged). vuln=1 flags books (:58), password (:189) and `_debug`.

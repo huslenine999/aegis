@@ -239,3 +239,13 @@ def test_recursion_limit_is_opaque_low_not_a_crash(tmp_path, body):
     report = analyze_project(tmp_path, TaintConfig())
     assert ("app.edit", "recursion_limit") in report.limits
     assert [(f.rule_id, f.label, f.confidence, f.line) for f in report.findings] == [("authz.bola.opaque", "OPAQUE", "LOW", 9)]
+
+
+def test_assumptions_prune_authz_and_self_scoped_handlers_bind():
+    """`assume app.vuln` prunes the authz pass too (dead assignments bind nothing); a fetch filtered by a relationship
+    to the principal's own object is scoped; a deny response is not a function op's effect."""
+    root = Path(__file__).parent / "fixtures" / "assume_authz"
+    policy = load_policy(root / "policy.yml")
+    found = {v: sorted((f.rule_id, f.line) for f in analyze_project(root, TaintConfig(assume={"app.vuln": v}), policy=policy).findings)
+             for v in (0, 1)}
+    assert found == {0: [], 1: [("authz.bola.authn_only", 15)]}
