@@ -10,7 +10,7 @@ from app.taint import TaintConfig, analyze_project
 FIXTURES = Path(__file__).parent / "fixtures" / "injection"
 CASES = sorted(FIXTURES.glob("*.py"))
 EXPECT = re.compile(r"#\s*expect:\s*([\w.]+)(?:\s+(high|medium|low))?")
-SINK_CLASSES = ("sql", "cmd", "code", "path", "ssrf", "deser", "ssti", "redirect")
+SINK_CLASSES = ("sql", "cmd", "code", "path", "ssrf", "deser", "ssti", "redirect", "xpath", "ldap", "xxe", "xss")
 
 
 def _expected(case: Path) -> list[tuple[str, int, str]]:
@@ -55,6 +55,16 @@ def test_flow_runs_from_source_through_helpers_to_sink(tmp_path):
     assert finding.function.endswith("run_query")
     assert finding.endpoint == "GET /t"
     assert finding.cwe == 89 and finding.severity == "HIGH"
+
+
+def test_namespace_helpers_and_app_parameter_routes(tmp_path):
+    """`helpers/` without __init__.py (PEP 420), a request wrapper class, a helper's return type, `def register(app)`."""
+    shutil.copytree(FIXTURES.parent / "namespace", tmp_path, dirs_exist_ok=True)
+    report = analyze_project(tmp_path, TaintConfig())
+    (finding,) = report.findings
+    assert (finding.rule_id, finding.path, finding.line) == ("injection.ldap", "web.py", 12)
+    assert finding.confidence == "HIGH" and finding.endpoint == "GET /people"
+    assert "self.request.args" in finding.flow[0].note
 
 
 def test_assumed_step_lowers_confidence(tmp_path):

@@ -37,7 +37,7 @@ from app.taint.loader import load_project
 from app.taint.model import Finding, Kind, Step, TaintReport
 from app.taint.principal import Shape, shape, source_shapes
 
-ENGINE_VERSION = "0.5.1"
+ENGINE_VERSION = "0.6.0"
 MODEL_FILES = ("deny_exits.yml", "fetches.yml", "propagators.yml", "sanitizers.yml", "sinks.yml", "sources.yml")
 ALL = "all"
 MAX_FACTS = 20_000
@@ -69,6 +69,7 @@ class Models:
     digest: str
     request_shapes: frozenset[Shape] = frozenset()
     deny_responses: frozenset[str] = frozenset()
+    excluded: tuple[tuple[str, frozenset[str]], ...] = ()  # deny guard `if text in x` -> classes cleaned
 
 
 @cache
@@ -78,6 +79,8 @@ def load_models() -> Models:
     data = {name: yaml.safe_load(text) for name, text in texts.items()}
     sanitizers: dict[str, frozenset[str]] = {}
     for entry in data["sanitizers.yml"]:
+        if "excluded" in entry:
+            continue
         sanitizers.update(dict.fromkeys(entry["calls"], frozenset([ALL] if entry["cleans"] == ALL else entry["cleans"])))
     propagators = data["propagators.yml"]
     return Models(
@@ -85,6 +88,7 @@ def load_models() -> Models:
         frozenset(data["deny_exits.yml"]["noreturn_calls"]), frozenset(propagators["returns"].values()),
         data["fetches.yml"], hashlib.sha256(json.dumps(texts, sort_keys=True).encode()).hexdigest(),
         source_shapes(data["sources.yml"]["request_shapes"]), frozenset(data["deny_exits.yml"]["deny_responses"]),
+        tuple((text, frozenset(e["cleans"])) for e in data["sanitizers.yml"] if "excluded" in e for text in e["excluded"]),
     )
 
 
@@ -151,7 +155,14 @@ class _Analysis:
         self.fn = fn
         self.file = fn.module.path
         self.lookup: Lookup = assumption_lookup(self.cg, fn, engine.config.assume)
-        self.cfg = prune(build_cfg(fn.node), self.lookup)
+        nonlocals = {n for node in ast.walk(fn.node) if isinstance(node, ast.Nonlocal) for n in node.names}
+        local = frozenset() if isinstance(fn.node, ast.Module) else fn.locals - nonlocals
+        self.cfg = prune(build_cfg(fn.node), self.lookup, local)
+        labels: dict[int, set[str]] = {}
+        for a, _, label in self.cfg.edges:
+            if self.cfg.nodes[a].kind == "branch" and label in ("T", "F"):
+                labels.setdefault(a, set()).add(label)
+        self.folded = {self.cfg.nodes[a].ast: "T" in found for a, found in labels.items() if len(found) == 1}
         self.state: State = {}
         self.returns: Value = {}
         self.hits: dict[HitKey, Hit] = {}
@@ -161,6 +172,50 @@ class _Analysis:
         self._local_types()
         self.stores = Counter(n.id for n in ast.walk(fn.node) if isinstance(n, ast.Name) and not isinstance(n.ctx, ast.Load))
         self.fixed_params = set() if isinstance(fn.node, ast.Module) else {a.arg for a in _params(fn.node) if not self.stores[a.arg]}
+        self.slots: dict[ast.AST, str] = {}  # append call / constant-index read of a simple local list -> element path
+        self._simple_lists()
+
+    def _simple_lists(self) -> None:
+        """`xs = []` then top-level `xs.append(e)` / `xs.pop(k)` statements and `xs[k]` reads in the same block.
+
+        Each append gets its own element path, so a read sees only the element at that position. A list
+        used any other way keeps whole-object taint.
+        """
+        blocks = [self.fn.node, *(n for n in own_nodes(self.fn.node) if not isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)))]
+        for body in (b for n in blocks for f in ("body", "orelse", "finalbody") if isinstance(b := getattr(n, f, None), list)):
+            for start, stmt in enumerate(body):
+                if not (isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 and isinstance(stmt.targets[0], ast.Name)
+                        and isinstance(stmt.value, ast.List) and not stmt.value.elts and self.stores[stmt.targets[0].id] == 1):
+                    continue
+                name = stmt.targets[0].id
+                items: list[str] = []
+                slots: dict[ast.AST, str] = {}
+                uses = [n for n in ast.walk(self.fn.node) if isinstance(n, ast.Name) and n.id == name and isinstance(n.ctx, ast.Load)]
+                seen = 0
+                for later in body[start + 1:]:
+                    call = later.value if isinstance(later, ast.Expr) and isinstance(later.value, ast.Call) else None
+                    if call is not None and isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name) and call.func.value.id == name:
+                        args = call.args
+                        if call.func.attr == "append" and len(args) == 1 and not call.keywords:
+                            items.append(f"{name}.[#{len(slots)}]")
+                            slots[call] = items[-1]
+                        elif call.func.attr == "pop" and not call.keywords and len(args) <= 1 and items:
+                            index = -1 if not args else args[0].value if isinstance(args[0], ast.Constant) else None
+                            if not isinstance(index, int) or not -len(items) <= index < len(items):
+                                break
+                            items.pop(index)
+                        else:
+                            break
+                        seen += 1
+                        continue
+                    for read in ast.walk(later):
+                        if (isinstance(read, ast.Subscript) and isinstance(read.value, ast.Name) and read.value.id == name
+                                and isinstance(read.ctx, ast.Load) and isinstance(read.slice, ast.Constant)
+                                and isinstance(read.slice.value, int) and -len(items) <= read.slice.value < len(items)):
+                            slots[read] = items[read.slice.value]
+                            seen += 1
+                if seen == len(uses):
+                    self.slots.update(slots)
 
     def run(self) -> None:
         succ: dict[int, list[tuple[int, str]]] = {}
@@ -291,6 +346,8 @@ class _Analysis:
             if value:
                 step = Step(self.file, s.lineno, s.col_offset, "step", _code(s), "return")
                 self.returns = _join(self.returns, _extend(value, step))
+                if not isinstance(s.value, (ast.Call, ast.Dict, ast.List, ast.Tuple)):
+                    self._return_sinks(s, value)
         elif isinstance(s, ast.Expr):
             self.ev(s.value)
             if isinstance(s.value, ast.Call) and self.cg.qualify(self.fn, s.value.func) in self.e.models.noreturn:
@@ -340,7 +397,12 @@ class _Analysis:
         if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
             return self._guard(test.operand, not truth)
         if isinstance(test, ast.BoolOp):
-            return [c for value in test.values for c in self._guard(value, truth)] if isinstance(test.op, ast.And) == truth else []
+            parts = [self._guard(value, truth) for value in test.values]
+            if isinstance(test.op, ast.And) == truth:
+                return [c for part in parts for c in part]
+            # Either disjunct holds: a path every disjunct cleans is cleaned of the classes they share.
+            shared = [dict(part) for part in parts]
+            return [(p, frozenset.intersection(*(d[p] for d in shared))) for p in shared[0] if all(p in d for d in shared[1:])]
         if isinstance(test, ast.Name) and truth:
             # `v = MAP.get(x)` then `if not v: deny`: x is a key, if neither x nor v can change in between.
             assigned = self.cg.values.get(self.cg.qualify(self.fn, test) or "")
@@ -357,6 +419,10 @@ class _Analysis:
             op, left, right = test.ops[0], test.left, test.comparators[0]
             if isinstance(op, (ast.In, ast.NotIn)) and truth == isinstance(op, ast.In) and self._constant_keys(right):
                 return self._guarded(left)
+            if isinstance(op, (ast.In, ast.NotIn)) and truth != isinstance(op, ast.In) and isinstance(text := evaluate(left, self.lookup), str):
+                path = self._path(right)
+                classes = frozenset().union(*(c for t, c in self.e.models.excluded if t == text))
+                return [(path, classes)] if path and classes else []
             if isinstance(op, (ast.Eq, ast.NotEq, ast.Is)) and truth != isinstance(op, ast.NotEq):
                 if self._constant(right):
                     return self._guarded(left)
@@ -366,6 +432,8 @@ class _Analysis:
 
     def _guard_call(self, call: ast.Call) -> Cleans:
         func = call.func
+        if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Call) and len(func.value.args) == 1 and self.cg.qualify(self.fn, func.value.func) == "builtins.str":
+            func = ast.Attribute(func.value.args[0], func.attr)  # str(p).startswith(...) tests p
         if isinstance(func, ast.Attribute):
             path = self._path(func.value)
             if path and func.attr in _PREDICATES:
@@ -391,16 +459,25 @@ class _Analysis:
 
     def _guarded(self, expr: ast.AST) -> Cleans:
         path = self._path(expr)
-        if path:
-            return [(path, frozenset([ALL]))]
+        own = [(path, frozenset([ALL]))] if path else []
+        parsed: Any = expr.value if isinstance(expr, ast.Attribute) else None
+        if isinstance(parsed, ast.Name):  # `u = urlparse(x)` ... `u.netloc`, if x is not rebound in between
+            assigned = self.cg.values.get(self.cg.qualify(self.fn, parsed) or "")
+            parsed = assigned[1] if assigned and assigned[0] is self.fn else None
+            source = parsed.args[0] if isinstance(parsed, ast.Call) and parsed.args else None
+            if not isinstance(source, ast.Name) or any(
+                isinstance(n, ast.Name) and n.id == source.id and not isinstance(n.ctx, ast.Load) and n.lineno >= source.lineno
+                for n in ast.walk(self.fn.node)
+            ):
+                parsed = None
         if (
             isinstance(expr, ast.Attribute) and expr.attr in ("netloc", "hostname")
-            and isinstance(expr.value, ast.Call) and expr.value.args
-            and self.cg.qualify(self.fn, expr.value.func) in ("urllib.parse.urlparse", "urllib.parse.urlsplit")
+            and isinstance(parsed, ast.Call) and parsed.args
+            and self.cg.qualify(self.fn, parsed.func) in ("urllib.parse.urlparse", "urllib.parse.urlsplit")
         ):
-            inner = self._path(expr.value.args[0])
-            return [(inner, frozenset(["ssrf", "redirect"]))] if inner else []
-        return []
+            inner = self._path(parsed.args[0])
+            return own + ([(inner, frozenset(["ssrf", "redirect"]))] if inner else [])
+        return own
 
     def _constant(self, expr: ast.expr) -> bool:
         return evaluate(expr, self.lookup) is not UNKNOWN
@@ -451,6 +528,12 @@ class _Analysis:
             qual = self.cg.qualify(fn, expr.func)
             if qual in returns:
                 return returns[qual]
+            callee = self.cg.resolve(fn, expr.func)[0]
+            if callee and hops < _ALIAS_HOPS and not isinstance(node := self.cg.functions[callee].node, ast.Lambda):
+                # A project helper: the one type all of its returns have (`get_connection()` -> ldap3.Connection).
+                found = {self.type_of(r.value, self.cg.functions[callee], hops + 1)
+                         for r in own_nodes(node) if isinstance(r, ast.Return)}
+                return found.pop() if len(found) == 1 else None
             if isinstance(expr.func, ast.Attribute):
                 owner = self.type_of(expr.func.value, fn, hops)
                 return returns.get(f"{owner}.{expr.func.attr}") if owner else None
@@ -485,11 +568,18 @@ class _Analysis:
         if isinstance(expr, (ast.Name, ast.Attribute, ast.Subscript)):
             if isinstance(expr, ast.Subscript):
                 self.ev(expr.slice)
+                if expr in self.slots:
+                    return self._read(self.slots[expr])
             path = self._path(expr)
             base = self._read(path) if path is not None else self.ev(getattr(expr, "value", None))
             return _join(base, self.source(expr))
         if isinstance(expr, ast.Call):
             return self.call(expr)
+        if isinstance(expr, ast.IfExp):  # the value is one arm; the test only selects it
+            self.ev(expr.test)
+            if expr.test in self.folded:
+                return self.ev(expr.body if self.folded[expr.test] else expr.orelse)
+            return _join(self.ev(expr.body), self.ev(expr.orelse))
         if isinstance(expr, (ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)):
             return self._comprehension(expr)
         if isinstance(expr, ast.NamedExpr):
@@ -499,7 +589,36 @@ class _Analysis:
         if isinstance(expr, (ast.Yield, ast.YieldFrom)):
             self.returns = _join(self.returns, self.ev(expr.value))
             return {}
+        if isinstance(expr, ast.JoinedStr) or (isinstance(expr, ast.BinOp) and isinstance(expr.op, ast.Add)):
+            return self._concat(expr)
         return _join(*(self.ev(child) for child in ast.iter_child_nodes(expr) if isinstance(child, ast.expr)))
+
+    def _concat(self, expr: ast.JoinedStr | ast.BinOp) -> Value:
+        """String building: a part after a constant prefix can't be absolute (`path.relative` -> `path`); a part
+        between two constants ending / starting with quote q can't leave that literal (`<class>.quote<q>` -> class)."""
+        parts: list[ast.expr] = []
+        todo: list[ast.expr] = [expr]
+        while todo:
+            part = todo.pop()
+            if isinstance(part, ast.BinOp) and isinstance(part.op, ast.Add):
+                todo += [part.right, part.left]
+            elif isinstance(part, ast.JoinedStr):
+                todo += reversed(part.values)
+            else:
+                parts.append(part.value if isinstance(part, ast.FormattedValue) else part)
+        texts = [text if isinstance(text := evaluate(p, self.lookup), str) else "" for p in parts]
+        out: Value = {}
+        for i, part in enumerate(parts):
+            before, after = texts[i - 1] if i else "", texts[i + 1] if i + 1 < len(parts) else ""
+            for (origin, raw, cleaned), chain in self.ev(part).items():
+                quote = before[-1:] if before[-1:] in ("'", '"') and after[:1] == before[-1:] else None
+                promoted = {c.partition(".")[0] for c in cleaned if quote and c.endswith(".quote" + quote)}
+                if i and texts[0] and "path.relative" in cleaned:
+                    promoted.add("path")
+                key = (origin, raw, cleaned | promoted)
+                if _better(chain, out.get(key)):
+                    out[key] = chain
+        return out
 
     def _comprehension(self, expr: ast.ListComp | ast.SetComp | ast.GeneratorExp | ast.DictComp) -> Value:
         saved = self.state
@@ -532,12 +651,32 @@ class _Analysis:
             return self._apply(node, target, args, keywords, receiver_value)
         models = self.e.models
         props = models.propagators
+        path = self._path(receiver) if receiver is not None and not target else None
+        if path and (name in props["keyed_stores"] or name in props["keyed_loads"]):
+            n = props["keyed_stores"].get(name) or props["keyed_loads"][name]
+            keys = [f"[{a.value}]" if isinstance(a, ast.Constant) and isinstance(a.value, (str, int)) else "[*]" for a in node.args[:n]]
+            path = ".".join([path, *keys][: self.e.config.max_access_path + 1])
+            if name in props["keyed_loads"]:
+                return self._read(path)
+            if len(args) > n:
+                self.state[path] = _join(self.state.get(path, {}), _extend(args[n], self._step(node, f"store {path}")))
+            return {}
+        path = self.slots.get(node, path)
+        if path and method in props["store_methods"] and (stored := _join(*args, *keywords.values())):
+            self.state[path] = _join(self.state.get(path, {}), _extend(stored, self._step(node, f"store {path}")))
         lookup = method in props["lookup_methods"] and not target
         everything = _join(receiver_value, *args[1 if lookup else 0:], *keywords.values())
         if not everything or lookup:
             return everything
         if name in models.sanitizers:
             return _clean(everything, models.sanitizers[name])
+        if method == "replace" and not target and len(node.args) == 2:
+            # x.replace("'", "&apos;"): one pass removes every one-character token the replacement lacks.
+            old, new = (evaluate(a, self.lookup) for a in node.args)
+            if isinstance(old, str) and isinstance(new, str) and len(old) == 1 and old not in new:
+                classes = frozenset().union(*(c for t, c in models.excluded if t == old))
+                if classes:
+                    return _clean(everything, classes)
         if name in props["wrap_calls"] or method in props["wrap_methods"]:
             return {(o, False, c): chain for (o, _, c), chain in everything.items()}
         if name in props["keep_calls"] or (method in props["keep_methods"] and not target):
@@ -545,6 +684,9 @@ class _Analysis:
         label = name or method or "call"
         step = Step(self.file, node.lineno, node.col_offset, "step", _code(node), f"assumed: {label} propagates its arguments", True)
         return _extend(everything, step)
+
+    def _step(self, node: ast.AST, note: str) -> Step:
+        return Step(self.file, getattr(node, "lineno", 0), getattr(node, "col_offset", 0), "step", _code(node), note)
 
     def _sinks(self, node: ast.Call, name: str, qual: str | None, method: str | None, receiver: ast.expr | None,
                owner: str | None, args: list[Value], keywords: dict[str, Value], receiver_value: Value) -> None:
@@ -560,7 +702,7 @@ class _Analysis:
                     base = "HIGH"
                 else:
                     base = rule.get("receiver_unknown")
-            if base is None or self._safe_keywords(node, rule):
+            if base is None or self._safe_keywords(node, rule) or ("unsafe_parser" in rule and not self._unsafe_parser(node, rule["unsafe_parser"])):
                 continue
             for spec in rule["args"]:
                 expr: ast.expr | None
@@ -582,6 +724,32 @@ class _Analysis:
                     if not _blocked(rule, raw, cleaned):
                         hit_key = (index, self.file, node.lineno, node.col_offset, str(spec), origin)
                         self._record(hit_key, ((origin, raw, cleaned), chain + (step,), base, self.fn.qualname))
+
+    def _return_sinks(self, s: ast.Return, value: Value) -> None:
+        """A route handler's returned text is the response body (Flask: text/html)."""
+        framework = self.e.handlers.get(self.fn.qualname)
+        for index, rule in enumerate(self.e.models.sinks):
+            if framework in rule.get("handler_return", ()):
+                step = Step(self.file, s.lineno, s.col_offset, "sink", _code(s), f"sink {rule['id']}: {framework} handler return")
+                for (origin, raw, cleaned), chain in value.items():
+                    if not _blocked(rule, raw, cleaned):
+                        self._record((index, self.file, s.lineno, s.col_offset, "return", origin),
+                                     ((origin, raw, cleaned), chain + (step,), "HIGH", self.fn.qualname))
+
+    def _unsafe_parser(self, node: ast.Call, spec: dict[str, Any]) -> bool:
+        """The call's parser argument is built by one of `spec`'s calls with all of its keyword constants."""
+        position, keyword = spec["args"]
+        expr: ast.AST | None = node.args[position] if position < len(node.args) else next((k.value for k in node.keywords if k.arg == keyword), None)
+        scope = self.fn
+        for _ in range(_ALIAS_HOPS):
+            if not isinstance(expr, (ast.Name, ast.Attribute)) or (assigned := self.cg.values.get(self.cg.qualify(scope, expr) or "")) is None:
+                break
+            scope, expr = assigned
+        return (
+            isinstance(expr, ast.Call) and self.cg.qualify(scope, expr.func) in spec["calls"]
+            and all(any(k.arg == key and isinstance(k.value, ast.Constant) and k.value.value == want for k in expr.keywords)
+                    for key, want in spec["keywords"].items())
+        )
 
     def _safe_keywords(self, node: ast.Call, rule: dict[str, Any]) -> bool:
         return any(

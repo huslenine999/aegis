@@ -34,6 +34,7 @@ class ModuleIndex:
     modules: dict[str, Module] = field(default_factory=dict)
     imports: dict[str, dict[str, str]] = field(default_factory=dict)
     defined: dict[str, frozenset[str]] = field(default_factory=dict)
+    namespaces: dict[str, str] = field(default_factory=dict)  # PEP 420 dotted path from the root -> module name
     parse_errors: tuple[tuple[str, str], ...] = ()
     skipped_large: tuple[str, ...] = ()
 
@@ -43,11 +44,13 @@ class ModuleIndex:
             parts = qual.split(".")
             for cut in range(len(parts), 0, -1):
                 module = ".".join(parts[:cut])
+                module = self.namespaces.get(module, module)
                 if module in self.modules:
                     break
             else:
                 return qual
             rest = parts[cut:]
+            qual = ".".join([module, *rest])
             if not rest or rest[0] in self.defined[module] or rest[0] not in self.imports[module]:
                 return qual
             target = ".".join([self.imports[module][rest[0]], *rest[1:]])
@@ -181,6 +184,8 @@ def load_project(root: Path, *, exclude_paths: tuple[str, ...] = (), max_file_by
             name = ".".join(rel.with_suffix("").parts)
         index.modules[name] = Module(name, str(rel), hashlib.sha256(data).hexdigest(), tree, rel.name == "__init__.py")
         index.defined[name] = _defined(tree)
+        index.namespaces[".".join(rel.with_suffix("").parts).removesuffix(".__init__")] = name
+    index.namespaces = {path: name for path, name in index.namespaces.items() if path != name and path not in index.modules}
     for name, module in index.modules.items():
         index.imports[name] = _imports(index, module)
     index.parse_errors = tuple(errors)

@@ -37,10 +37,15 @@ keep_methods: [
   values, items, keys, copy, decode, encode, strip, lstrip, rstrip,
   lower, upper, title, capitalize, casefold, replace, split, rsplit, splitlines, partition, join,
   format, format_map, removeprefix, removesuffix, ljust, rjust, zfill, center, expandtabs,
-  read, readline, readlines, resolve, absolute, joinpath, with_name, with_suffix,
+  read, readline, readlines, getvalue, resolve, absolute, joinpath, with_name, with_suffix,
 ]
 # Container lookups: the result is an element (receiver) or the default, never the key.
 lookup_methods: [get, getlist, pop, setdefault]
+# Container mutators: the arguments flow into the receiver (whole object).
+store_methods: [append, extend, insert, add, update, appendleft, extendleft, write, writelines]
+# Typed keyed stores / loads: the leading N constant arguments are keys (`conf.set(s, k, v)` -> conf[s][k]).
+keyed_stores: {configparser.ConfigParser.set: 2, configparser.RawConfigParser.set: 2}
+keyed_loads: {configparser.ConfigParser.get: 2, configparser.RawConfigParser.get: 2}
 wrap_calls: [sqlalchemy.select, sqlalchemy.insert, sqlalchemy.update, sqlalchemy.delete, sqlalchemy.text, sqlalchemy.sql.text, sqlmodel.select, django.db.models.Q, django.db.models.F]
 wrap_methods: [where, filter, filter_by, exclude, order_by, values_list, bindparams]
 # Return types for local type inference (constructor or factory -> type; Type.method -> type).
@@ -70,3 +75,17 @@ returns:
   jinja2.sandbox.SandboxedEnvironment: jinja2.sandbox.SandboxedEnvironment
   pathlib.Path: pathlib.Path
   pathlib.PurePath: pathlib.PurePath
+  pathlib.Path.resolve: pathlib.Path
+  pathlib.Path.absolute: pathlib.Path
+  pathlib.Path.joinpath: pathlib.Path
+  configparser.ConfigParser: configparser.ConfigParser
+  configparser.RawConfigParser: configparser.RawConfigParser
+  ldap3.Connection: ldap3.Connection
+  ldap.initialize: ldap.ldapobject.LDAPObject
+  ldap.ldapobject.LDAPObject: ldap.ldapobject.LDAPObject
+  ldap.ldapobject.SimpleLDAPObject: ldap.ldapobject.LDAPObject
+  lxml.etree.parse: lxml.etree._ElementTree
+  lxml.etree.fromstring: lxml.etree._Element
+  lxml.etree.XML: lxml.etree._Element
+  lxml.etree.HTML: lxml.etree._Element
+  lxml.etree._ElementTree.getroot: lxml.etree._Element

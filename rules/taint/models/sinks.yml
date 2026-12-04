@@ -86,7 +86,7 @@
   class: path
   cwe: 22
   severity: HIGH
-  calls: [builtins.open, io.open, os.open, os.remove, os.unlink, os.rmdir, os.listdir, os.makedirs, shutil.rmtree, flask.send_file, fastapi.responses.FileResponse, starlette.responses.FileResponse]
+  calls: [builtins.open, io.open, codecs.open, os.open, os.path.exists, os.path.isfile, os.path.isdir, os.path.getsize, os.stat, os.remove, os.unlink, os.rmdir, os.listdir, os.makedirs, shutil.rmtree, flask.send_file, fastapi.responses.FileResponse, starlette.responses.FileResponse]
   args: [0, file, path, path_or_file]
   fix: Resolve the path and require it to stay under the base directory, or use secure_filename.
 - id: path
@@ -100,7 +100,7 @@
   class: path
   cwe: 22
   severity: HIGH
-  method: [open, read_text, read_bytes, write_text, write_bytes, unlink, rmdir, mkdir, touch, rename, replace, iterdir]
+  method: [open, read_text, read_bytes, write_text, write_bytes, unlink, rmdir, mkdir, touch, rename, replace, iterdir, exists, is_file, is_dir, stat]
   receiver_types: [pathlib.Path, pathlib.PurePath]
   args: [receiver]
   fix: Resolve the path and require it to stay under the base directory (Path.is_relative_to).
@@ -175,3 +175,59 @@
     - django.http.HttpResponsePermanentRedirect
   args: [0, location, url, to, redirect_to]
   fix: Redirect only to relative paths or hosts on an allowlist.
+- id: xpath
+  class: xpath
+  cwe: 643
+  severity: HIGH
+  calls: [lxml.etree.XPath, lxml.etree.ETXPath]
+  method: [xpath]
+  receiver_types: [lxml.etree._ElementTree, lxml.etree._Element]
+  args: [0, path, _path]
+  fix: Keep the XPath expression fixed and pass request data as XPath variables (root.xpath(expr, name=value)).
+- id: xpath
+  class: xpath
+  cwe: 643
+  severity: HIGH
+  calls: [elementpath.select, elementpath.iter_select]
+  args: [1, path]
+  fix: Keep the XPath expression fixed and pass request data as XPath variables.
+- id: ldap
+  class: ldap
+  cwe: 90
+  severity: HIGH
+  method: [search]
+  receiver_types: [ldap3.Connection]
+  args: [1, search_filter]
+  fix: Escape request data with ldap3.utils.conv.escape_filter_chars before building the filter.
+- id: ldap
+  class: ldap
+  cwe: 90
+  severity: HIGH
+  method: [search, search_s, search_st, search_ext, search_ext_s]
+  receiver_types: [ldap.ldapobject.LDAPObject]
+  args: [2, filterstr]
+  fix: Escape request data with ldap.filter.escape_filter_chars (or build it with ldap.filter.filter_format).
+# XXE: request data parsed by an lxml parser built with resolve_entities=True.
+- id: xxe
+  class: xxe
+  cwe: 611
+  severity: HIGH
+  calls: [lxml.etree.fromstring, lxml.etree.XML, lxml.etree.parse]
+  args: [0, text, source]
+  unsafe_parser: {args: [1, parser], calls: [lxml.etree.XMLParser], keywords: {resolve_entities: true}}
+  fix: Parse with lxml.etree.XMLParser(resolve_entities=False, no_network=True) or defusedxml.
+# Reflected XSS: Flask sends a returned string as text/html; Markup marks text as safe HTML.
+- id: xss
+  class: xss
+  cwe: 79
+  severity: MEDIUM
+  calls: [flask.make_response, markupsafe.Markup, flask.Markup]
+  args: [0]
+  fix: Escape request data with markupsafe.escape / html.escape, or render it through an autoescaping template.
+- id: xss
+  class: xss
+  cwe: 79
+  severity: MEDIUM
+  handler_return: [flask]
+  args: [return]
+  fix: Escape request data with markupsafe.escape / html.escape, or render it through an autoescaping template.

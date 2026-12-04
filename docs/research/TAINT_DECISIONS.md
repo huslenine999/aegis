@@ -393,3 +393,97 @@ no-crash test; no authz finding was printed or read.
   checked but the other object's data returned → AUTHN_ONLY; both checked → nothing).
 - `ENGINE_VERSION` 0.5.1 (invalidates incremental caches). No policy approved, no target file
   marked reviewed.
+
+## 2026-12-04 · Dev-split tuning (branch `taint-engine`)
+
+OWASP Benchmark Python **dev split only** (369 cases), staged by the harness; held-out cases were never
+opened, run or printed. Every rule is generic (no Benchmark file, test or path names); every fix has its own
+fixture under `tests/taint/fixtures/`. ENGINE_VERSION 0.6.0.
+
+- **Dev causes found** (Aegis-all misses / false alarms, 120 / 16 before): routes = 0 (`def init(app):
+  @app.route(...)` not discovered); `helpers/` has no `__init__.py`, so `import helpers.x` did not resolve
+  (request wrapper, `get_connection()`); `self.request.args` in a wrapper class not a source; mutators
+  (`lst.append(p)`, `conf.set(s, k, p)`, `buf.write(p)`) did not taint the receiver; local constants not
+  folded (`num = 106; if 7*42 - num > 200`, `x if <const> else p`, `match possible[0]`, `bar = "..."; if
+  "should" in bar`); `request.query_string` not a source; sinks missing (`codecs.open`, `os.path.exists`,
+  `Path.exists`, LDAP, XPath, XSS); guards missing (`if "../" in x: deny`, `u = urlparse(x); if u.netloc not
+  in A or ...`, `if "'" in x: deny`, `x.replace("'", "&apos;")`); whole-list taint (`lst[1]` after
+  `append`s) gave the last 6 false alarms.
+- **Local constant folding (§6.5):** `prune` folds a name local to the function (not `nonlocal` anywhere in
+  it) when every assignment reaching the node is a plain `name = <constant>` with one value (backward walk
+  over the CFG; any other store, an `exc` edge into a store, or ENTRY gives UNKNOWN). Constant subscripts
+  (`"ABC"[1]`) evaluate; a `case` with literal / `|` patterns is pruned for a constant subject (type
+  mismatch stays UNKNOWN); a conditional expression takes the arm its folded test selects. Authz pruning is
+  unchanged. Covered by `cmd_safe_local_constant_branch`, `code_safe_local_ifexp`, `path_local_ifexp`,
+  `sql_safe_match_constant`, `cmd_safe_constant_membership`, `cmd_local_constant_reassigned` and
+  `test_evaluate`.
+- **`a if c else b` carries the taint of its arms only** (before: also of `c`).
+- **Helper-module resolution:** files under a directory without `__init__.py` also answer to their
+  root-relative dotted path (PEP 420), so `import helpers.x` resolves to module `x`. `type_of` follows a
+  project function to the single type all its returns have. Flask routes registered on an unannotated
+  parameter (`def init(app): @app.route`) count when the module imports flask (Benchmark dev: 0 → 738
+  routes). `self.request.{args,form,values,cookies,headers,files,json}` are request shapes;
+  `flask.request.query_string` is a source. Covered by `test_namespace_helpers_and_app_parameter_routes`,
+  `ldap_helper_connection`, `sql_query_string`. Route goldens of the pinned repositories are unchanged.
+- **Container models:** `append/extend/insert/add/update/appendleft/extendleft/write/writelines` taint the
+  receiver (whole object); typed keyed stores `configparser.ConfigParser.set(s, k, v)` / `.get(s, k)` use
+  the field path `conf.[s].[k]`. A **simple local list** (`xs = []`, then only top-level `xs.append(e)` /
+  `xs.pop(<int>)` statements and constant-index reads in the same block, no other use) gets one element path
+  per append, so `xs[1]` reads only that element; any other use keeps whole-list taint. Covered by
+  `cmd_list_position`, `cmd_safe_list_position`, `code_list_whole`, `sql_config_key`, `sql_safe_config_key`,
+  `xpath_stringio`.
+- **Guards:** a disjunction cleans what every disjunct cleans (intersection); `u.netloc` / `u.hostname` with
+  `u = urlparse(x)` single-assigned cleans x for ssrf / redirect unless x is stored again at or after the
+  parse line; `str(p).startswith(...)` tests p. **Deny-substring marks are context-sensitive** (model
+  `excluded` in `sanitizers.yml`): `if ".." in x: deny` (also `"../"`) only marks x `path.relative`, which
+  string building promotes to a `path` clean when a non-empty constant prefix precedes x
+  (`f"{BASE}/{x}"`); `os.path.join(BASE, x)` or `open(x)` still report, since an absolute x escapes.
+  `if "'" in x: deny` and one-character `x.replace("'", "&apos;")` mark `xpath.quote'`, promoted only
+  between constants ending / starting with `'`. Covered by `path_safe_dotdot_guard`, `path_dotdot_guard_join`,
+  `path_dotdot_long_token`, `path_safe_either_predicate`, `path_safe_resolved_startswith`,
+  `ssrf_safe_parsed_netloc`, `redirect_parsed_netloc_rebound`, `xpath_safe_quote_guard`,
+  `xpath_safe_quote_escape`, `xpath_quote_guard_other_quote`.
+- **New sinks** (all with 3+ vulnerable and 3+ safe fixtures, `SINK_CLASSES` extended):
+  `xpath` (CWE-643): `lxml.etree.XPath/ETXPath(x)`, `<lxml tree/element>.xpath(x)` (typed receivers from
+  `lxml.etree.parse/fromstring/XML/getroot`), `elementpath.select/iter_select(root, x)`; XPath variables
+  (`root.xpath(expr, n=v)`) stay safe. `ldap` (CWE-90): `ldap3.Connection.search` filter (arg 1 /
+  `search_filter`), python-ldap `search*` filterstr (arg 2) on `ldap.initialize(...)`; sanitizers
+  `escape_filter_chars` (ldap3, python-ldap) and `ldap.filter.filter_format`. Typed receivers only: `.search`
+  on an unknown receiver (regex objects) is not a sink. `xxe` (CWE-611): `lxml.etree.fromstring/XML/parse`
+  of request data with a parser argument built by `lxml.etree.XMLParser(resolve_entities=True)` (directly or
+  through a single-assigned name); the default parser and `xml.sax` / minidom are not modeled. `xss`
+  (CWE-79, MEDIUM): a Flask handler's returned text (not a call, dict, list or tuple: `jsonify`,
+  `render_template`, `redirect`, JSON dicts stay out), `flask.make_response(x)`, `markupsafe.Markup(x)`;
+  escape sanitizers `markupsafe.escape`, `html.escape`, `flask.escape`, `django.utils.html.escape`, plus
+  `ord` as an int coercion so per-character escapers (`c.isalnum() or c in SAFE` → keep, else `&#...;`) are
+  clean. `code_import_module` now also expects `xss medium` (`return module.__name__`).
+  Path sinks add `codecs.open`, `os.path.exists/isfile/isdir/getsize`, `os.stat`, `Path.exists/is_file/
+  is_dir/stat`; `Path.resolve/absolute/joinpath` return `Path`.
+- **Known gaps:** `%` and `.format` string building do not promote the deny-guard marks (stay reported);
+  quote checks on `"` and `'` are separate; list precision needs the exact pattern above.
+- **Dev results** (TP / real, FP / safe; Aegis all tiers; same staged cases for every tool):
+
+  | category | Aegis before | Aegis after | Aegis HIGH after | Bandit | Ruff S | Semgrep |
+  |---|---|---|---|---|---|---|
+  | cmdi | 1/4, 0/2 | 4/4, 0/2 | 4/4, 0/2 | 4/4, 2/2 | 1/4, 2/2 | 1/4, 2/2 |
+  | codeinj | 2/6, 2/10 | 6/6, 0/10 | 4/6, 0/10 | 0/6, 0/10 | 6/6, 10/10 | 0/6, 0/10 |
+  | deserialization | 8/9, 1/7 | 9/9, 0/7 | 9/9, 0/7 | 7/9, 1/7 | 9/9, 2/7 | 5/9, 1/7 |
+  | ldapi | 0/5, 0/4 | 5/5, 0/4 | 4/5, 0/4 | 0/5, 0/4 | 0/5, 0/4 | 0/5, 0/4 |
+  | pathtraver | 7/18, 9/32 | 18/18, 0/32 | 16/18, 0/32 | 0/18, 0/32 | 0/18, 0/32 | 4/18, 4/32 |
+  | redirect | 2/2, 4/8 | 2/2, 0/8 | 2/2, 0/8 | 0/2, 0/8 | 0/2, 0/8 | 0/2, 0/8 |
+  | sqli | 1/3, 0/2 | 3/3, 0/2 | 3/3, 0/2 | 3/3, 2/2 | 3/3, 0/2 | 0/3, 0/2 |
+  | xpathi | 0/19, 0/37 | 19/19, 0/37 | 18/19, 0/37 | 0/19, 0/37 | 0/19, 0/37 | 0/19, 0/37 |
+  | xss | 0/8, 0/19 | 8/8, 0/19 | 8/8, 0/19 | 0/8, 0/19 | 0/8, 0/19 | 0/8, 0/19 |
+  | xxe | 0/0, 0/8 | 0/0, 0/8 | 0/0, 0/8 | 0/0, 0/8 | 0/0, 8/8 | 0/0, 0/8 |
+  | out of scope (hash, weakrand, securecookie, trustbound) | 0/67, 0/99 | 0/67, 0/99 | 0/67, 0/99 | 21/67, 0/99 | 38/67, 0/99 | 0/67, 0/99 |
+  | **overall** | 21/141, 16/228 | 74/141, 0/228 | 68/141, 0/228 | 35/141, 5/228 | 57/141, 22/228 | 10/141, 7/228 |
+
+  Perfect in-scope dev numbers are tuning results, not accuracy; they say nothing about the held-out split.
+- **Self-scan:** `app/taint/incremental.py` resolves git with `shutil.which("git")` (as `app/worker.py`;
+  no git → changed files unknown → full scan); `scripts/run_taint_benchmark.py` does the same. Suppressions
+  AEGIS-RISK-024..027 (Secrets in `benchmarks/taint/{baselines-v1,owasp-python-split-v1,owasp-python-v1}.json`,
+  `targets/vampi-v1.json`; 022 / 023 were already used) and, approved by the owner on 2026-12-04, 028..030
+  (`TAINT_ENGINE_PLAN.md` field name, `scripts/vampi_setup.sh` lab fixture, Ruff S314 on the harness's own
+  JUnit XML). `uv run aegis scan . --preset quick --config aegis.yml` exits 0 (Taint 25 findings, 0
+  blocking). Without `--config` the repository's `aegis.yml` is untrusted by design (`app/config.py`), so the
+  bare command applies no suppressions or excludes and cannot pass.

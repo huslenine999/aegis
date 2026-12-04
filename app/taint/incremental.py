@@ -14,6 +14,7 @@ import ast
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -93,8 +94,11 @@ def save(path: Path, entries: dict[str, dict]) -> None:
 
 
 def _git(root: Path, *args: str) -> str:
+    git = shutil.which("git")
+    if not git:
+        raise FileNotFoundError("git executable not found")
     return subprocess.run(  # noqa: S603 - fixed git argv, no shell
-        ["git", "-C", str(root), *args], capture_output=True, text=True, check=True, timeout=_GIT_TIMEOUT,  # noqa: S607
+        [git, "-C", str(root), *args], capture_output=True, text=True, check=True, timeout=_GIT_TIMEOUT,
     ).stdout
 
 

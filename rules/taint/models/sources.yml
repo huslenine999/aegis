@@ -12,6 +12,7 @@ request_attributes:
   - flask.request.cookies
   - flask.request.view_args
   - flask.request.stream
+  - flask.request.query_string
 # Request data read through a `request` parameter (Django / DRF / aiohttp), matched by expression
 # shape on any variable of that name; a call (`request.post()`) matches by its function.
 request_shapes:
@@ -29,6 +30,13 @@ request_shapes:
   - self.request.body
   - self.request.data
   - self.request.query_params
+  - self.request.args
+  - self.request.form
+  - self.request.values
+  - self.request.cookies
+  - self.request.headers
+  - self.request.files
+  - self.request.json
   - request.match_info
   - request.query
   - request.rel_url

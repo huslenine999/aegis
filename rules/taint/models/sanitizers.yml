@@ -1,11 +1,22 @@
-# Value sanitizers (plan §9.3). Guard sanitizers live in app/taint/engine.py.
-- calls: [builtins.int, builtins.float, builtins.bool, builtins.len, uuid.UUID, decimal.Decimal, datetime.date.fromisoformat, datetime.datetime.fromisoformat]
+# Value sanitizers (plan §9.3). Guard sanitizers live in app/taint/engine.py. `excluded` entries are deny
+# guards `if <text> in x: deny` (and one-character `x.replace(<text>, ...)`) that only mark x: string
+# building promotes `path.relative` to `path` after a constant prefix and `<class>.quote<q>` to <class>
+# between constants ending / starting with q (Engine._concat).
+- calls: [builtins.int, builtins.float, builtins.bool, builtins.len, builtins.ord, uuid.UUID, decimal.Decimal, datetime.date.fromisoformat, datetime.datetime.fromisoformat]
   cleans: all
 - calls: [shlex.quote, pipes.quote]
   cleans: [cmd]
-- calls: [markupsafe.escape, html.escape, flask.escape]
+- calls: [markupsafe.escape, html.escape, flask.escape, django.utils.html.escape]
   cleans: [xss]
 - calls: [urllib.parse.quote, urllib.parse.quote_plus, urllib.parse.urlencode]
   cleans: [redirect, ssrf]
 - calls: [werkzeug.utils.secure_filename, os.path.basename]
   cleans: [path]
+- calls: [ldap3.utils.conv.escape_filter_chars, ldap.filter.escape_filter_chars, ldap.filter.filter_format]
+  cleans: [ldap]
+- excluded: ["..", "../"]
+  cleans: [path.relative]
+- excluded: ["'"]
+  cleans: ["xpath.quote'"]
+- excluded: ["\""]
+  cleans: ["xpath.quote\""]

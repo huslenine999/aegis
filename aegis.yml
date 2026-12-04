@@ -117,6 +117,55 @@ scan:
       approved_by: security-owner
       ticket: AEGIS-RISK-016
       expires_at: 2027-07-20
+    - tool: Secrets
+      rule: Hex High Entropy String
+      path: benchmarks/taint/baselines-v1.json
+      reason: Value is the public SHA-256 of the pinned Semgrep p/python rule snapshot; the file is a frozen baseline pin.
+      approved_by: security-owner
+      ticket: AEGIS-RISK-024
+      expires_at: 2027-07-20
+    - tool: Secrets
+      rule: Hex High Entropy String
+      path: benchmarks/taint/owasp-python-split-v1.json
+      reason: Values are the public OWASP Benchmark Python commit SHA and the SHA-256 of its expected-results file; the split is frozen.
+      approved_by: security-owner
+      ticket: AEGIS-RISK-025
+      expires_at: 2027-07-20
+    - tool: Secrets
+      rule: Hex High Entropy String
+      path: benchmarks/taint/owasp-python-v1.json
+      reason: Values are the public OWASP Benchmark Python commit SHA and the SHA-256 of its expected-results file; the file is a frozen pin.
+      approved_by: security-owner
+      ticket: AEGIS-RISK-026
+      expires_at: 2027-07-20
+    - tool: Secrets
+      rule: Secret Keyword
+      path: benchmarks/taint/targets/vampi-v1.json
+      reason: Password fields are attack-probe bodies for the local VAmPI lab users created by scripts/vampi_setup.sh, not credentials.
+      approved_by: security-owner
+      ticket: AEGIS-RISK-027
+      expires_at: 2027-07-20
+    - tool: Secrets
+      rule: Secret Keyword
+      path: docs/research/TAINT_ENGINE_PLAN.md
+      reason: The plan text names a `password_from` case field of the VAmPI effect probe; it is a field name, not a credential.
+      approved_by: security-owner
+      ticket: AEGIS-RISK-028
+      expires_at: 2027-07-20
+    - tool: Secrets
+      rule: Secret Keyword
+      path: scripts/vampi_setup.sh
+      reason: The `secret` value is fixture data for a book of the local VAmPI lab user, bound to 127.0.0.1; it is not a credential.
+      approved_by: security-owner
+      ticket: AEGIS-RISK-029
+      expires_at: 2027-07-20
+    - tool: Ruff
+      rule: S314
+      path: scripts/run_taint_benchmark.py
+      reason: The gate suite parses only the JUnit XML that its own pytest subprocess just wrote to a private temporary directory.
+      approved_by: security-owner
+      ticket: AEGIS-RISK-030
+      expires_at: 2027-07-20
     - tool: OSV Dependency Audit
       rule: GHSA-84m7-p3x7-pcfv
       reason: mcp is installed only as a semgrep dependency (semgrep pins mcp==1.29.0; fixed in 1.30.0); Aegis never imports mcp or runs semgrep's MCP server. Remove once semgrep allows mcp>=1.30.

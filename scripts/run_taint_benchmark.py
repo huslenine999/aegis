@@ -88,7 +88,10 @@ def cohen_kappa(first: list, second: list) -> float:
 # --- provenance and data roles ------------------------------------------------------------------------------------
 
 def _git(*args: str, cwd: Path = PROJECT_ROOT, check: bool = True) -> str:
-    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=check).stdout.strip()
+    git = shutil.which("git")
+    if not git:
+        raise SystemExit("git executable not found")
+    return subprocess.run([git, *args], cwd=cwd, capture_output=True, text=True, check=check).stdout.strip()
 
 
 def _sha256(path: Path) -> str:
@@ -438,7 +441,7 @@ def replay(repo: Path, *, commits: int, work: Path) -> dict:
     from app.taint.report import to_dict
 
     clone, cache = work / "clone", work / "cache"
-    subprocess.run(["git", "clone", "-q", str(repo), str(clone)], check=True)
+    _git("clone", "-q", str(repo), str(clone))
     revs = _git("rev-list", "--first-parent", "-n", str(commits + 1), "HEAD", cwd=clone).split()[::-1]
 
     def analyze(cached: bool) -> tuple[dict, float]:

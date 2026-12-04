@@ -3,7 +3,7 @@
 import ast
 import re
 
-from app.taint.callgraph import CallGraph, own_nodes
+from app.taint.callgraph import CallGraph, Function, own_nodes
 from app.taint.frameworks import keyword, literal, methods
 from app.taint.model import Route
 
@@ -19,6 +19,15 @@ def join(prefix: str, rule: str) -> str:
     if not prefix:
         return rule
     return "/".join((prefix.rstrip("/"), rule.lstrip("/"))) if rule else prefix
+
+
+def _app_parameter(cg: CallGraph, fn: Function, expr: ast.expr) -> bool:
+    """`def init(app): @app.route(...)` in a module that imports flask: the app is passed in by a registrar."""
+    return (
+        isinstance(expr, ast.Name) and not isinstance(fn.node, (ast.Module, ast.Lambda))
+        and any(a.arg == expr.id and a.annotation is None for a in fn.node.args.args)
+        and any(name.partition(".")[0] == "flask" for name in cg.index.imports[fn.module.name].values())
+    )
 
 
 def routes(cg: CallGraph) -> list[Route]:
@@ -57,6 +66,8 @@ def routes(cg: CallGraph) -> list[Route]:
                     if verb != "route" and verb not in SHORTCUTS:
                         continue
                     owner = cg.qualify(fn, decorator.func.value)
+                    if owner and _app_parameter(cg, fn, decorator.func.value):
+                        objects.setdefault(owner, None)
                     default = ("GET",) if verb == "route" else (verb.upper(),)
                     rule_methods = methods(cg, fn, keyword(decorator, "methods"), default) if verb == "route" else default
                     rule = literal(cg, fn, keyword(decorator, "rule", 0))
