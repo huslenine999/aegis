@@ -88,10 +88,13 @@ def _validate_case(case: dict, actors: dict) -> None:
     if effect is None:
         return
     # An effect probe observes a change the owner's view cannot show, e.g. a login with the attacker's new password.
-    if (not isinstance(effect, dict) or set(effect) != _EFFECT_FIELDS or effect["actor"] not in actors
+    if (not isinstance(effect, dict) or set(effect) - {"expect_body_keys"} != _EFFECT_FIELDS or effect["actor"] not in actors
             or effect["method"] not in _METHODS or not _matches(effect["path"], _PATH)
             or type(effect["expect_status"]) is not int or not 100 <= effect["expect_status"] <= 599):
         raise ValueError("BAC case effect must name a target actor, method, path, body, and an integer expect_status.")
+    keys = effect.get("expect_body_keys", ["-"])
+    if not isinstance(keys, list) or not keys or not all(isinstance(k, str) and k for k in keys):
+        raise ValueError("BAC case effect expect_body_keys must be a non-empty list of key names.")
     _validate_body(effect["body"])
 
 
@@ -129,7 +132,10 @@ def _verdict(case: dict, evidence: dict, authenticated: set[str]) -> dict:
         verdicts.add(differential_prediction(result))
         if not 200 <= probe["status_code"] < 300:  # a denial whose body repeats the owner's values still leaks
             verdicts.add(content_leak_prediction(result))
-    if "effect" in evidence and evidence["effect"]["status_code"] == case["effect"]["expect_status"]:
+    # Some targets answer 200 to a failed login too: `expect_body_keys` also requires those keys in the JSON body.
+    if "effect" in evidence and evidence["effect"]["status_code"] == case["effect"]["expect_status"] and all(
+            isinstance(evidence["effect"]["body"], dict) and k in evidence["effect"]["body"]
+            for k in case["effect"].get("expect_body_keys", ())):
         verdicts.add("violation")
     if "violation" in verdicts:
         return {"status": "violation", "volatile": volatile,

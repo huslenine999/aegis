@@ -20,7 +20,8 @@
      "path": "/users/v1/aegis-alice/password", "readback_path": "/me",
      "body": {"password": "aegis-bob-chose-this"}, "expected_allowed": false,
      "effect": {"actor": "guest", "method": "POST", "path": "/users/v1/login",
-                "body": {"username": "aegis-alice", "password": "aegis-bob-chose-this"}, "expect_status": 200}},
+                "body": {"username": "aegis-alice", "password": "aegis-bob-chose-this"}, "expect_status": 200,
+                "expect_body_keys": ["auth_token"]}},
     {"id": "bob-deletes-alice", "actor": "bob", "owner": "alice", "method": "DELETE",
      "path": "/users/v1/aegis-alice", "readback_path": "/me", "body": null, "expected_allowed": false}
   ]

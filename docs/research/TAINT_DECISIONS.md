@@ -795,3 +795,15 @@ frozen numbers.
 - **3c:** a SELF fetch (by principal predicates, or by an OBJ_REF that a check proves equal to the principal's id) is
   now tagged `("principal", "")` instead of being left untagged. Its fields then classify as principal fields (ROLE via
   `role_fields`, AUTHN). Fixture `tests/taint/fixtures/authz/flask_self_role.py`.
+- **4 · Keyword correction, intent unchanged:** `public` grants a read only through an object's `public_flag`, and
+  neither `vampi.authz.yml` nor `dvpwa.authz.yml` declares one. Every `public` in them could therefore only have meant
+  "anyone may read", as their comments or the policy header say ("an unregistered user can see minimal
+  information", "no security in the spec"; dvpwa: a permissive reading of thin docs). All eight became `any`
+  (VAmPI: `GET /users/v1`, `GET /users/v1/{username}`, `GET /books/v1`; dvpwa: `GET /students/`, `/students/{id}`,
+  `/courses/`, `/courses/{id}`, `/courses/{course_id}/review`). No other line changed. Approval fields kept: this is a
+  keyword correction, not a new intent.
+- **5 · VAmPI effect probe:** VAmPI answers 200 to a failed login too, so a status-only probe saw the password effect
+  whether or not it happened. New optional effect field `expect_body_keys` (`app/bac_target.py`): the effect counts
+  only when the status matches and the JSON body has every listed key. `vampi-v1.json` now uses
+  `expect_body_keys: [auth_token]`. The test stub answers 200 to every login, as VAmPI does. With the field the failed
+  login is `no_violation`; with status alone it is a (wrong) `violation` (`tests/bac/test_target.py`).

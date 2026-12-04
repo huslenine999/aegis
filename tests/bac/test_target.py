@@ -225,7 +225,8 @@ class _Items(BaseHTTPRequestHandler):
         self._reply(403, {"detail": "denied"})
 
     def do_POST(self):
-        self._reply(200 if self._body().get("password") == self.state["password"] else 401, {"ok": True})
+        ok = self._body().get("password") == self.state["password"]  # like VAmPI: 200 for a failed login too
+        self._reply(200, {"auth_token": "t"} if ok else {"status": "fail"})
 
 
 @pytest.fixture
@@ -256,7 +257,8 @@ def test_owner_view_diff_ignores_volatile_fields(items_api, tmp_path):
 
 
 def test_effect_probe_observes_a_change_the_owner_view_cannot_show(items_api, tmp_path):
-    effect = {"actor": "guest", "method": "POST", "path": "/login", "body": {"password": "bob-chose-this"}, "expect_status": 200}
+    effect = {"actor": "guest", "method": "POST", "path": "/login", "body": {"password": "bob-chose-this"}, "expect_status": 200,
+              "expect_body_keys": ["auth_token"]}
     case = _write("password", "/users/alice/password", body={"password": "bob-chose-this"}, readback_path="/items/2", effect=effect)
     report = run_target(target=_target(base_url=items_api, cases=[case]), allow_writes=True, output_dir=tmp_path / "out")
     assert report["results"][0]["status"] == "violation"
@@ -264,10 +266,14 @@ def test_effect_probe_observes_a_change_the_owner_view_cannot_show(items_api, tm
 
 
 def test_effect_probe_without_the_effect_is_no_violation(items_api, tmp_path):
-    effect = {"actor": "guest", "method": "POST", "path": "/login", "body": {"password": "not-it"}, "expect_status": 200}
+    effect = {"actor": "guest", "method": "POST", "path": "/login", "body": {"password": "not-it"}, "expect_status": 200,
+              "expect_body_keys": ["auth_token"]}
     case = _write("password", "/users/alice/password", body={"password": "bob-chose-this"}, readback_path="/items/2", effect=effect)
     report = run_target(target=_target(base_url=items_api, cases=[case]), allow_writes=True, output_dir=tmp_path / "out")
     assert report["results"][0]["status"] == "no_violation"
+    del effect["expect_body_keys"]  # status alone: the failed login's 200 counts as the effect
+    report = run_target(target=_target(base_url=items_api, cases=[case]), allow_writes=True, output_dir=tmp_path / "out2")
+    assert report["results"][0]["status"] == "violation"
 
 
 @pytest.mark.parametrize("effect", [
@@ -275,6 +281,8 @@ def test_effect_probe_without_the_effect_is_no_violation(items_api, tmp_path):
     {"actor": "guest", "method": "GET", "path": "http://evil", "body": None, "expect_status": 200},
     {"actor": "guest", "method": "GET", "path": "/x", "body": None, "expect_status": "200"},
     {"actor": "guest", "method": "GET", "path": "/x", "body": None},
+    {"actor": "guest", "method": "GET", "path": "/x", "body": None, "expect_status": 200, "expect_body_keys": []},
+    {"actor": "guest", "method": "GET", "path": "/x", "body": None, "expect_status": 200, "expect_body_keys": "auth_token"},
 ])
 def test_rejects_malformed_effect(effect):
     with pytest.raises(ValueError):

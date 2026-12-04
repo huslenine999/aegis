@@ -22,12 +22,12 @@ principal:
 operations:
   - {endpoint: "* /",                                            op: none}   # home page and login form
   - {endpoint: "POST /logout/",                                  op: none}
-  - {endpoint: "GET /students/",                                 op: list,  allow: [public]}
-  - {endpoint: "GET /students/{id}",                             op: read,  allow: [public]}
+  - {endpoint: "GET /students/",                                 op: list,  allow: [any]}
+  - {endpoint: "GET /students/{id}",                             op: read,  allow: [any]}
   - {endpoint: "POST /students/",                                op: write, allow: [authenticated]}
-  - {endpoint: "GET /courses/",                                  op: list,  allow: [public]}
-  - {endpoint: "GET /courses/{id}",                              op: read,  allow: [public]}
+  - {endpoint: "GET /courses/",                                  op: list,  allow: [any]}
+  - {endpoint: "GET /courses/{id}",                              op: read,  allow: [any]}
   - {endpoint: "POST /courses/",                                 op: write, allow: [authenticated]}
-  - {endpoint: "GET /courses/{course_id}/review",                op: read,  allow: [public]}
+  - {endpoint: "GET /courses/{course_id}/review",                op: read,  allow: [any]}
   - {endpoint: "POST /courses/{course_id}/review",               op: write, allow: [any]}
   - {endpoint: "POST /students/{student_id}/evaluate/{course_id}", op: write, allow: [authenticated]}

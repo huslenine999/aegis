@@ -24,14 +24,14 @@ operations:
   - {endpoint: "GET /",                                op: none}
   - {endpoint: "GET /createdb",                        op: function, allow: [any]}       # docs: no restriction stated
   - {endpoint: "GET /me",                              op: none}                         # "the user that is logged in"
-  - {endpoint: "GET /users/v1",                        object: user, op: list, allow: [public]}  # "an unregistered user can see minimal information"
+  - {endpoint: "GET /users/v1",                        object: user, op: list, allow: [any]}     # "an unregistered user can see minimal information"
   - {endpoint: "GET /users/v1/_debug",                 op: function, allow: [admin]}     # README lists it as excessive data exposure
   - {endpoint: "POST /users/v1/register",              op: none}
   - {endpoint: "POST /users/v1/login",                 op: none}
-  - {endpoint: "GET /users/v1/{username}",             object: user, op: read, allow: [public]}  # no security in the spec
+  - {endpoint: "GET /users/v1/{username}",             object: user, op: read, allow: [any]}     # no security in the spec
   - {endpoint: "DELETE /users/v1/{username}",          op: function, allow: [admin]}     # "(Only Admins)"
   - {endpoint: "PUT /users/v1/{username}/email",       object: user, op: write, allow: [owner]}
   - {endpoint: "PUT /users/v1/{username}/password",    object: user, op: write, allow: [owner]}
-  - {endpoint: "GET /books/v1",                        object: book, op: list, allow: [public]}  # no security in the spec
+  - {endpoint: "GET /books/v1",                        object: book, op: list, allow: [any]}     # no security in the spec
   - {endpoint: "POST /books/v1",                       op: none}                         # adds the caller's own book
   - {endpoint: "GET /books/v1/{book_title}",           object: book, op: read, allow: [owner]}   # "Only the owner may retrieve it"
