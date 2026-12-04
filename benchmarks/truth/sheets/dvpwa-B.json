@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "target": "dvpwa",
+  "repo": "dvpwa",
+  "commit": "a1d8f89fac2e57093189853c6527c2b01fc1d9c1",
+  "labeler": "B",
+  "modes": [
+    "default"
+  ],
+  "endpoints": [
+    {
+      "endpoint": "GET /",
+      "handlers": [
+        {
+          "handler": "sqli.views.index",
+          "file": "sqli/views.py",
+          "line": 23
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /courses/",
+      "handlers": [
+        {
+          "handler": "sqli.views.courses",
+          "file": "sqli/views.py",
+          "line": 84
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /courses/{course_id}/review",
+      "handlers": [
+        {
+          "handler": "sqli.views.review",
+          "file": "sqli/views.py",
+          "line": 112
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /courses/{id}",
+      "handlers": [
+        {
+          "handler": "sqli.views.course",
+          "file": "sqli/views.py",
+          "line": 97
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /students/",
+      "handlers": [
+        {
+          "handler": "sqli.views.students",
+          "file": "sqli/views.py",
+          "line": 52
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /students/{id}",
+      "handlers": [
+        {
+          "handler": "sqli.views.student",
+          "file": "sqli/views.py",
+          "line": 64
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /",
+      "handlers": [
+        {
+          "handler": "sqli.views.index",
+          "file": "sqli/views.py",
+          "line": 23
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /courses/",
+      "handlers": [
+        {
+          "handler": "sqli.views.courses",
+          "file": "sqli/views.py",
+          "line": 84
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /courses/{course_id}/review",
+      "handlers": [
+        {
+          "handler": "sqli.views.review",
+          "file": "sqli/views.py",
+          "line": 112
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /logout/",
+      "handlers": [
+        {
+          "handler": "sqli.views.logout",
+          "file": "sqli/views.py",
+          "line": 157
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /students/",
+      "handlers": [
+        {
+          "handler": "sqli.views.students",
+          "file": "sqli/views.py",
+          "line": 52
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /students/{student_id}/evaluate/{course_id}",
+      "handlers": [
+        {
+          "handler": "sqli.views.evaluate",
+          "file": "sqli/views.py",
+          "line": 135
+        }
+      ],
+      "labels": {
+        "default": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+detector,class,pairs,flagged_on_vuln,silent_on_fix,both,note
+aegis-all,all,11,"3/11 [9.7, 56.6]","9/11 [52.3, 94.9]","1/11 [1.6, 37.7]",too few cases to compare
+aegis-all,authz,6,"1/6 [3.0, 56.4]","6/6 [61.0, 100.0]","1/6 [3.0, 56.4]",too few cases to compare
+aegis-all,injection,5,"2/5 [11.8, 76.9]","3/5 [23.1, 88.2]","0/5 [0.0, 43.4]",too few cases to compare
+aegis-high,all,11,"1/11 [1.6, 37.7]","10/11 [62.3, 98.4]","0/11 [0.0, 25.9]",too few cases to compare
+aegis-high,authz,6,"0/6 [0.0, 39.0]","6/6 [61.0, 100.0]","0/6 [0.0, 39.0]",too few cases to compare
+aegis-high,injection,5,"1/5 [3.6, 62.4]","4/5 [37.6, 96.4]","0/5 [0.0, 43.4]",too few cases to compare
+bandit,all,11,"2/11 [5.1, 47.7]","9/11 [52.3, 94.9]","1/11 [1.6, 37.7]",too few cases to compare
+bandit,authz,6,"0/6 [0.0, 39.0]","6/6 [61.0, 100.0]","0/6 [0.0, 39.0]",too few cases to compare
+bandit,injection,5,"2/5 [11.8, 76.9]","3/5 [23.1, 88.2]","1/5 [3.6, 62.4]",too few cases to compare
+codeql,all,11,"1/11 [1.6, 37.7]","10/11 [62.3, 98.4]","0/11 [0.0, 25.9]",too few cases to compare
+codeql,authz,6,"1/6 [3.0, 56.4]","5/6 [43.6, 97.0]","0/6 [0.0, 39.0]",too few cases to compare
+codeql,injection,5,"0/5 [0.0, 43.4]","5/5 [56.6, 100.0]","0/5 [0.0, 43.4]",too few cases to compare
+ruff,all,11,"2/11 [5.1, 47.7]","9/11 [52.3, 94.9]","1/11 [1.6, 37.7]",too few cases to compare
+ruff,authz,6,"0/6 [0.0, 39.0]","6/6 [61.0, 100.0]","0/6 [0.0, 39.0]",too few cases to compare
+ruff,injection,5,"2/5 [11.8, 76.9]","3/5 [23.1, 88.2]","1/5 [3.6, 62.4]",too few cases to compare
+semgrep,all,11,"2/11 [5.1, 47.7]","10/11 [62.3, 98.4]","1/11 [1.6, 37.7]",too few cases to compare
+semgrep,authz,6,"1/6 [3.0, 56.4]","5/6 [43.6, 97.0]","0/6 [0.0, 39.0]",too few cases to compare
+semgrep,injection,5,"1/5 [3.6, 62.4]","5/5 [56.6, 100.0]","1/5 [3.6, 62.4]",too few cases to compare

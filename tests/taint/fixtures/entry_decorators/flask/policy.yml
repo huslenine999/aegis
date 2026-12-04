@@ -1,0 +1,14 @@
+schema_version: 1
+target: fx
+approved_by: dev
+principal:
+  roles:
+    admin: {field: is_admin}
+  entry_decorators:
+    - {name: auth.login, gives: authn}
+    - {name: auth.guard, gives: authn}
+    - {name: auth.guard, gives: "role:admin", when: {ensure_admin: true}}
+operations:
+  - {endpoint: "GET /notes", op: list, allow: [authenticated]}
+  - {endpoint: "GET /admin/users", op: function, allow: [admin]}
+  - {endpoint: "GET /staff/users", op: function, allow: [admin]}

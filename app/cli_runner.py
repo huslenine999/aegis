@@ -19,6 +19,7 @@ from .cli_config import (
     PROJECT_ROOT,
     apply_suppressions,
     config_value,
+    get_config_base,
     get_config_section,
     normalize_suppressions,
     resolve_exclude_paths,
@@ -64,6 +65,9 @@ from .source_attestation import (
     create_source_snapshot,
     normalize_scan_report_paths,
 )
+from .taint import TaintConfig, analyze_project, incremental
+from .taint.policy import load_policy
+from .taint.report import to_json as taint_json
 from .version import get_package_version
 
 
@@ -135,6 +139,7 @@ def _cli_evidence_artifacts(scan_dir: Path) -> list[dict]:
         "codeql.sarif",
         "codeql-report.json",
         "source-descriptor.json",
+        "taint-report.json",
     }
     artifacts = []
     for name in sorted(names):
@@ -252,6 +257,8 @@ def execute_scan(
     strict: bool | None = None,
     return_summary: bool = False,
     codeql_sarif: list[str] | None = None,
+    changed: bool = False,
+    push_refs: str | None = None,
 ):
     """Admit the source once, then run every scanner against its stable copy."""
     submitted_target = Path(target_path_str).expanduser().absolute()
@@ -284,6 +291,8 @@ def execute_scan(
             strict=strict,
             return_summary=return_summary,
             codeql_sarif=codeql_sarif,
+            changed=changed,
+            push_refs=push_refs,
             _source_snapshot=snapshot,
         )
     finally:
@@ -315,6 +324,8 @@ def _execute_scan(
     strict: bool | None = None,
     return_summary: bool = False,
     codeql_sarif: list[str] | None = None,
+    changed: bool = False,
+    push_refs: str | None = None,
     _source_snapshot: SourceSnapshot | None = None,
 ):
     timings: list[dict] = []
@@ -368,6 +379,12 @@ def _execute_scan(
     strict = bool(strict)
     if "safety" in config or "safety" in get_config_section(config):
         raise ValueError("The Safety option was removed; OSV provides dependency auditing.")
+    taint_section = config.get("taint") or {}
+    if not isinstance(taint_section, dict):
+        raise ValueError("Aegis config key 'taint' must be a mapping.")
+    taint_block_on = str(taint_section.get("block_on", "high")).lower()
+    if taint_block_on not in {"high", "medium", "low"}:
+        raise ValueError("taint.block_on must be high, medium, or low.")
     if not use_docker:
         raise ValueError("--no-docker was removed; choose --preset quick for a shorter scan.")
     if preset is None:
@@ -407,7 +424,7 @@ def _execute_scan(
     scan_dir = safe_output.root
 
     # The CLI reuses this directory; optional reports must belong to this run.
-    for filename in ("codeql.sarif", "codeql-report.json", "yara-report.json"):
+    for filename in ("codeql.sarif", "codeql-report.json", "yara-report.json", "taint-report.json"):
         safe_output.file(filename).unlink(missing_ok=True)
 
     placeholder_reports = {
@@ -638,6 +655,32 @@ def _execute_scan(
     else:
         mark_tool("CodeQL", "skipped", detail="scan preset")
 
+    # Authorization-aware taint analysis runs in every preset: the pre-push hook is the point.
+    if not config_bool(taint_section, "enabled", True):
+        step("Taint", "skipped (disabled in config)")
+        mark_tool("Taint", "skipped", detail="disabled in config")
+    elif not source_path.is_dir():
+        step("Taint", "skipped (directory targets only)")
+        mark_tool("Taint", "skipped", detail="directory targets only")
+    else:
+        with timed_step(timings, "Taint"):
+            step("Taint", "tracing request data and object access")
+            try:
+                taint_report = _taint_report(
+                    Path(target_path), source_path, config, taint_section, configured_excluded_paths,
+                    tool_timeout, changed=changed, push_refs=push_refs,
+                )
+                safe_output.write_text("taint-report.json", taint_json(taint_report))
+                limited = taint_report.stats.get("changed_limits", 0)
+                if strict and limited:
+                    step("Taint", f"analysis limit hit in {limited} changed function(s)", "error")
+                    mark_tool("Taint", "failed", detail=f"analysis limit hit in {limited} changed function(s)")
+                else:
+                    mark_tool("Taint", "completed")
+            except Exception as exc:
+                step("Taint", f"failed: {exc}", "error")
+                mark_tool("Taint", "failed", detail=str(exc))
+
     # 8. Run Policy Engine
     step("Policy", "evaluating results against the gate")
     html_report = safe_output.file("report.html")
@@ -674,6 +717,7 @@ def _execute_scan(
             tool_states=tool_statuses.states(),
             fail_on_scanner_errors=strict,
             output_root=safe_output,
+            taint_block_on=taint_block_on,
         )
     record_timing(timings, "Total", total_start)
     mark_tool("Policy Engine", "completed", return_code=policy_exit_code)
@@ -773,6 +817,30 @@ def _execute_scan(
     return exit_code
 
 
+def _taint_report(scan_path: Path, source_path: Path, config: dict, section: dict, excluded_paths, timeout: int,
+                  *, changed: bool, push_refs: str | None):
+    assume = section.get("assume") or {}
+    if not isinstance(assume, dict):
+        raise ValueError("taint.assume must be a mapping.")
+    taint_config = TaintConfig(
+        exclude_paths=tuple(sorted(p for p in excluded_paths if not Path(p).is_absolute())),
+        assume=assume,
+        principal_sources=tuple(section.get("principal_sources") or ()),
+        deny_statuses=frozenset(int(status) for status in section.get("deny_statuses") or (401, 403, 404)),
+        max_file_bytes=int(section.get("max_file_bytes", 1_000_000)),
+        max_summary_iterations=int(section.get("max_summary_iterations", 50)),
+        timeout_seconds=int(section.get("timeout", timeout)),
+    )
+    policy = load_policy(get_config_base(config, source_path) / section["policy"]) if section.get("policy") else None
+    return analyze_project(
+        scan_path,
+        taint_config,
+        policy=policy,
+        changed=incremental.changed_files(source_path, push_refs) if push_refs is not None else None,
+        cache_dir=incremental.default_cache_dir(source_path) if changed else None,
+    )
+
+
 AEGIS_HOOK_MARKER = "# Aegis Security Gate Pre-Push Hook"
 
 
@@ -797,8 +865,9 @@ echo "🛡️ Running Aegis pre-push security scans..."
 # Get the directory of the repository
 REPO_DIR="$(git rev-parse --show-toplevel)"
 
-# Run Aegis scan
-aegis scan "$REPO_DIR" --fast
+# Run Aegis scan; git passes the pushed refs on stdin. --strict: a scanner that
+# cannot finish blocks the push instead of letting it through.
+aegis scan "$REPO_DIR" --preset quick --changed --push-refs-stdin --strict
 RESULT=$?
 
 if [ $RESULT -ne 0 ]; then

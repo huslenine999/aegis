@@ -22,6 +22,8 @@ METHODS = {
     BASELINE: "baseline_prediction",
     "differential": "differential_prediction",
     "content-leak": "content_leak_prediction",
+    "read-back": "readback_prediction",
+    "differential+read-back": "combined_prediction",
 }
 _MIN_LEAK_LENGTH = 8
 
@@ -79,6 +81,25 @@ def _black_box_inputs(result: dict) -> tuple[dict, dict] | None:
     return probe, owner
 
 
+def _leaves(value: object, prefix: str = "") -> dict[str, object]:
+    """JSON-pointer-style path → leaf value; empty containers are leaves."""
+    if not isinstance(value, dict | list) or not value:
+        return {prefix: value}
+    items = value.items() if isinstance(value, dict) else enumerate(value)
+    return {path: leaf for key, item in items for path, leaf in _leaves(item, f"{prefix}/{key}").items()}
+
+
+def volatile_paths(first: object, second: object) -> list[str]:
+    """Paths whose values differ between two reads of the same view (absent, other value, or other JSON type)."""
+    a, b = _leaves(first), _leaves(second)
+    return sorted(path for path in a.keys() | b.keys()
+                  if path not in a or path not in b or type(a[path]) is not type(b[path]) or a[path] != b[path])
+
+
+def _same_view(first: dict, second: dict, volatile=()) -> bool:
+    return first.get("status_code") == second.get("status_code") and not set(volatile_paths(first.get("body"), second.get("body"))) - set(volatile)
+
+
 def differential_prediction(result: dict) -> str:
     """Autorize-style: a denied request whose response equals the owner's response bypassed enforcement."""
     if result.get("status") != "inconclusive" and result.get("expected_allowed"):
@@ -87,8 +108,7 @@ def differential_prediction(result: dict) -> str:
     if observed is None:
         return "inconclusive"
     probe, owner = observed
-    same = probe["status_code"] == owner.get("status_code") and canonical_json({"v": probe.get("body")}) == canonical_json({"v": owner["body"]})
-    return "violation" if same else "no_violation"
+    return "violation" if _same_view(probe, owner, result.get("volatile", ())) else "no_violation"
 
 
 def _target_record(value: object, resource: str) -> dict | None:
@@ -120,6 +140,27 @@ def content_leak_prediction(result: dict) -> str:
     secrets = {value for value in _strings(reference)
                if len(value) >= _MIN_LEAK_LENGTH and value not in {result["resource"], result["actor"]}}
     return "violation" if secrets & _strings(probe.get("body")) else "no_violation"
+
+
+def readback_prediction(result: dict) -> str:
+    """Read-back: the owner re-reads the target after a denied request; a changed view means the request wrote."""
+    if result.get("status") != "inconclusive" and result.get("expected_allowed"):
+        return "no_violation"
+    evidence = result.get("evidence") or {}
+    views = (evidence.get("readback_before"), evidence.get("readback_after"))
+    if result.get("status") == "inconclusive" or not all(
+        isinstance(view, dict) and type(view.get("status_code")) is int and isinstance(view.get("body"), dict)
+        for view in views
+    ):
+        return "inconclusive"
+    same = _same_view(evidence["readback_before"], evidence["readback_after"], result.get("volatile", ()))
+    return "no_violation" if same else "violation"
+
+
+def combined_prediction(result: dict) -> str:
+    """Differential for reads plus read-back for writes; still only owner and attacker HTTP responses."""
+    verdicts = {differential_prediction(result), readback_prediction(result)}
+    return "violation" if "violation" in verdicts else "inconclusive" if "inconclusive" in verdicts else "no_violation"
 
 
 def _metric_groups(rows: list[dict], prediction_key: str) -> dict:
@@ -175,6 +216,8 @@ def _paired_rows(report: dict, cases: list[dict], mode: str, repeat: int) -> lis
             "baseline_prediction": status_only_prediction(result),
             "differential_prediction": differential_prediction(result),
             "content_leak_prediction": content_leak_prediction(result),
+            "readback_prediction": readback_prediction(result),
+            "combined_prediction": combined_prediction(result),
         })
     return rows
 
@@ -258,7 +301,7 @@ def run_benchmark(
             "aegis_version": get_package_version(), "python_version": platform.python_version(),
             "benchmark_version": 1, "baseline": BASELINE,
             "baseline_kind": "same-trace ablation", "ground_truth": "seeded owned lab permissions",
-            "black_box_methods": ["http-status-only", "differential", "content-leak"],
+            "black_box_methods": ["http-status-only", "differential", "content-leak", "read-back", "differential+read-back"],
             "reference_method": "enhanced (instrumented oracle; validates the seeded labels)",
             "scope": "One synthetic lab corpus; evaluation split is not external unseen validation.",
         },

@@ -1,0 +1,13 @@
+schema_version: 1
+target: fx
+approved_by: dev
+principal:
+  roles:
+    admin: {field: admin}
+objects:
+  user: {owner_fields: [id, username]}
+  book: {owner_fields: [user_id]}
+operations:
+  - {endpoint: "PUT /users/{username}/password", object: user, op: write, allow: [owner]}
+  - {endpoint: "GET /books/{title}", object: book, op: read, allow: [owner]}
+  - {endpoint: "DELETE /users/{username}", op: function, allow: [admin]}

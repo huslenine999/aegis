@@ -1477,6 +1477,18 @@
                             {% endfor %}
                         </details>
                         {% endif %}
+                        {% if result.tool == 'Taint' and example.flow %}
+                        <details class="finding-details" open>
+                            <summary data-i18n="flow">Source-to-sink path</summary>
+                            <p>{{ example.confidence }} confidence{% if example.label %} · {{ example.label }}{% endif %}{% if example.endpoint %} · <code>{{ example.endpoint }}</code>{% endif %}</p>
+                            <ol>
+                                {% for step in example.flow %}
+                                <li><code>{{ step.file }}:{{ step.line }}</code> {{ step.role }}{% if step.assumed %} (assumed){% endif %} — <code>{{ step.code }}</code> {{ step.note }}</li>
+                                {% endfor %}
+                            </ol>
+                            {% if example.leaky %}<p>Disjuncts that bind nothing: {% for d in example.leaky %}<code>{{ d }}</code>{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+                        </details>
+                        {% endif %}
                         {% if example.suppression_example %}
                         <details class="finding-details">
                             <summary data-i18n="suppression">Suppression example</summary>

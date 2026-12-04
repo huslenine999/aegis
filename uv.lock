@@ -31,6 +31,7 @@ dependencies = [
 dev = [
     { name = "httpx" },
     { name = "hypothesis" },
+    { name = "jsonschema" },
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -49,6 +50,7 @@ requires-dist = [
     { name = "httpx", marker = "extra == 'dev'", specifier = "==0.28.1" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = "==6.170.0" },
     { name = "jinja2", specifier = "==3.1.6" },
+    { name = "jsonschema", marker = "extra == 'dev'", specifier = "==4.25.1" },
     { name = "markupsafe", specifier = "==2.1.5" },
     { name = "mypy", marker = "extra == 'dev'", specifier = "==1.18.2" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = "==3.3.6" },

@@ -1,0 +1,11 @@
+# Calls that never return normally; a path through one ends there (plan §7.5 extends this in P3).
+noreturn_calls: [flask.abort, werkzeug.exceptions.abort, sys.exit, os._exit, builtins.exit, builtins.quit]
+# Responses that deny by type rather than by a status argument (plan §7.5).
+deny_responses:
+  - django.http.HttpResponseForbidden
+  - django.http.response.HttpResponseForbidden
+  - django.http.HttpResponseNotFound
+  - django.http.response.HttpResponseNotFound
+  - aiohttp.web.HTTPForbidden
+  - aiohttp.web.HTTPNotFound
+  - aiohttp.web.HTTPUnauthorized

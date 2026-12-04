@@ -1,0 +1,13 @@
+target,mode,approach,violations,blocked_correct,blocked_wrong,missed,cases,http_requests
+lab,fixed,static-only,0,0,0,0,–,–
+lab,fixed,dynamic-only,0,0,0,0,9,41
+lab,fixed,fused,0,0,0,0,0,0
+lab,vulnerable,static-only,9,9,0,0,–,–
+lab,vulnerable,dynamic-only,9,9,0,0,9,41
+lab,vulnerable,fused,9,9,0,0,9,41
+vampi,vuln=0,static-only,1,1,0,0,–,–
+vampi,vuln=0,dynamic-only,1,0,0,1,5,19
+vampi,vuln=0,fused,1,0,0,1,0,0
+vampi,vuln=1,static-only,3,3,0,0,–,–
+vampi,vuln=1,dynamic-only,3,2,0,1,5,19
+vampi,vuln=1,fused,3,2,0,1,2,10

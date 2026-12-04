@@ -1,0 +1,37 @@
+# Held-out intent policy for VAmPI (erev0s/VAmPI @ f16052d), time-cut plan 2026-12-04. Drafted only from README.md
+# (actions table, flow paragraph), openapi_specs/openapi3.yml (summaries, bearerAuth security) and the ORM models
+# (models/user_model.py, models/books_model.py); no engine analysis was run on VAmPI. The same intent holds in both
+# modes (vuln=1 / vuln=0). `principal.sources` (2026-12-04, pre-freeze) from the authentication code only:
+# api_views/users.py `token_validator(auth_header)` returns the decoded JWT payload (models/user_model.py
+# `decode_auth_token`; `sub` names the user), or an error dict; no handler authorization logic was read.
+schema_version: 1
+target: vampi
+approved_by: Khuslen Gan-Ochir   # review done by Claude at the owner's request, 2026-12-04 (TAINT_DECISIONS.md)
+approved_at: "2026-12-04"
+principal:
+  sources:
+    - expr: "token_validator(request.headers.get('Authorization'))"   # JWT payload; payload['sub'] is the caller
+  roles:
+    admin: {field: admin}    # User.admin (Boolean)
+objects:
+  user:
+    owner_fields: [id, username]
+    sensitive_fields: [password, admin]
+  book:
+    owner_fields: [user_id]  # Book.user_id -> users.id
+    sensitive_fields: [secret_content]
+operations:
+  - {endpoint: "GET /",                                op: none}
+  - {endpoint: "GET /createdb",                        op: function, allow: [any]}       # docs: no restriction stated
+  - {endpoint: "GET /me",                              op: none}                         # "the user that is logged in"
+  - {endpoint: "GET /users/v1",                        object: user, op: list, allow: [any]}     # "an unregistered user can see minimal information"
+  - {endpoint: "GET /users/v1/_debug",                 op: function, allow: [admin]}     # README lists it as excessive data exposure
+  - {endpoint: "POST /users/v1/register",              op: none}
+  - {endpoint: "POST /users/v1/login",                 op: none}
+  - {endpoint: "GET /users/v1/{username}",             object: user, op: read, allow: [any]}     # no security in the spec
+  - {endpoint: "DELETE /users/v1/{username}",          op: function, allow: [admin]}     # "(Only Admins)"
+  - {endpoint: "PUT /users/v1/{username}/email",       object: user, op: write, allow: [owner]}
+  - {endpoint: "PUT /users/v1/{username}/password",    object: user, op: write, allow: [owner]}
+  - {endpoint: "GET /books/v1",                        object: book, op: list, allow: [any]}     # no security in the spec
+  - {endpoint: "POST /books/v1",                       op: none}                         # adds the caller's own book
+  - {endpoint: "GET /books/v1/{book_title}",           object: book, op: read, allow: [owner]}   # "Only the owner may retrieve it"

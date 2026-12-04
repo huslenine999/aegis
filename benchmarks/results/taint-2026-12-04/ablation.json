@@ -1,0 +1,4283 @@
+{
+  "levers": {
+    "assume": {
+      "authz-targets": {
+        "dvpwa": {
+          "default": {
+            "aegis": {
+              "all": {
+                "endpoints": 12,
+                "exact_label_agreement": 8,
+                "false_alarms": [
+                  "GET /courses/{course_id}/review",
+                  "GET /courses/{id}",
+                  "GET /students/{id}",
+                  "POST /students/{student_id}/evaluate/{course_id}"
+                ],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 12,
+                "exact_label_agreement": 8,
+                "false_alarms": [
+                  "GET /courses/{course_id}/review",
+                  "GET /courses/{id}",
+                  "GET /students/{id}",
+                  "POST /students/{student_id}/evaluate/{course_id}"
+                ],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        },
+        "fastapi-template": {
+          "default": {
+            "aegis": {
+              "all": {
+                "endpoints": 23,
+                "exact_label_agreement": 23,
+                "false_alarms": [],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 23,
+                "exact_label_agreement": 23,
+                "false_alarms": [],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        },
+        "vampi": {
+          "vuln=0": {
+            "aegis": {
+              "all": {
+                "endpoints": 14,
+                "exact_label_agreement": 10,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/{username}",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "found": [
+                  "GET /users/v1/_debug"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 14,
+                "exact_label_agreement": 10,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/{username}",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "found": [
+                  "GET /users/v1/_debug"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          },
+          "vuln=1": {
+            "aegis": {
+              "all": {
+                "endpoints": 14,
+                "exact_label_agreement": 12,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /users/v1/{username}"
+                ],
+                "found": [
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/_debug",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 14,
+                "exact_label_agreement": 12,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /users/v1/{username}"
+                ],
+                "found": [
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/_debug",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        }
+      },
+      "owasp-python": {
+        "aegis-all": {
+          "categories": {
+            "cmdi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.43448246478317476
+              ],
+              "n": 14,
+              "score": 1.0,
+              "tn": 5,
+              "too_few": true,
+              "tp": 9,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7008549515804559,
+                1.0
+              ]
+            },
+            "codeinj": {
+              "fn": 0,
+              "fp": 17,
+              "fpr": 0.7391304347826086,
+              "fpr_ci": [
+                0.5352999516257462,
+                0.8745138395501366
+              ],
+              "n": 37,
+              "score": 0.26086956521739135,
+              "tn": 6,
+              "too_few": false,
+              "tp": 14,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7846891972623643,
+                1.0
+              ]
+            },
+            "deserialization": {
+              "fn": 1,
+              "fp": 3,
+              "fpr": 0.10344827586206896,
+              "fpr_ci": [
+                0.03581489135067707,
+                0.26385081090773804
+              ],
+              "n": 38,
+              "score": 0.7854406130268199,
+              "tn": 26,
+              "too_few": false,
+              "tp": 8,
+              "tpr": 0.8888888888888888,
+              "tpr_ci": [
+                0.5650002944233439,
+                0.9801091123614551
+              ]
+            },
+            "hash": {
+              "fn": 46,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.06017185214208986
+              ],
+              "n": 106,
+              "score": 0.0,
+              "tn": 60,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.07707356308558039
+              ]
+            },
+            "ldapi": {
+              "fn": 0,
+              "fp": 3,
+              "fpr": 0.3333333333333333,
+              "fpr_ci": [
+                0.1205838183869109,
+                0.6457978644196036
+              ],
+              "n": 20,
+              "score": 0.6666666666666667,
+              "tn": 6,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "pathtraver": {
+              "fn": 0,
+              "fp": 24,
+              "fpr": 0.3380281690140845,
+              "fpr_ci": [
+                0.23884988425189946,
+                0.4538338185724453
+              ],
+              "n": 118,
+              "score": 0.6619718309859155,
+              "tn": 47,
+              "too_few": false,
+              "tp": 47,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.9244423958360037,
+                1.0
+              ]
+            },
+            "redirect": {
+              "fn": 0,
+              "fp": 2,
+              "fpr": 0.15384615384615385,
+              "fpr_ci": [
+                0.043258178358081184,
+                0.4223463101948254
+              ],
+              "n": 24,
+              "score": 0.8461538461538461,
+              "tn": 11,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "securecookie": {
+              "fn": 16,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2588329669680317
+              ],
+              "n": 27,
+              "score": 0.0,
+              "tn": 11,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.1936076805344365
+              ]
+            },
+            "sqli": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 11,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": true,
+              "tp": 2,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.34238022750665303,
+                1.0
+              ]
+            },
+            "trustbound": {
+              "fn": 14,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 26,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                1.3877787807814457e-17,
+                0.2153108027376358
+              ]
+            },
+            "weakrand": {
+              "fn": 69,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.023590176902824132
+              ],
+              "n": 228,
+              "score": 0.0,
+              "tn": 159,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                3.469446951953614e-18,
+                0.05273725818905173
+              ]
+            },
+            "xpathi": {
+              "fn": 0,
+              "fp": 7,
+              "fpr": 0.07142857142857142,
+              "fpr_ci": [
+                0.03502845359806087,
+                0.14016010936337964
+              ],
+              "n": 130,
+              "score": 0.9285714285714286,
+              "tn": 91,
+              "too_few": false,
+              "tp": 32,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.8928208017449293,
+                1.0
+              ]
+            },
+            "xss": {
+              "fn": 0,
+              "fp": 12,
+              "fpr": 0.3076923076923077,
+              "fpr_ci": [
+                0.18565932306911137,
+                0.4642125437414931
+              ],
+              "n": 62,
+              "score": 0.6923076923076923,
+              "tn": 27,
+              "too_few": false,
+              "tp": 23,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.8568833815495731,
+                1.0
+              ]
+            },
+            "xxe": {
+              "fn": 8,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 20,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.32440756488388023
+              ]
+            }
+          },
+          "overall": {
+            "fn": 154,
+            "fp": 68,
+            "fpr": 0.12363636363636364,
+            "fpr_ci": [
+              0.09870893342069689,
+              0.15378472987143263
+            ],
+            "n": 861,
+            "score": 0.3811867874890382,
+            "tn": 482,
+            "too_few": false,
+            "tp": 157,
+            "tpr": 0.5048231511254019,
+            "tpr_ci": [
+              0.449537210502582,
+              0.5599913948190841
+            ]
+          }
+        },
+        "aegis-high": {
+          "categories": {
+            "cmdi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.43448246478317476
+              ],
+              "n": 14,
+              "score": 1.0,
+              "tn": 5,
+              "too_few": true,
+              "tp": 9,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7008549515804559,
+                1.0
+              ]
+            },
+            "codeinj": {
+              "fn": 1,
+              "fp": 12,
+              "fpr": 0.5217391304347826,
+              "fpr_ci": [
+                0.32962737336427406,
+                0.7076284258335335
+              ],
+              "n": 37,
+              "score": 0.406832298136646,
+              "tn": 11,
+              "too_few": false,
+              "tp": 13,
+              "tpr": 0.9285714285714286,
+              "tpr_ci": [
+                0.6853129557584889,
+                0.9872777847521093
+              ]
+            },
+            "deserialization": {
+              "fn": 2,
+              "fp": 3,
+              "fpr": 0.10344827586206896,
+              "fpr_ci": [
+                0.03581489135067707,
+                0.26385081090773804
+              ],
+              "n": 38,
+              "score": 0.6743295019157088,
+              "tn": 26,
+              "too_few": false,
+              "tp": 7,
+              "tpr": 0.7777777777777778,
+              "tpr_ci": [
+                0.45258896910698887,
+                0.9367748928821533
+              ]
+            },
+            "hash": {
+              "fn": 46,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.06017185214208986
+              ],
+              "n": 106,
+              "score": 0.0,
+              "tn": 60,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.07707356308558039
+              ]
+            },
+            "ldapi": {
+              "fn": 0,
+              "fp": 3,
+              "fpr": 0.3333333333333333,
+              "fpr_ci": [
+                0.1205838183869109,
+                0.6457978644196036
+              ],
+              "n": 20,
+              "score": 0.6666666666666667,
+              "tn": 6,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "pathtraver": {
+              "fn": 4,
+              "fp": 23,
+              "fpr": 0.323943661971831,
+              "fpr_ci": [
+                0.2265721171064956,
+                0.4393884294417052
+              ],
+              "n": 118,
+              "score": 0.5909499550494456,
+              "tn": 48,
+              "too_few": false,
+              "tp": 43,
+              "tpr": 0.9148936170212766,
+              "tpr_ci": [
+                0.8006846221303541,
+                0.9664058765420744
+              ]
+            },
+            "redirect": {
+              "fn": 0,
+              "fp": 2,
+              "fpr": 0.15384615384615385,
+              "fpr_ci": [
+                0.043258178358081184,
+                0.4223463101948254
+              ],
+              "n": 24,
+              "score": 0.8461538461538461,
+              "tn": 11,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "securecookie": {
+              "fn": 16,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2588329669680317
+              ],
+              "n": 27,
+              "score": 0.0,
+              "tn": 11,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.1936076805344365
+              ]
+            },
+            "sqli": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 11,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": true,
+              "tp": 2,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.34238022750665303,
+                1.0
+              ]
+            },
+            "trustbound": {
+              "fn": 14,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 26,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                1.3877787807814457e-17,
+                0.2153108027376358
+              ]
+            },
+            "weakrand": {
+              "fn": 69,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.023590176902824132
+              ],
+              "n": 228,
+              "score": 0.0,
+              "tn": 159,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                3.469446951953614e-18,
+                0.05273725818905173
+              ]
+            },
+            "xpathi": {
+              "fn": 5,
+              "fp": 7,
+              "fpr": 0.07142857142857142,
+              "fpr_ci": [
+                0.03502845359806087,
+                0.14016010936337964
+              ],
+              "n": 130,
+              "score": 0.7723214285714286,
+              "tn": 91,
+              "too_few": false,
+              "tp": 27,
+              "tpr": 0.84375,
+              "tpr_ci": [
+                0.682458504024696,
+                0.9313557971749429
+              ]
+            },
+            "xss": {
+              "fn": 1,
+              "fp": 12,
+              "fpr": 0.3076923076923077,
+              "fpr_ci": [
+                0.18565932306911137,
+                0.4642125437414931
+              ],
+              "n": 62,
+              "score": 0.6488294314381271,
+              "tn": 27,
+              "too_few": false,
+              "tp": 22,
+              "tpr": 0.9565217391304348,
+              "tpr_ci": [
+                0.7900884492974114,
+                0.9922833338565469
+              ]
+            },
+            "xxe": {
+              "fn": 8,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 20,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.32440756488388023
+              ]
+            }
+          },
+          "overall": {
+            "fn": 166,
+            "fp": 62,
+            "fpr": 0.11272727272727273,
+            "fpr_ci": [
+              0.08893784227346398,
+              0.14188897067930692
+            ],
+            "n": 861,
+            "score": 0.35351066939491377,
+            "tn": 488,
+            "too_few": false,
+            "tp": 145,
+            "tpr": 0.4662379421221865,
+            "tpr_ci": [
+              0.4115447649399203,
+              0.5217549978084167
+            ]
+          }
+        }
+      }
+    },
+    "dnf": {
+      "authz-targets": {
+        "dvpwa": {
+          "default": {
+            "aegis": {
+              "all": {
+                "endpoints": 12,
+                "exact_label_agreement": 8,
+                "false_alarms": [
+                  "GET /courses/{course_id}/review",
+                  "GET /courses/{id}",
+                  "GET /students/{id}",
+                  "POST /students/{student_id}/evaluate/{course_id}"
+                ],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 12,
+                "exact_label_agreement": 8,
+                "false_alarms": [
+                  "GET /courses/{course_id}/review",
+                  "GET /courses/{id}",
+                  "GET /students/{id}",
+                  "POST /students/{student_id}/evaluate/{course_id}"
+                ],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        },
+        "fastapi-template": {
+          "default": {
+            "aegis": {
+              "all": {
+                "endpoints": 23,
+                "exact_label_agreement": 23,
+                "false_alarms": [],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 23,
+                "exact_label_agreement": 23,
+                "false_alarms": [],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        },
+        "vampi": {
+          "vuln=0": {
+            "aegis": {
+              "all": {
+                "endpoints": 14,
+                "exact_label_agreement": 10,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/{username}",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "found": [
+                  "GET /users/v1/_debug"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 14,
+                "exact_label_agreement": 10,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/{username}",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "found": [
+                  "GET /users/v1/_debug"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          },
+          "vuln=1": {
+            "aegis": {
+              "all": {
+                "endpoints": 14,
+                "exact_label_agreement": 12,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /users/v1/{username}"
+                ],
+                "found": [
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/_debug",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 14,
+                "exact_label_agreement": 12,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /users/v1/{username}"
+                ],
+                "found": [
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/_debug",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        }
+      },
+      "owasp-python": {
+        "aegis-all": {
+          "categories": {
+            "cmdi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.43448246478317476
+              ],
+              "n": 14,
+              "score": 1.0,
+              "tn": 5,
+              "too_few": true,
+              "tp": 9,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7008549515804559,
+                1.0
+              ]
+            },
+            "codeinj": {
+              "fn": 0,
+              "fp": 12,
+              "fpr": 0.5217391304347826,
+              "fpr_ci": [
+                0.32962737336427406,
+                0.7076284258335335
+              ],
+              "n": 37,
+              "score": 0.4782608695652174,
+              "tn": 11,
+              "too_few": false,
+              "tp": 14,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7846891972623643,
+                1.0
+              ]
+            },
+            "deserialization": {
+              "fn": 1,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.11696979849974075
+              ],
+              "n": 38,
+              "score": 0.8888888888888888,
+              "tn": 29,
+              "too_few": false,
+              "tp": 8,
+              "tpr": 0.8888888888888888,
+              "tpr_ci": [
+                0.5650002944233439,
+                0.9801091123614551
+              ]
+            },
+            "hash": {
+              "fn": 46,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.06017185214208986
+              ],
+              "n": 106,
+              "score": 0.0,
+              "tn": 60,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.07707356308558039
+              ]
+            },
+            "ldapi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 20,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "pathtraver": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.05132795219689034
+              ],
+              "n": 118,
+              "score": 1.0,
+              "tn": 71,
+              "too_few": false,
+              "tp": 47,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.9244423958360037,
+                1.0
+              ]
+            },
+            "redirect": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.22809537235419838
+              ],
+              "n": 24,
+              "score": 1.0,
+              "tn": 13,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "securecookie": {
+              "fn": 16,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2588329669680317
+              ],
+              "n": 27,
+              "score": 0.0,
+              "tn": 11,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.1936076805344365
+              ]
+            },
+            "sqli": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 11,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": true,
+              "tp": 2,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.34238022750665303,
+                1.0
+              ]
+            },
+            "trustbound": {
+              "fn": 14,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 26,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                1.3877787807814457e-17,
+                0.2153108027376358
+              ]
+            },
+            "weakrand": {
+              "fn": 69,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.023590176902824132
+              ],
+              "n": 228,
+              "score": 0.0,
+              "tn": 159,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                3.469446951953614e-18,
+                0.05273725818905173
+              ]
+            },
+            "xpathi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                3.469446951953614e-18,
+                0.037719990121680605
+              ],
+              "n": 130,
+              "score": 1.0,
+              "tn": 98,
+              "too_few": false,
+              "tp": 32,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.8928208017449293,
+                1.0
+              ]
+            },
+            "xss": {
+              "fn": 0,
+              "fp": 5,
+              "fpr": 0.1282051282051282,
+              "fpr_ci": [
+                0.056028175369713926,
+                0.26705743379745456
+              ],
+              "n": 62,
+              "score": 0.8717948717948718,
+              "tn": 34,
+              "too_few": false,
+              "tp": 23,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.8568833815495731,
+                1.0
+              ]
+            },
+            "xxe": {
+              "fn": 8,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 20,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.32440756488388023
+              ]
+            }
+          },
+          "overall": {
+            "fn": 154,
+            "fp": 17,
+            "fpr": 0.03090909090909091,
+            "fpr_ci": [
+              0.019386186834403393,
+              0.048939248573178246
+            ],
+            "n": 861,
+            "score": 0.473914060216311,
+            "tn": 533,
+            "too_few": false,
+            "tp": 157,
+            "tpr": 0.5048231511254019,
+            "tpr_ci": [
+              0.449537210502582,
+              0.5599913948190841
+            ]
+          }
+        },
+        "aegis-high": {
+          "categories": {
+            "cmdi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.43448246478317476
+              ],
+              "n": 14,
+              "score": 1.0,
+              "tn": 5,
+              "too_few": true,
+              "tp": 9,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7008549515804559,
+                1.0
+              ]
+            },
+            "codeinj": {
+              "fn": 1,
+              "fp": 7,
+              "fpr": 0.30434782608695654,
+              "fpr_ci": [
+                0.15604024453214022,
+                0.508657562687592
+              ],
+              "n": 37,
+              "score": 0.6242236024844721,
+              "tn": 16,
+              "too_few": false,
+              "tp": 13,
+              "tpr": 0.9285714285714286,
+              "tpr_ci": [
+                0.6853129557584889,
+                0.9872777847521093
+              ]
+            },
+            "deserialization": {
+              "fn": 2,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.11696979849974075
+              ],
+              "n": 38,
+              "score": 0.7777777777777778,
+              "tn": 29,
+              "too_few": false,
+              "tp": 7,
+              "tpr": 0.7777777777777778,
+              "tpr_ci": [
+                0.45258896910698887,
+                0.9367748928821533
+              ]
+            },
+            "hash": {
+              "fn": 46,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.06017185214208986
+              ],
+              "n": 106,
+              "score": 0.0,
+              "tn": 60,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.07707356308558039
+              ]
+            },
+            "ldapi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 20,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "pathtraver": {
+              "fn": 4,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.05132795219689034
+              ],
+              "n": 118,
+              "score": 0.9148936170212766,
+              "tn": 71,
+              "too_few": false,
+              "tp": 43,
+              "tpr": 0.9148936170212766,
+              "tpr_ci": [
+                0.8006846221303541,
+                0.9664058765420744
+              ]
+            },
+            "redirect": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.22809537235419838
+              ],
+              "n": 24,
+              "score": 1.0,
+              "tn": 13,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "securecookie": {
+              "fn": 16,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2588329669680317
+              ],
+              "n": 27,
+              "score": 0.0,
+              "tn": 11,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.1936076805344365
+              ]
+            },
+            "sqli": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 11,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": true,
+              "tp": 2,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.34238022750665303,
+                1.0
+              ]
+            },
+            "trustbound": {
+              "fn": 14,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 26,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                1.3877787807814457e-17,
+                0.2153108027376358
+              ]
+            },
+            "weakrand": {
+              "fn": 69,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.023590176902824132
+              ],
+              "n": 228,
+              "score": 0.0,
+              "tn": 159,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                3.469446951953614e-18,
+                0.05273725818905173
+              ]
+            },
+            "xpathi": {
+              "fn": 5,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                3.469446951953614e-18,
+                0.037719990121680605
+              ],
+              "n": 130,
+              "score": 0.84375,
+              "tn": 98,
+              "too_few": false,
+              "tp": 27,
+              "tpr": 0.84375,
+              "tpr_ci": [
+                0.682458504024696,
+                0.9313557971749429
+              ]
+            },
+            "xss": {
+              "fn": 1,
+              "fp": 5,
+              "fpr": 0.1282051282051282,
+              "fpr_ci": [
+                0.056028175369713926,
+                0.26705743379745456
+              ],
+              "n": 62,
+              "score": 0.8283166109253066,
+              "tn": 34,
+              "too_few": false,
+              "tp": 22,
+              "tpr": 0.9565217391304348,
+              "tpr_ci": [
+                0.7900884492974114,
+                0.9922833338565469
+              ]
+            },
+            "xxe": {
+              "fn": 8,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 20,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.32440756488388023
+              ]
+            }
+          },
+          "overall": {
+            "fn": 166,
+            "fp": 12,
+            "fpr": 0.02181818181818182,
+            "fpr_ci": [
+              0.01252415057724045,
+              0.03774557621420906
+            ],
+            "n": 861,
+            "score": 0.44441976030400465,
+            "tn": 538,
+            "too_few": false,
+            "tp": 145,
+            "tpr": 0.4662379421221865,
+            "tpr_ci": [
+              0.4115447649399203,
+              0.5217549978084167
+            ]
+          }
+        }
+      }
+    },
+    "guards": {
+      "authz-targets": {
+        "dvpwa": {
+          "default": {
+            "aegis": {
+              "all": {
+                "endpoints": 12,
+                "exact_label_agreement": 8,
+                "false_alarms": [
+                  "GET /courses/{course_id}/review",
+                  "GET /courses/{id}",
+                  "GET /students/{id}",
+                  "POST /students/{student_id}/evaluate/{course_id}"
+                ],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 12,
+                "exact_label_agreement": 8,
+                "false_alarms": [
+                  "GET /courses/{course_id}/review",
+                  "GET /courses/{id}",
+                  "GET /students/{id}",
+                  "POST /students/{student_id}/evaluate/{course_id}"
+                ],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        },
+        "fastapi-template": {
+          "default": {
+            "aegis": {
+              "all": {
+                "endpoints": 23,
+                "exact_label_agreement": 23,
+                "false_alarms": [],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 23,
+                "exact_label_agreement": 23,
+                "false_alarms": [],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        },
+        "vampi": {
+          "vuln=0": {
+            "aegis": {
+              "all": {
+                "endpoints": 14,
+                "exact_label_agreement": 10,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/{username}",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "found": [
+                  "GET /users/v1/_debug"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 14,
+                "exact_label_agreement": 10,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/{username}",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "found": [
+                  "GET /users/v1/_debug"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          },
+          "vuln=1": {
+            "aegis": {
+              "all": {
+                "endpoints": 14,
+                "exact_label_agreement": 12,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /users/v1/{username}"
+                ],
+                "found": [
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/_debug",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 14,
+                "exact_label_agreement": 12,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /users/v1/{username}"
+                ],
+                "found": [
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/_debug",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        }
+      },
+      "owasp-python": {
+        "aegis-all": {
+          "categories": {
+            "cmdi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.43448246478317476
+              ],
+              "n": 14,
+              "score": 1.0,
+              "tn": 5,
+              "too_few": true,
+              "tp": 9,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7008549515804559,
+                1.0
+              ]
+            },
+            "codeinj": {
+              "fn": 0,
+              "fp": 12,
+              "fpr": 0.5217391304347826,
+              "fpr_ci": [
+                0.32962737336427406,
+                0.7076284258335335
+              ],
+              "n": 37,
+              "score": 0.4782608695652174,
+              "tn": 11,
+              "too_few": false,
+              "tp": 14,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7846891972623643,
+                1.0
+              ]
+            },
+            "deserialization": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.11696979849974075
+              ],
+              "n": 38,
+              "score": 1.0,
+              "tn": 29,
+              "too_few": false,
+              "tp": 9,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7008549515804559,
+                1.0
+              ]
+            },
+            "hash": {
+              "fn": 46,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.06017185214208986
+              ],
+              "n": 106,
+              "score": 0.0,
+              "tn": 60,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.07707356308558039
+              ]
+            },
+            "ldapi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 20,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "pathtraver": {
+              "fn": 0,
+              "fp": 17,
+              "fpr": 0.23943661971830985,
+              "fpr_ci": [
+                0.1552094003304011,
+                0.350412208560936
+              ],
+              "n": 118,
+              "score": 0.7605633802816901,
+              "tn": 54,
+              "too_few": false,
+              "tp": 47,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.9244423958360037,
+                1.0
+              ]
+            },
+            "redirect": {
+              "fn": 0,
+              "fp": 5,
+              "fpr": 0.38461538461538464,
+              "fpr_ci": [
+                0.17709707797762575,
+                0.6447710848733431
+              ],
+              "n": 24,
+              "score": 0.6153846153846154,
+              "tn": 8,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "securecookie": {
+              "fn": 16,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2588329669680317
+              ],
+              "n": 27,
+              "score": 0.0,
+              "tn": 11,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.1936076805344365
+              ]
+            },
+            "sqli": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 11,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": true,
+              "tp": 2,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.34238022750665303,
+                1.0
+              ]
+            },
+            "trustbound": {
+              "fn": 14,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 26,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                1.3877787807814457e-17,
+                0.2153108027376358
+              ]
+            },
+            "weakrand": {
+              "fn": 69,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.023590176902824132
+              ],
+              "n": 228,
+              "score": 0.0,
+              "tn": 159,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                3.469446951953614e-18,
+                0.05273725818905173
+              ]
+            },
+            "xpathi": {
+              "fn": 0,
+              "fp": 15,
+              "fpr": 0.15306122448979592,
+              "fpr_ci": [
+                0.09500682810119268,
+                0.23728867524854488
+              ],
+              "n": 130,
+              "score": 0.846938775510204,
+              "tn": 83,
+              "too_few": false,
+              "tp": 32,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.8928208017449293,
+                1.0
+              ]
+            },
+            "xss": {
+              "fn": 0,
+              "fp": 5,
+              "fpr": 0.1282051282051282,
+              "fpr_ci": [
+                0.056028175369713926,
+                0.26705743379745456
+              ],
+              "n": 62,
+              "score": 0.8717948717948718,
+              "tn": 34,
+              "too_few": false,
+              "tp": 23,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.8568833815495731,
+                1.0
+              ]
+            },
+            "xxe": {
+              "fn": 8,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 20,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.32440756488388023
+              ]
+            }
+          },
+          "overall": {
+            "fn": 153,
+            "fp": 54,
+            "fpr": 0.09818181818181818,
+            "fpr_ci": [
+              0.07603095386370776,
+              0.1259067253032517
+            ],
+            "n": 861,
+            "score": 0.4098567670271851,
+            "tn": 496,
+            "too_few": false,
+            "tp": 158,
+            "tpr": 0.5080385852090032,
+            "tpr_ci": [
+              0.452717925091403,
+              0.5631630837780407
+            ]
+          }
+        },
+        "aegis-high": {
+          "categories": {
+            "cmdi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.43448246478317476
+              ],
+              "n": 14,
+              "score": 1.0,
+              "tn": 5,
+              "too_few": true,
+              "tp": 9,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7008549515804559,
+                1.0
+              ]
+            },
+            "codeinj": {
+              "fn": 1,
+              "fp": 7,
+              "fpr": 0.30434782608695654,
+              "fpr_ci": [
+                0.15604024453214022,
+                0.508657562687592
+              ],
+              "n": 37,
+              "score": 0.6242236024844721,
+              "tn": 16,
+              "too_few": false,
+              "tp": 13,
+              "tpr": 0.9285714285714286,
+              "tpr_ci": [
+                0.6853129557584889,
+                0.9872777847521093
+              ]
+            },
+            "deserialization": {
+              "fn": 1,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.11696979849974075
+              ],
+              "n": 38,
+              "score": 0.8888888888888888,
+              "tn": 29,
+              "too_few": false,
+              "tp": 8,
+              "tpr": 0.8888888888888888,
+              "tpr_ci": [
+                0.5650002944233439,
+                0.9801091123614551
+              ]
+            },
+            "hash": {
+              "fn": 46,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.06017185214208986
+              ],
+              "n": 106,
+              "score": 0.0,
+              "tn": 60,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.07707356308558039
+              ]
+            },
+            "ldapi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 20,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "pathtraver": {
+              "fn": 4,
+              "fp": 15,
+              "fpr": 0.2112676056338028,
+              "fpr_ci": [
+                0.132425514176991,
+                0.31974978216205835
+              ],
+              "n": 118,
+              "score": 0.7036260113874737,
+              "tn": 56,
+              "too_few": false,
+              "tp": 43,
+              "tpr": 0.9148936170212766,
+              "tpr_ci": [
+                0.8006846221303541,
+                0.9664058765420744
+              ]
+            },
+            "redirect": {
+              "fn": 0,
+              "fp": 4,
+              "fpr": 0.3076923076923077,
+              "fpr_ci": [
+                0.12680703655710515,
+                0.5763065681945096
+              ],
+              "n": 24,
+              "score": 0.6923076923076923,
+              "tn": 9,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "securecookie": {
+              "fn": 16,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2588329669680317
+              ],
+              "n": 27,
+              "score": 0.0,
+              "tn": 11,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.1936076805344365
+              ]
+            },
+            "sqli": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 11,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": true,
+              "tp": 2,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.34238022750665303,
+                1.0
+              ]
+            },
+            "trustbound": {
+              "fn": 14,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 26,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                1.3877787807814457e-17,
+                0.2153108027376358
+              ]
+            },
+            "weakrand": {
+              "fn": 69,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.023590176902824132
+              ],
+              "n": 228,
+              "score": 0.0,
+              "tn": 159,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                3.469446951953614e-18,
+                0.05273725818905173
+              ]
+            },
+            "xpathi": {
+              "fn": 5,
+              "fp": 15,
+              "fpr": 0.15306122448979592,
+              "fpr_ci": [
+                0.09500682810119268,
+                0.23728867524854488
+              ],
+              "n": 130,
+              "score": 0.690688775510204,
+              "tn": 83,
+              "too_few": false,
+              "tp": 27,
+              "tpr": 0.84375,
+              "tpr_ci": [
+                0.682458504024696,
+                0.9313557971749429
+              ]
+            },
+            "xss": {
+              "fn": 1,
+              "fp": 5,
+              "fpr": 0.1282051282051282,
+              "fpr_ci": [
+                0.056028175369713926,
+                0.26705743379745456
+              ],
+              "n": 62,
+              "score": 0.8283166109253066,
+              "tn": 34,
+              "too_few": false,
+              "tp": 22,
+              "tpr": 0.9565217391304348,
+              "tpr_ci": [
+                0.7900884492974114,
+                0.9922833338565469
+              ]
+            },
+            "xxe": {
+              "fn": 8,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 20,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.32440756488388023
+              ]
+            }
+          },
+          "overall": {
+            "fn": 165,
+            "fp": 46,
+            "fpr": 0.08363636363636363,
+            "fpr_ci": [
+              0.06328795991100471,
+              0.10976058547014335
+            ],
+            "n": 861,
+            "score": 0.3858170125694242,
+            "tn": 504,
+            "too_few": false,
+            "tp": 146,
+            "tpr": 0.4694533762057878,
+            "tpr_ci": [
+              0.4146983582551678,
+              0.5249538080409468
+            ]
+          }
+        }
+      }
+    },
+    "interproc": {
+      "authz-targets": {
+        "dvpwa": {
+          "default": {
+            "aegis": {
+              "all": {
+                "endpoints": 12,
+                "exact_label_agreement": 12,
+                "false_alarms": [],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 12,
+                "exact_label_agreement": 12,
+                "false_alarms": [],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        },
+        "fastapi-template": {
+          "default": {
+            "aegis": {
+              "all": {
+                "endpoints": 23,
+                "exact_label_agreement": 23,
+                "false_alarms": [],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 23,
+                "exact_label_agreement": 23,
+                "false_alarms": [],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        },
+        "vampi": {
+          "vuln=0": {
+            "aegis": {
+              "all": {
+                "endpoints": 14,
+                "exact_label_agreement": 11,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /books/v1/{book_title}",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "found": [
+                  "GET /users/v1/_debug"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 14,
+                "exact_label_agreement": 11,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /books/v1/{book_title}",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "found": [
+                  "GET /users/v1/_debug"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          },
+          "vuln=1": {
+            "aegis": {
+              "all": {
+                "endpoints": 14,
+                "exact_label_agreement": 13,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}"
+                ],
+                "found": [
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/_debug",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 14,
+                "exact_label_agreement": 13,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}"
+                ],
+                "found": [
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/_debug",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        }
+      },
+      "owasp-python": {
+        "aegis-all": {
+          "categories": {
+            "cmdi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.43448246478317476
+              ],
+              "n": 14,
+              "score": 1.0,
+              "tn": 5,
+              "too_few": true,
+              "tp": 9,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7008549515804559,
+                1.0
+              ]
+            },
+            "codeinj": {
+              "fn": 2,
+              "fp": 11,
+              "fpr": 0.4782608695652174,
+              "fpr_ci": [
+                0.29237157416646653,
+                0.6703726266357259
+              ],
+              "n": 37,
+              "score": 0.3788819875776397,
+              "tn": 12,
+              "too_few": false,
+              "tp": 12,
+              "tpr": 0.8571428571428571,
+              "tpr_ci": [
+                0.6005862050302965,
+                0.9599060787285351
+              ]
+            },
+            "deserialization": {
+              "fn": 1,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.11696979849974075
+              ],
+              "n": 38,
+              "score": 0.8888888888888888,
+              "tn": 29,
+              "too_few": false,
+              "tp": 8,
+              "tpr": 0.8888888888888888,
+              "tpr_ci": [
+                0.5650002944233439,
+                0.9801091123614551
+              ]
+            },
+            "hash": {
+              "fn": 46,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.06017185214208986
+              ],
+              "n": 106,
+              "score": 0.0,
+              "tn": 60,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.07707356308558039
+              ]
+            },
+            "ldapi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 20,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "pathtraver": {
+              "fn": 6,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.05132795219689034
+              ],
+              "n": 118,
+              "score": 0.8723404255319149,
+              "tn": 71,
+              "too_few": false,
+              "tp": 41,
+              "tpr": 0.8723404255319149,
+              "tpr_ci": [
+                0.748260592072075,
+                0.9401539580185662
+              ]
+            },
+            "redirect": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.22809537235419838
+              ],
+              "n": 24,
+              "score": 1.0,
+              "tn": 13,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "securecookie": {
+              "fn": 16,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2588329669680317
+              ],
+              "n": 27,
+              "score": 0.0,
+              "tn": 11,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.1936076805344365
+              ]
+            },
+            "sqli": {
+              "fn": 1,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 11,
+              "score": 0.5,
+              "tn": 9,
+              "too_few": true,
+              "tp": 1,
+              "tpr": 0.5,
+              "tpr_ci": [
+                0.09453120573423074,
+                0.9054687942657693
+              ]
+            },
+            "trustbound": {
+              "fn": 14,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 26,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                1.3877787807814457e-17,
+                0.2153108027376358
+              ]
+            },
+            "weakrand": {
+              "fn": 69,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.023590176902824132
+              ],
+              "n": 228,
+              "score": 0.0,
+              "tn": 159,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                3.469446951953614e-18,
+                0.05273725818905173
+              ]
+            },
+            "xpathi": {
+              "fn": 5,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                3.469446951953614e-18,
+                0.037719990121680605
+              ],
+              "n": 130,
+              "score": 0.84375,
+              "tn": 98,
+              "too_few": false,
+              "tp": 27,
+              "tpr": 0.84375,
+              "tpr_ci": [
+                0.682458504024696,
+                0.9313557971749429
+              ]
+            },
+            "xss": {
+              "fn": 4,
+              "fp": 4,
+              "fpr": 0.10256410256410256,
+              "fpr_ci": [
+                0.04061331344668381,
+                0.23578854462856527
+              ],
+              "n": 62,
+              "score": 0.7235228539576366,
+              "tn": 35,
+              "too_few": false,
+              "tp": 19,
+              "tpr": 0.8260869565217391,
+              "tpr_ci": [
+                0.6286235235977385,
+                0.9302134643693744
+              ]
+            },
+            "xxe": {
+              "fn": 8,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 20,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.32440756488388023
+              ]
+            }
+          },
+          "overall": {
+            "fn": 172,
+            "fp": 15,
+            "fpr": 0.02727272727272727,
+            "fpr_ci": [
+              0.01659606919324945,
+              0.04450708276787934
+            ],
+            "n": 861,
+            "score": 0.41967261034785147,
+            "tn": 535,
+            "too_few": false,
+            "tp": 139,
+            "tpr": 0.44694533762057875,
+            "tpr_ci": [
+              0.39267102581103985,
+              0.5025143156506325
+            ]
+          }
+        },
+        "aegis-high": {
+          "categories": {
+            "cmdi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.43448246478317476
+              ],
+              "n": 14,
+              "score": 1.0,
+              "tn": 5,
+              "too_few": true,
+              "tp": 9,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7008549515804559,
+                1.0
+              ]
+            },
+            "codeinj": {
+              "fn": 3,
+              "fp": 6,
+              "fpr": 0.2608695652173913,
+              "fpr_ci": [
+                0.12548616044986347,
+                0.4647000483742537
+              ],
+              "n": 37,
+              "score": 0.5248447204968945,
+              "tn": 17,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 0.7857142857142857,
+              "tpr_ci": [
+                0.524107694133997,
+                0.9242861328730683
+              ]
+            },
+            "deserialization": {
+              "fn": 3,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.11696979849974075
+              ],
+              "n": 38,
+              "score": 0.6666666666666666,
+              "tn": 29,
+              "too_few": false,
+              "tp": 6,
+              "tpr": 0.6666666666666666,
+              "tpr_ci": [
+                0.3542021355803963,
+                0.879416181613089
+              ]
+            },
+            "hash": {
+              "fn": 46,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.06017185214208986
+              ],
+              "n": 106,
+              "score": 0.0,
+              "tn": 60,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.07707356308558039
+              ]
+            },
+            "ldapi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 20,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "pathtraver": {
+              "fn": 9,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.05132795219689034
+              ],
+              "n": 118,
+              "score": 0.8085106382978723,
+              "tn": 71,
+              "too_few": false,
+              "tp": 38,
+              "tpr": 0.8085106382978723,
+              "tpr_ci": [
+                0.6745599542033822,
+                0.8958406730145774
+              ]
+            },
+            "redirect": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.22809537235419838
+              ],
+              "n": 24,
+              "score": 1.0,
+              "tn": 13,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "securecookie": {
+              "fn": 16,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2588329669680317
+              ],
+              "n": 27,
+              "score": 0.0,
+              "tn": 11,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.1936076805344365
+              ]
+            },
+            "sqli": {
+              "fn": 1,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 11,
+              "score": 0.5,
+              "tn": 9,
+              "too_few": true,
+              "tp": 1,
+              "tpr": 0.5,
+              "tpr_ci": [
+                0.09453120573423074,
+                0.9054687942657693
+              ]
+            },
+            "trustbound": {
+              "fn": 14,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 26,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                1.3877787807814457e-17,
+                0.2153108027376358
+              ]
+            },
+            "weakrand": {
+              "fn": 69,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.023590176902824132
+              ],
+              "n": 228,
+              "score": 0.0,
+              "tn": 159,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                3.469446951953614e-18,
+                0.05273725818905173
+              ]
+            },
+            "xpathi": {
+              "fn": 9,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                3.469446951953614e-18,
+                0.037719990121680605
+              ],
+              "n": 130,
+              "score": 0.71875,
+              "tn": 98,
+              "too_few": false,
+              "tp": 23,
+              "tpr": 0.71875,
+              "tpr_ci": [
+                0.5462549057408342,
+                0.8443541950225723
+              ]
+            },
+            "xss": {
+              "fn": 5,
+              "fp": 4,
+              "fpr": 0.10256410256410256,
+              "fpr_ci": [
+                0.04061331344668381,
+                0.23578854462856527
+              ],
+              "n": 62,
+              "score": 0.6800445930880714,
+              "tn": 35,
+              "too_few": false,
+              "tp": 18,
+              "tpr": 0.782608695652174,
+              "tpr_ci": [
+                0.5809651698373599,
+                0.9033602197341379
+              ]
+            },
+            "xxe": {
+              "fn": 8,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 20,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.32440756488388023
+              ]
+            }
+          },
+          "overall": {
+            "fn": 183,
+            "fp": 10,
+            "fpr": 0.01818181818181818,
+            "fpr_ci": [
+              0.009905417862011549,
+              0.0331420254829851
+            ],
+            "n": 861,
+            "score": 0.39339374451914644,
+            "tn": 540,
+            "too_few": false,
+            "tp": 128,
+            "tpr": 0.4115755627009646,
+            "tpr_ci": [
+              0.3582846436907936,
+              0.46702425874532705
+            ]
+          }
+        }
+      }
+    },
+    "kinds": {
+      "authz-targets": {
+        "dvpwa": {
+          "default": {
+            "aegis": {
+              "all": {
+                "endpoints": 12,
+                "exact_label_agreement": 12,
+                "false_alarms": [],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 12,
+                "exact_label_agreement": 12,
+                "false_alarms": [],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        },
+        "fastapi-template": {
+          "default": {
+            "aegis": {
+              "all": {
+                "endpoints": 23,
+                "exact_label_agreement": 23,
+                "false_alarms": [],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 23,
+                "exact_label_agreement": 23,
+                "false_alarms": [],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        },
+        "vampi": {
+          "vuln=0": {
+            "aegis": {
+              "all": {
+                "endpoints": 14,
+                "exact_label_agreement": 10,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/{username}",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "found": [
+                  "GET /users/v1/_debug"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 14,
+                "exact_label_agreement": 10,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/{username}",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "found": [
+                  "GET /users/v1/_debug"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          },
+          "vuln=1": {
+            "aegis": {
+              "all": {
+                "endpoints": 14,
+                "exact_label_agreement": 12,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /users/v1/{username}"
+                ],
+                "found": [
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/_debug",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 14,
+                "exact_label_agreement": 12,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /users/v1/{username}"
+                ],
+                "found": [
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/_debug",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        }
+      },
+      "owasp-python": {
+        "aegis-all": {
+          "categories": {
+            "cmdi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.43448246478317476
+              ],
+              "n": 14,
+              "score": 1.0,
+              "tn": 5,
+              "too_few": true,
+              "tp": 9,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7008549515804559,
+                1.0
+              ]
+            },
+            "codeinj": {
+              "fn": 0,
+              "fp": 12,
+              "fpr": 0.5217391304347826,
+              "fpr_ci": [
+                0.32962737336427406,
+                0.7076284258335335
+              ],
+              "n": 37,
+              "score": 0.4782608695652174,
+              "tn": 11,
+              "too_few": false,
+              "tp": 14,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7846891972623643,
+                1.0
+              ]
+            },
+            "deserialization": {
+              "fn": 1,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.11696979849974075
+              ],
+              "n": 38,
+              "score": 0.8888888888888888,
+              "tn": 29,
+              "too_few": false,
+              "tp": 8,
+              "tpr": 0.8888888888888888,
+              "tpr_ci": [
+                0.5650002944233439,
+                0.9801091123614551
+              ]
+            },
+            "hash": {
+              "fn": 46,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.06017185214208986
+              ],
+              "n": 106,
+              "score": 0.0,
+              "tn": 60,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.07707356308558039
+              ]
+            },
+            "ldapi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 20,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "pathtraver": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.05132795219689034
+              ],
+              "n": 118,
+              "score": 1.0,
+              "tn": 71,
+              "too_few": false,
+              "tp": 47,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.9244423958360037,
+                1.0
+              ]
+            },
+            "redirect": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.22809537235419838
+              ],
+              "n": 24,
+              "score": 1.0,
+              "tn": 13,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "securecookie": {
+              "fn": 16,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2588329669680317
+              ],
+              "n": 27,
+              "score": 0.0,
+              "tn": 11,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.1936076805344365
+              ]
+            },
+            "sqli": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 11,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": true,
+              "tp": 2,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.34238022750665303,
+                1.0
+              ]
+            },
+            "trustbound": {
+              "fn": 14,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 26,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                1.3877787807814457e-17,
+                0.2153108027376358
+              ]
+            },
+            "weakrand": {
+              "fn": 69,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.023590176902824132
+              ],
+              "n": 228,
+              "score": 0.0,
+              "tn": 159,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                3.469446951953614e-18,
+                0.05273725818905173
+              ]
+            },
+            "xpathi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                3.469446951953614e-18,
+                0.037719990121680605
+              ],
+              "n": 130,
+              "score": 1.0,
+              "tn": 98,
+              "too_few": false,
+              "tp": 32,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.8928208017449293,
+                1.0
+              ]
+            },
+            "xss": {
+              "fn": 0,
+              "fp": 5,
+              "fpr": 0.1282051282051282,
+              "fpr_ci": [
+                0.056028175369713926,
+                0.26705743379745456
+              ],
+              "n": 62,
+              "score": 0.8717948717948718,
+              "tn": 34,
+              "too_few": false,
+              "tp": 23,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.8568833815495731,
+                1.0
+              ]
+            },
+            "xxe": {
+              "fn": 8,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 20,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.32440756488388023
+              ]
+            }
+          },
+          "overall": {
+            "fn": 154,
+            "fp": 17,
+            "fpr": 0.03090909090909091,
+            "fpr_ci": [
+              0.019386186834403393,
+              0.048939248573178246
+            ],
+            "n": 861,
+            "score": 0.473914060216311,
+            "tn": 533,
+            "too_few": false,
+            "tp": 157,
+            "tpr": 0.5048231511254019,
+            "tpr_ci": [
+              0.449537210502582,
+              0.5599913948190841
+            ]
+          }
+        },
+        "aegis-high": {
+          "categories": {
+            "cmdi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.43448246478317476
+              ],
+              "n": 14,
+              "score": 1.0,
+              "tn": 5,
+              "too_few": true,
+              "tp": 9,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7008549515804559,
+                1.0
+              ]
+            },
+            "codeinj": {
+              "fn": 1,
+              "fp": 7,
+              "fpr": 0.30434782608695654,
+              "fpr_ci": [
+                0.15604024453214022,
+                0.508657562687592
+              ],
+              "n": 37,
+              "score": 0.6242236024844721,
+              "tn": 16,
+              "too_few": false,
+              "tp": 13,
+              "tpr": 0.9285714285714286,
+              "tpr_ci": [
+                0.6853129557584889,
+                0.9872777847521093
+              ]
+            },
+            "deserialization": {
+              "fn": 2,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.11696979849974075
+              ],
+              "n": 38,
+              "score": 0.7777777777777778,
+              "tn": 29,
+              "too_few": false,
+              "tp": 7,
+              "tpr": 0.7777777777777778,
+              "tpr_ci": [
+                0.45258896910698887,
+                0.9367748928821533
+              ]
+            },
+            "hash": {
+              "fn": 46,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.06017185214208986
+              ],
+              "n": 106,
+              "score": 0.0,
+              "tn": 60,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.07707356308558039
+              ]
+            },
+            "ldapi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 20,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "pathtraver": {
+              "fn": 4,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.05132795219689034
+              ],
+              "n": 118,
+              "score": 0.9148936170212766,
+              "tn": 71,
+              "too_few": false,
+              "tp": 43,
+              "tpr": 0.9148936170212766,
+              "tpr_ci": [
+                0.8006846221303541,
+                0.9664058765420744
+              ]
+            },
+            "redirect": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.22809537235419838
+              ],
+              "n": 24,
+              "score": 1.0,
+              "tn": 13,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "securecookie": {
+              "fn": 16,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2588329669680317
+              ],
+              "n": 27,
+              "score": 0.0,
+              "tn": 11,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.1936076805344365
+              ]
+            },
+            "sqli": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 11,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": true,
+              "tp": 2,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.34238022750665303,
+                1.0
+              ]
+            },
+            "trustbound": {
+              "fn": 14,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 26,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                1.3877787807814457e-17,
+                0.2153108027376358
+              ]
+            },
+            "weakrand": {
+              "fn": 69,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.023590176902824132
+              ],
+              "n": 228,
+              "score": 0.0,
+              "tn": 159,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                3.469446951953614e-18,
+                0.05273725818905173
+              ]
+            },
+            "xpathi": {
+              "fn": 5,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                3.469446951953614e-18,
+                0.037719990121680605
+              ],
+              "n": 130,
+              "score": 0.84375,
+              "tn": 98,
+              "too_few": false,
+              "tp": 27,
+              "tpr": 0.84375,
+              "tpr_ci": [
+                0.682458504024696,
+                0.9313557971749429
+              ]
+            },
+            "xss": {
+              "fn": 1,
+              "fp": 5,
+              "fpr": 0.1282051282051282,
+              "fpr_ci": [
+                0.056028175369713926,
+                0.26705743379745456
+              ],
+              "n": 62,
+              "score": 0.8283166109253066,
+              "tn": 34,
+              "too_few": false,
+              "tp": 22,
+              "tpr": 0.9565217391304348,
+              "tpr_ci": [
+                0.7900884492974114,
+                0.9922833338565469
+              ]
+            },
+            "xxe": {
+              "fn": 8,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 20,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.32440756488388023
+              ]
+            }
+          },
+          "overall": {
+            "fn": 166,
+            "fp": 12,
+            "fpr": 0.02181818181818182,
+            "fpr_ci": [
+              0.01252415057724045,
+              0.03774557621420906
+            ],
+            "n": 861,
+            "score": 0.44441976030400465,
+            "tn": 538,
+            "too_few": false,
+            "tp": 145,
+            "tpr": 0.4662379421221865,
+            "tpr_ci": [
+              0.4115447649399203,
+              0.5217549978084167
+            ]
+          }
+        }
+      }
+    },
+    "none": {
+      "authz-targets": {
+        "dvpwa": {
+          "default": {
+            "aegis": {
+              "all": {
+                "endpoints": 12,
+                "exact_label_agreement": 8,
+                "false_alarms": [
+                  "GET /courses/{course_id}/review",
+                  "GET /courses/{id}",
+                  "GET /students/{id}",
+                  "POST /students/{student_id}/evaluate/{course_id}"
+                ],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 12,
+                "exact_label_agreement": 8,
+                "false_alarms": [
+                  "GET /courses/{course_id}/review",
+                  "GET /courses/{id}",
+                  "GET /students/{id}",
+                  "POST /students/{student_id}/evaluate/{course_id}"
+                ],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        },
+        "fastapi-template": {
+          "default": {
+            "aegis": {
+              "all": {
+                "endpoints": 23,
+                "exact_label_agreement": 23,
+                "false_alarms": [],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 23,
+                "exact_label_agreement": 23,
+                "false_alarms": [],
+                "found": [],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        },
+        "vampi": {
+          "vuln=0": {
+            "aegis": {
+              "all": {
+                "endpoints": 14,
+                "exact_label_agreement": 10,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/{username}",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "found": [
+                  "GET /users/v1/_debug"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 14,
+                "exact_label_agreement": 10,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/{username}",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "found": [
+                  "GET /users/v1/_debug"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          },
+          "vuln=1": {
+            "aegis": {
+              "all": {
+                "endpoints": 14,
+                "exact_label_agreement": 12,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /users/v1/{username}"
+                ],
+                "found": [
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/_debug",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "high": {
+                "endpoints": 14,
+                "exact_label_agreement": 12,
+                "false_alarms": [
+                  "DELETE /users/v1/{username}",
+                  "GET /users/v1/{username}"
+                ],
+                "found": [
+                  "GET /books/v1/{book_title}",
+                  "GET /users/v1/_debug",
+                  "PUT /users/v1/{username}/password"
+                ],
+                "missed": [],
+                "opaque": []
+              },
+              "unlabeled_findings": []
+            }
+          }
+        }
+      },
+      "owasp-python": {
+        "aegis-all": {
+          "categories": {
+            "cmdi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.43448246478317476
+              ],
+              "n": 14,
+              "score": 1.0,
+              "tn": 5,
+              "too_few": true,
+              "tp": 9,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7008549515804559,
+                1.0
+              ]
+            },
+            "codeinj": {
+              "fn": 0,
+              "fp": 12,
+              "fpr": 0.5217391304347826,
+              "fpr_ci": [
+                0.32962737336427406,
+                0.7076284258335335
+              ],
+              "n": 37,
+              "score": 0.4782608695652174,
+              "tn": 11,
+              "too_few": false,
+              "tp": 14,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7846891972623643,
+                1.0
+              ]
+            },
+            "deserialization": {
+              "fn": 1,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.11696979849974075
+              ],
+              "n": 38,
+              "score": 0.8888888888888888,
+              "tn": 29,
+              "too_few": false,
+              "tp": 8,
+              "tpr": 0.8888888888888888,
+              "tpr_ci": [
+                0.5650002944233439,
+                0.9801091123614551
+              ]
+            },
+            "hash": {
+              "fn": 46,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.06017185214208986
+              ],
+              "n": 106,
+              "score": 0.0,
+              "tn": 60,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.07707356308558039
+              ]
+            },
+            "ldapi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 20,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "pathtraver": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.05132795219689034
+              ],
+              "n": 118,
+              "score": 1.0,
+              "tn": 71,
+              "too_few": false,
+              "tp": 47,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.9244423958360037,
+                1.0
+              ]
+            },
+            "redirect": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.22809537235419838
+              ],
+              "n": 24,
+              "score": 1.0,
+              "tn": 13,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "securecookie": {
+              "fn": 16,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2588329669680317
+              ],
+              "n": 27,
+              "score": 0.0,
+              "tn": 11,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.1936076805344365
+              ]
+            },
+            "sqli": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 11,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": true,
+              "tp": 2,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.34238022750665303,
+                1.0
+              ]
+            },
+            "trustbound": {
+              "fn": 14,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 26,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                1.3877787807814457e-17,
+                0.2153108027376358
+              ]
+            },
+            "weakrand": {
+              "fn": 69,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.023590176902824132
+              ],
+              "n": 228,
+              "score": 0.0,
+              "tn": 159,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                3.469446951953614e-18,
+                0.05273725818905173
+              ]
+            },
+            "xpathi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                3.469446951953614e-18,
+                0.037719990121680605
+              ],
+              "n": 130,
+              "score": 1.0,
+              "tn": 98,
+              "too_few": false,
+              "tp": 32,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.8928208017449293,
+                1.0
+              ]
+            },
+            "xss": {
+              "fn": 0,
+              "fp": 5,
+              "fpr": 0.1282051282051282,
+              "fpr_ci": [
+                0.056028175369713926,
+                0.26705743379745456
+              ],
+              "n": 62,
+              "score": 0.8717948717948718,
+              "tn": 34,
+              "too_few": false,
+              "tp": 23,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.8568833815495731,
+                1.0
+              ]
+            },
+            "xxe": {
+              "fn": 8,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 20,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.32440756488388023
+              ]
+            }
+          },
+          "overall": {
+            "fn": 154,
+            "fp": 17,
+            "fpr": 0.03090909090909091,
+            "fpr_ci": [
+              0.019386186834403393,
+              0.048939248573178246
+            ],
+            "n": 861,
+            "score": 0.473914060216311,
+            "tn": 533,
+            "too_few": false,
+            "tp": 157,
+            "tpr": 0.5048231511254019,
+            "tpr_ci": [
+              0.449537210502582,
+              0.5599913948190841
+            ]
+          }
+        },
+        "aegis-high": {
+          "categories": {
+            "cmdi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.43448246478317476
+              ],
+              "n": 14,
+              "score": 1.0,
+              "tn": 5,
+              "too_few": true,
+              "tp": 9,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7008549515804559,
+                1.0
+              ]
+            },
+            "codeinj": {
+              "fn": 1,
+              "fp": 7,
+              "fpr": 0.30434782608695654,
+              "fpr_ci": [
+                0.15604024453214022,
+                0.508657562687592
+              ],
+              "n": 37,
+              "score": 0.6242236024844721,
+              "tn": 16,
+              "too_few": false,
+              "tp": 13,
+              "tpr": 0.9285714285714286,
+              "tpr_ci": [
+                0.6853129557584889,
+                0.9872777847521093
+              ]
+            },
+            "deserialization": {
+              "fn": 2,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.11696979849974075
+              ],
+              "n": 38,
+              "score": 0.7777777777777778,
+              "tn": 29,
+              "too_few": false,
+              "tp": 7,
+              "tpr": 0.7777777777777778,
+              "tpr_ci": [
+                0.45258896910698887,
+                0.9367748928821533
+              ]
+            },
+            "hash": {
+              "fn": 46,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.06017185214208986
+              ],
+              "n": 106,
+              "score": 0.0,
+              "tn": 60,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.07707356308558039
+              ]
+            },
+            "ldapi": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 20,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "pathtraver": {
+              "fn": 4,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.05132795219689034
+              ],
+              "n": 118,
+              "score": 0.9148936170212766,
+              "tn": 71,
+              "too_few": false,
+              "tp": 43,
+              "tpr": 0.9148936170212766,
+              "tpr_ci": [
+                0.8006846221303541,
+                0.9664058765420744
+              ]
+            },
+            "redirect": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.22809537235419838
+              ],
+              "n": 24,
+              "score": 1.0,
+              "tn": 13,
+              "too_few": false,
+              "tp": 11,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.7411670330319684,
+                1.0
+              ]
+            },
+            "securecookie": {
+              "fn": 16,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2588329669680317
+              ],
+              "n": 27,
+              "score": 0.0,
+              "tn": 11,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.1936076805344365
+              ]
+            },
+            "sqli": {
+              "fn": 0,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.2991450484195441
+              ],
+              "n": 11,
+              "score": 1.0,
+              "tn": 9,
+              "too_few": true,
+              "tp": 2,
+              "tpr": 1.0,
+              "tpr_ci": [
+                0.34238022750665303,
+                1.0
+              ]
+            },
+            "trustbound": {
+              "fn": 14,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 26,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                1.3877787807814457e-17,
+                0.2153108027376358
+              ]
+            },
+            "weakrand": {
+              "fn": 69,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                0.0,
+                0.023590176902824132
+              ],
+              "n": 228,
+              "score": 0.0,
+              "tn": 159,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                3.469446951953614e-18,
+                0.05273725818905173
+              ]
+            },
+            "xpathi": {
+              "fn": 5,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                3.469446951953614e-18,
+                0.037719990121680605
+              ],
+              "n": 130,
+              "score": 0.84375,
+              "tn": 98,
+              "too_few": false,
+              "tp": 27,
+              "tpr": 0.84375,
+              "tpr_ci": [
+                0.682458504024696,
+                0.9313557971749429
+              ]
+            },
+            "xss": {
+              "fn": 1,
+              "fp": 5,
+              "fpr": 0.1282051282051282,
+              "fpr_ci": [
+                0.056028175369713926,
+                0.26705743379745456
+              ],
+              "n": 62,
+              "score": 0.8283166109253066,
+              "tn": 34,
+              "too_few": false,
+              "tp": 22,
+              "tpr": 0.9565217391304348,
+              "tpr_ci": [
+                0.7900884492974114,
+                0.9922833338565469
+              ]
+            },
+            "xxe": {
+              "fn": 8,
+              "fp": 0,
+              "fpr": 0.0,
+              "fpr_ci": [
+                2.7755575615628914e-17,
+                0.24249400665524085
+              ],
+              "n": 20,
+              "score": 0.0,
+              "tn": 12,
+              "too_few": false,
+              "tp": 0,
+              "tpr": 0.0,
+              "tpr_ci": [
+                0.0,
+                0.32440756488388023
+              ]
+            }
+          },
+          "overall": {
+            "fn": 166,
+            "fp": 12,
+            "fpr": 0.02181818181818182,
+            "fpr_ci": [
+              0.01252415057724045,
+              0.03774557621420906
+            ],
+            "n": 861,
+            "score": 0.44441976030400465,
+            "tn": 538,
+            "too_few": false,
+            "tp": 145,
+            "tpr": 0.4662379421221865,
+            "tpr_ci": [
+              0.4115447649399203,
+              0.5217549978084167
+            ]
+          }
+        }
+      }
+    }
+  },
+  "provenance": {
+    "ablate": [],
+    "command": [
+      "scripts/run_taint_benchmark.py",
+      "run",
+      "--suite",
+      "all",
+      "--frozen",
+      "taint-freeze-v1",
+      "--detectors",
+      "aegis,semgrep,bandit,ruff,codeql",
+      "--output",
+      "benchmarks/results/taint-2026-12-04"
+    ],
+    "engine_commit": "6d48c38091fa09b14037ce6cac8743e26aafc4f1",
+    "engine_dirty": false,
+    "engine_version": "0.6.1",
+    "frozen": "taint-freeze-v1",
+    "frozen_commit": "6d48c38091fa09b14037ce6cac8743e26aafc4f1",
+    "hardware": {
+      "cpus": 8,
+      "machine": "arm64",
+      "system": "Darwin"
+    },
+    "post_freeze": false,
+    "post_freeze_diff": "",
+    "python": "3.13.0",
+    "role": "held-out"
+  },
+  "split": "heldout",
+  "suite": "ablation"
+}

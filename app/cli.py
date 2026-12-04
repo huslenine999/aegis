@@ -271,6 +271,65 @@ def run_restore(
     )
 
 
+def _run_taint(args) -> int:
+    from .taint import TaintConfig, analyze_project
+    from .taint.fuse import emit_target_cases, export_fused, fuse
+    from .taint.policy import check_cases, infer_policy, load_policy
+    from .taint.report import explain, to_dict, to_json, to_sarif, to_text
+
+    try:
+        if args.taint_command == "explain":
+            print(explain(json.loads(Path(args.report).read_text()), args.fingerprint), end="")
+            return EXIT_ALLOWED
+        if args.taint_command == "fuse":
+            fused = fuse(json.loads(Path(args.static).read_text()), json.loads(Path(args.dynamic).read_text()))
+            exit_code, manifest = export_fused(fused, args.output)
+            print(", ".join(f"{verdict} {count}" for verdict, count in fused["counts"].items()))
+            print(f"Signed evidence: {manifest}")
+            return exit_code
+        if args.taint_command == "policy" and args.policy_command == "infer":
+            Path(args.output).write_text(infer_policy(Path(args.path)))
+            print(f"Draft policy written to {args.output} (approved_by: null; review before use)")
+            return EXIT_ALLOWED
+        if args.taint_command == "policy":
+            cases = json.loads(Path(args.cases).read_text())["cases"]
+            mismatches = check_cases(load_policy(Path(args.policy)), cases, seed=args.seed)
+            print("\n".join(mismatches) or f"policy agrees with {len(cases)}/{len(cases)} cases")
+            return EXIT_BLOCKED if mismatches else EXIT_ALLOWED
+        assume: dict[str, object] = {}
+        for item in args.assume:
+            key, sep, raw = item.partition("=")
+            if not sep or not key:
+                raise ValueError(f"--assume needs KEY=VALUE, got {item!r}")
+            try:
+                assume[key] = json.loads(raw)
+            except json.JSONDecodeError:
+                assume[key] = raw
+        policy = load_policy(Path(args.policy)) if args.policy else None
+        ablate = frozenset(filter(None, args.ablate.split(",")))
+        report = analyze_project(Path(args.path), TaintConfig(assume=assume), policy=policy, ablate=ablate)
+        if args.output:
+            Path(args.output).mkdir(parents=True, exist_ok=True)
+            (Path(args.output) / "taint-report.json").write_text(to_json(report))
+        if args.sarif:
+            Path(args.sarif).write_text(json.dumps(to_sarif(report), indent=2, sort_keys=True) + "\n")
+        if args.emit_target_cases:
+            if policy is None:
+                raise ValueError("--emit-target-cases needs --policy with a fixtures block")
+            target = emit_target_cases(to_dict(report), policy)
+            if target is None:
+                print("No authorization suspects: no target cases written.", file=sys.stderr)
+            else:
+                Path(args.emit_target_cases).write_text(json.dumps(target, indent=2) + "\n")
+                print(f"{len(target['cases'])} target case(s) written to {args.emit_target_cases} (reviewed: false)",
+                      file=sys.stderr)
+        print(to_json(report) if args.json else to_text(report), end="")
+    except (ValueError, OSError, KeyError) as exc:
+        print(f"Aegis taint error: {exc}", file=sys.stderr)
+        return EXIT_OPERATIONAL_ERROR
+    return EXIT_BLOCKED if any(f.confidence == "HIGH" for f in report.findings) else EXIT_ALLOWED
+
+
 def main():
     parser = argparse.ArgumentParser(description="Aegis DevSecOps Console CLI Scanner")
     subparsers = parser.add_subparsers(dest="command")
@@ -300,6 +359,12 @@ def main():
         action="store_true",
         default=None,
         help="Fail with exit code 2 when a requested scanner cannot complete reliably",
+    )
+    scan_parser.add_argument("--no-strict", dest="strict", action="store_false", help="Opt out of a configured strict mode")
+    scan_parser.add_argument("--changed", action="store_true", help="Reuse cached taint summaries of unchanged code")
+    scan_parser.add_argument(
+        "--push-refs-stdin", action="store_true",
+        help="Read git pre-push refs from stdin; an analysis limit in a pushed file is an error under --strict",
     )
     scan_parser.add_argument(
         "--fast",
@@ -362,6 +427,11 @@ def main():
     bac_run.add_argument("--mode", choices=("fixed", "vulnerable"), required=True, help="Explicit synthetic lab variant")
     bac_benchmark = bac_commands.add_parser("benchmark", help="Evaluate paired fixed/vulnerable lab trials")
     bac_freeze = bac_commands.add_parser("freeze", help="Sign a local study definition without running the lab")
+    bac_verify = bac_commands.add_parser("verify", help="Check a reviewed numeric-loopback API against its permission target file")
+    bac_verify.add_argument("--target", required=True, help="Reviewed JSON target file (schema_version 2)")
+    bac_verify.add_argument("--allow-writes", action="store_true", help="Run state-changing cases; the target must be disposable")
+    bac_verify.add_argument("--output", help="Output directory (new or empty)")
+    bac_verify.add_argument("--json", action="store_true", help="Print the complete machine-readable research report")
     for command in (bac_benchmark, bac_freeze):
         command.add_argument("--repeats", type=int, default=3, help="Paired repeats (1–20; repeated trials are not independent cases)")
     bac_benchmark.add_argument("--protocol", help="Signed study-protocol.json; refuse input/software drift before starting")
@@ -370,11 +440,41 @@ def main():
         command.add_argument("--split", choices=("development", "evaluation", "all"), default="all" if command is bac_run else "evaluation")
         command.add_argument("--output", help="Output directory (run/freeze: new/empty; benchmark: parent for a unique experiment)")
         command.add_argument("--json", action="store_true", help="Print the complete machine-readable research report")
+    taint_parser = subparsers.add_parser("taint", help="Static taint analysis of Python web code")
+    taint_commands = taint_parser.add_subparsers(dest="taint_command", required=True)
+    taint_scan = taint_commands.add_parser("scan", help="Find request data reaching injection sinks")
+    taint_scan.add_argument("path", help="Project directory (parsed only, never imported)")
+    taint_scan.add_argument("--assume", action="append", default=[], metavar="KEY=VALUE", help="Constant to fold, e.g. app.vuln=1")
+    taint_scan.add_argument("--policy", help="Intent policy (aegis-authz.yml) for authorization analysis")
+    taint_scan.add_argument("--ablate", default="", metavar="LEVERS",
+                            help="Evaluation only: comma list of kinds,guards,dnf,interproc,assume to switch off")
+    taint_scan.add_argument("--json", action="store_true", help="Print taint-report.json to stdout")
+    taint_scan.add_argument("--sarif", help="Write SARIF 2.1.0 with codeFlows to this file")
+    taint_scan.add_argument("--output", help="Directory for taint-report.json")
+    taint_scan.add_argument("--emit-target-cases", metavar="FILE",
+                            help="Write a `bac verify` target (reviewed: false) for every authorization suspect")
+    taint_fuse = taint_commands.add_parser("fuse", help="Fuse static findings with a `bac verify` report (signed)")
+    taint_fuse.add_argument("--static", required=True, help="taint-report.json")
+    taint_fuse.add_argument("--dynamic", required=True, help="bac verify report.json")
+    taint_fuse.add_argument("--output", required=True, help="New or empty directory for taint-fused.json")
+    taint_explain = taint_commands.add_parser("explain", help="Show the flow of one finding")
+    taint_explain.add_argument("fingerprint", help="Fingerprint or unique prefix")
+    taint_explain.add_argument("--report", default="taint-report.json", help="taint-report.json to read")
+    taint_policy = taint_commands.add_parser("policy", help="Intent policy tools")
+    policy_commands = taint_policy.add_subparsers(dest="policy_command", required=True)
+    policy_check = policy_commands.add_parser("check", help="Compare a policy with a case list's expected decisions")
+    policy_check.add_argument("--policy", required=True, help="aegis-authz.yml")
+    policy_check.add_argument("--cases", required=True, help="Case list, e.g. rules/bac-matrix-v2.json")
+    policy_check.add_argument("--seed", default="lab", help="Fixture ownership the cases refer to (lab)")
+    policy_infer = policy_commands.add_parser("infer", help="Draft a policy from routes and ORM models")
+    policy_infer.add_argument("path", help="Project directory (parsed only, never imported)")
+    policy_infer.add_argument("--output", required=True, help="Draft aegis-authz.yml to write")
     subparsers.add_parser("version", help="Print Aegis version")
 
     args = parser.parse_args()
 
     if args.command == "scan":
+        push_refs = sys.stdin.read() if args.push_refs_stdin else None
         try:
             if args.json or args.quiet:
                 sink = sys.stderr if args.json else open(os.devnull, "w")
@@ -395,6 +495,8 @@ def main():
                             sarif=args.sarif,
                             strict=args.strict,
                             codeql_sarif=args.codeql_sarif,
+                            changed=args.changed,
+                            push_refs=push_refs,
                             return_summary=True,
                         )
                 finally:
@@ -416,6 +518,8 @@ def main():
                 sarif=args.sarif,
                 strict=args.strict,
                 codeql_sarif=args.codeql_sarif,
+                changed=args.changed,
+                push_refs=push_refs,
             )
         except Exception as exc:
             error_summary = {
@@ -475,18 +579,21 @@ def main():
         from .bac import load_matrix, run_research
         from .bac_benchmark import run_benchmark
         from .bac_reports import freeze_protocol
+        from .bac_target import load_target, run_target
 
         try:
-            matrix = load_matrix(args.matrix)
-            if args.bac_command == "run":
+            if args.bac_command == "verify":
+                output = args.output or str(Path.cwd() / ".aegis" / "bac-verify" / uuid.uuid4().hex)
+                result = run_target(target=load_target(args.target), allow_writes=args.allow_writes, output_dir=output)
+            elif args.bac_command == "run":
                 output = args.output or str(Path.cwd() / ".aegis" / "bac-runs" / uuid.uuid4().hex)
-                result = run_research(mode=args.mode, matrix=matrix, split=args.split, output_dir=output)
+                result = run_research(mode=args.mode, matrix=load_matrix(args.matrix), split=args.split, output_dir=output)
             elif args.bac_command == "freeze":
                 output = args.output or str(Path.cwd() / ".aegis" / "bac-protocols" / uuid.uuid4().hex)
-                result = freeze_protocol(matrix=matrix, split=args.split, repeats=args.repeats, output_dir=output)
+                result = freeze_protocol(matrix=load_matrix(args.matrix), split=args.split, repeats=args.repeats, output_dir=output)
             else:
                 output = args.output or str(Path.cwd() / ".aegis" / "bac-benchmarks")
-                result = run_benchmark(matrix=matrix, split=args.split, repeats=args.repeats, output_dir=output,
+                result = run_benchmark(matrix=load_matrix(args.matrix), split=args.split, repeats=args.repeats, output_dir=output,
                                        **({"protocol": args.protocol} if args.protocol is not None else {}))
         except (ValueError, OSError, RuntimeError) as exc:
             result = {"status": "error", "exit_code": EXIT_OPERATIONAL_ERROR, "error": str(exc)}
@@ -499,6 +606,8 @@ def main():
             label = "Signed protocol" if args.bac_command == "freeze" else "Signed evidence"
             print(f"{label}: {result['manifest_path']}")
         return result.get("exit_code", EXIT_OPERATIONAL_ERROR)
+    elif args.command == "taint":
+        return _run_taint(args)
     elif args.command == "version":
         print(get_package_version())
         return 0

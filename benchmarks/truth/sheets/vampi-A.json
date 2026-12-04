@@ -1,0 +1,251 @@
+{
+  "schema_version": 1,
+  "target": "vampi",
+  "repo": "VAmPI",
+  "commit": "f16052dce83f05847133ec98f01c5193a41de7d8",
+  "labeler": "A",
+  "modes": [
+    "vuln=0",
+    "vuln=1"
+  ],
+  "endpoints": [
+    {
+      "endpoint": "DELETE /users/v1/{username}",
+      "handlers": [
+        {
+          "handler": "api_views.users.delete_user",
+          "file": "api_views/users.py",
+          "line": 206
+        }
+      ],
+      "labels": {
+        "vuln=1": null,
+        "vuln=0": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /",
+      "handlers": [
+        {
+          "handler": "api_views.main.basic",
+          "file": "api_views/main.py",
+          "line": 14
+        }
+      ],
+      "labels": {
+        "vuln=1": null,
+        "vuln=0": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /books/v1",
+      "handlers": [
+        {
+          "handler": "api_views.books.get_all_books",
+          "file": "api_views/books.py",
+          "line": 12
+        }
+      ],
+      "labels": {
+        "vuln=1": null,
+        "vuln=0": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /books/v1/{book_title}",
+      "handlers": [
+        {
+          "handler": "api_views.books.get_by_title",
+          "file": "api_views/books.py",
+          "line": 45
+        }
+      ],
+      "labels": {
+        "vuln=1": null,
+        "vuln=0": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /createdb",
+      "handlers": [
+        {
+          "handler": "api_views.main.populate_db",
+          "file": "api_views/main.py",
+          "line": 6
+        }
+      ],
+      "labels": {
+        "vuln=1": null,
+        "vuln=0": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /me",
+      "handlers": [
+        {
+          "handler": "api_views.users.me",
+          "file": "api_views/users.py",
+          "line": 28
+        }
+      ],
+      "labels": {
+        "vuln=1": null,
+        "vuln=0": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /users/v1",
+      "handlers": [
+        {
+          "handler": "api_views.users.get_all_users",
+          "file": "api_views/users.py",
+          "line": 19
+        }
+      ],
+      "labels": {
+        "vuln=1": null,
+        "vuln=0": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /users/v1/_debug",
+      "handlers": [
+        {
+          "handler": "api_views.users.debug",
+          "file": "api_views/users.py",
+          "line": 24
+        }
+      ],
+      "labels": {
+        "vuln=1": null,
+        "vuln=0": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "GET /users/v1/{username}",
+      "handlers": [
+        {
+          "handler": "api_views.users.get_by_username",
+          "file": "api_views/users.py",
+          "line": 45
+        }
+      ],
+      "labels": {
+        "vuln=1": null,
+        "vuln=0": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /books/v1",
+      "handlers": [
+        {
+          "handler": "api_views.books.add_new_book",
+          "file": "api_views/books.py",
+          "line": 17
+        }
+      ],
+      "labels": {
+        "vuln=1": null,
+        "vuln=0": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /users/v1/login",
+      "handlers": [
+        {
+          "handler": "api_views.users.login_user",
+          "file": "api_views/users.py",
+          "line": 85
+        }
+      ],
+      "labels": {
+        "vuln=1": null,
+        "vuln=0": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "POST /users/v1/register",
+      "handlers": [
+        {
+          "handler": "api_views.users.register_user",
+          "file": "api_views/users.py",
+          "line": 52
+        }
+      ],
+      "labels": {
+        "vuln=1": null,
+        "vuln=0": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "PUT /users/v1/{username}/email",
+      "handlers": [
+        {
+          "handler": "api_views.users.update_email",
+          "file": "api_views/users.py",
+          "line": 132
+        }
+      ],
+      "labels": {
+        "vuln=1": null,
+        "vuln=0": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    },
+    {
+      "endpoint": "PUT /users/v1/{username}/password",
+      "handlers": [
+        {
+          "handler": "api_views.users.update_password",
+          "file": "api_views/users.py",
+          "line": 179
+        }
+      ],
+      "labels": {
+        "vuln=1": null,
+        "vuln=0": null
+      },
+      "allow": null,
+      "reason": "",
+      "lines": []
+    }
+  ]
+}

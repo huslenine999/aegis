@@ -1,0 +1,846 @@
+{
+  "commits": 30,
+  "provenance": {
+    "ablate": [],
+    "command": [
+      "scripts/run_taint_benchmark.py",
+      "run",
+      "--suite",
+      "speed",
+      "--frozen",
+      "taint-freeze-v1",
+      "--output",
+      "benchmarks/results/taint-2026-12-04-speed"
+    ],
+    "engine_commit": "3755ed31821b2161a10a712aebc23f5b5c10f1f1",
+    "engine_dirty": false,
+    "engine_version": "0.6.1",
+    "frozen": "taint-freeze-v1",
+    "frozen_commit": "6d48c38091fa09b14037ce6cac8743e26aafc4f1",
+    "hardware": {
+      "cpus": 8,
+      "machine": "arm64",
+      "system": "Darwin"
+    },
+    "post_freeze": false,
+    "post_freeze_diff": "",
+    "python": "3.13.0",
+    "role": "held-out"
+  },
+  "repositories": {
+    "VAmPI": {
+      "cache_bytes": 40176,
+      "median_changed_seconds": 0.076,
+      "median_full_seconds": 0.093,
+      "p95_changed_seconds": 0.11,
+      "peak_rss_mb": 40.3,
+      "pushes": [
+        {
+          "changed_seconds": 0.065,
+          "commit": "025337112cae960c68f567ebe80b0555675a6729",
+          "full_seconds": 0.086,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.064,
+          "commit": "70746ef757ccfe9b693558134429ba942cac65f6",
+          "full_seconds": 0.083,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.062,
+          "commit": "dae1513463a5c3a9198d68e27ec9030038076f5e",
+          "full_seconds": 0.085,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.065,
+          "commit": "0d878b7f789e029a89f5e7a489def17ead62288f",
+          "full_seconds": 0.088,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.065,
+          "commit": "c0beac591941e7f14ca0dcc84f43ef20328ba115",
+          "full_seconds": 0.088,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.095,
+          "commit": "8bc7678240d2d63f1f5ffbbaa9160f31e9fb4e41",
+          "full_seconds": 0.088,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.084,
+          "commit": "51f07810705c42df3428768820f3897a05e79be6",
+          "full_seconds": 0.09,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.097,
+          "commit": "c3f45c068e2225b3506c74b079f664519763c1e1",
+          "full_seconds": 0.089,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.067,
+          "commit": "dc3746967ca92558d18e95df6d8b90aa24fc57b8",
+          "full_seconds": 0.093,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.094,
+          "commit": "2edee579fec75958e800b624a759bf7b6f5c0768",
+          "full_seconds": 0.093,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.069,
+          "commit": "df675231c680af1be259bf124e0bf4028991858a",
+          "full_seconds": 0.099,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.068,
+          "commit": "8d72211b4b0f4c288dc828baf797b185dabdab6e",
+          "full_seconds": 0.091,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.07,
+          "commit": "7eb7843f1828ad4e79ea37d92920dae9ffdff1aa",
+          "full_seconds": 0.096,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.079,
+          "commit": "129e739276c4538898bcf2d29f4d2d162df6f8a0",
+          "full_seconds": 0.09,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.071,
+          "commit": "703405f06387daf7838c396cace5535485cef248",
+          "full_seconds": 0.091,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.097,
+          "commit": "f795e217a61e4de5fe5c91a29be577d01f3bc61c",
+          "full_seconds": 0.09,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.073,
+          "commit": "9392f223eb874083287bb811677b66875c81370a",
+          "full_seconds": 0.09,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.075,
+          "commit": "999e10e42386232873baacae8e089094dd568615",
+          "full_seconds": 0.093,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.079,
+          "commit": "b8b31cde3ee58074715e60e5575f91d6f22a14fa",
+          "full_seconds": 0.095,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.072,
+          "commit": "d9fed08fbec8747e5bab1c53c001e0fd80ff8ebb",
+          "full_seconds": 0.096,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.077,
+          "commit": "2c504db1cd647e6da95aea9e18cac9400fb2953f",
+          "full_seconds": 0.151,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.078,
+          "commit": "0a5555de955edc604d4e5c50d70cc7bb10662e96",
+          "full_seconds": 0.097,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.076,
+          "commit": "1449f9b198c783c77dfa09b0b316f9f8df77289a",
+          "full_seconds": 0.094,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.116,
+          "commit": "beca4615d1bc947825a5e5bd8a9275c2a7cbda6a",
+          "full_seconds": 0.097,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.075,
+          "commit": "65f49aa90db191c862d5fb359bd9558638a2ad26",
+          "full_seconds": 0.095,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.078,
+          "commit": "d42800d01aa11c4242d913a644f337ac960e6e34",
+          "full_seconds": 0.095,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.105,
+          "commit": "c41096526d4094b2301bef5e5dd8e5ed4786af4e",
+          "full_seconds": 0.098,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.077,
+          "commit": "242c75f0b04d020e438c5046e45d52aef6ba753d",
+          "full_seconds": 0.099,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.11,
+          "commit": "1713b54b601ad29582581eeda4b31fceb1319874",
+          "full_seconds": 0.102,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.076,
+          "commit": "f16052dce83f05847133ec98f01c5193a41de7d8",
+          "full_seconds": 0.1,
+          "incremental_equals_full": true
+        }
+      ]
+    },
+    "dvpwa": {
+      "cache_bytes": 46044,
+      "median_changed_seconds": 0.062,
+      "median_full_seconds": 0.0865,
+      "p95_changed_seconds": 0.095,
+      "peak_rss_mb": 40.3,
+      "pushes": [
+        {
+          "changed_seconds": 0.059,
+          "commit": "e9aa69ece319c62762fde641f31ecceba6b94868",
+          "full_seconds": 0.083,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.057,
+          "commit": "ea6ff4aefe5c38292e0c1fd0614719f4bb2d5ca0",
+          "full_seconds": 0.086,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.061,
+          "commit": "8ecfa2f92d95769bcfef5ed80e32f2bac3089f6c",
+          "full_seconds": 0.094,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.064,
+          "commit": "16db61875fb77d535833a97b8eb91d6c06310119",
+          "full_seconds": 0.091,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.065,
+          "commit": "2f855d6dd19e6dbc499f3610d346df5eeb996b1a",
+          "full_seconds": 0.083,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.059,
+          "commit": "1cdd16698ed775bff9aedc4a95dcd1588cdbbff1",
+          "full_seconds": 0.087,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.092,
+          "commit": "feef74f76000e23faed178a8f64867c68cfec53c",
+          "full_seconds": 0.086,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.095,
+          "commit": "5ee2dc23502bcedcbc9ca1f6fce21f9137d4fe8c",
+          "full_seconds": 0.087,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.062,
+          "commit": "69ed91f416610826539ab5b01d708121db6b7a90",
+          "full_seconds": 0.094,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.067,
+          "commit": "be6c9404e8f6565229fc737fad3dbcde3c64f9c3",
+          "full_seconds": 0.089,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.062,
+          "commit": "25a2eba3aa64d8f765651852e079a5c5a6b4154b",
+          "full_seconds": 0.086,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.066,
+          "commit": "21238f215edc2dfed48d3917a16aeeb934385f59",
+          "full_seconds": 0.086,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.062,
+          "commit": "b11d0415f86cc2285158d2f07c81cd9777d8fffb",
+          "full_seconds": 0.084,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.062,
+          "commit": "a1d8f89fac2e57093189853c6527c2b01fc1d9c1",
+          "full_seconds": 0.087,
+          "incremental_equals_full": true
+        }
+      ]
+    },
+    "full-stack-fastapi-template": {
+      "cache_bytes": 116788,
+      "median_changed_seconds": 0.1945,
+      "median_full_seconds": 0.318,
+      "p95_changed_seconds": 0.215,
+      "peak_rss_mb": 51.6,
+      "pushes": [
+        {
+          "changed_seconds": 0.19,
+          "commit": "041807b94674e041efa5a50cceb205e9b4c96979",
+          "full_seconds": 0.313,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.192,
+          "commit": "cb740b656d7a0a6c5e12c7bf8e50343ec94ee9c7",
+          "full_seconds": 0.311,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.19,
+          "commit": "f07a4917b8b8c4bf4ed867c5b6c6da69bde2de3a",
+          "full_seconds": 0.325,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.206,
+          "commit": "938191aa87c5a19a1a11c0960e074546a37a6df5",
+          "full_seconds": 0.341,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.197,
+          "commit": "aae80fe6bf2008e4c594dc0738da62b812731ab2",
+          "full_seconds": 0.315,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.193,
+          "commit": "38b1c706ee995f8d318b5da80813f4a5aba0932c",
+          "full_seconds": 0.339,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.195,
+          "commit": "6225e082cbef8bcb6cc4c081ca917bc5252caa4a",
+          "full_seconds": 0.317,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.195,
+          "commit": "d0af00bf3c432f76f8f177ee9dd735318d50aca2",
+          "full_seconds": 0.321,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.204,
+          "commit": "f991c04374f7fb6c0852b59a830a1365698f3231",
+          "full_seconds": 0.331,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.191,
+          "commit": "d58735ff124b73ffce9c03ed0609440ffd1916e7",
+          "full_seconds": 0.316,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.189,
+          "commit": "7dd155369717374d21dcdf84049d3559c105f1ea",
+          "full_seconds": 0.317,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.199,
+          "commit": "82080c9c7241656c52d59e3c3b2d18199dd448e3",
+          "full_seconds": 0.332,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.198,
+          "commit": "5e5b158d730e01a2dcb993a571c9c09a28501240",
+          "full_seconds": 0.311,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.214,
+          "commit": "5af813a47820370c0af54e735fc74b73e124d12d",
+          "full_seconds": 0.311,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.188,
+          "commit": "fb9dcb0a789bf55ce0a5a1219813da23f4d94d52",
+          "full_seconds": 0.312,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.19,
+          "commit": "5cdc56bb2a81e38ecea26cb25e55e93b5f51c2f4",
+          "full_seconds": 0.309,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.196,
+          "commit": "1bbfc36a0ba329f4eec0bdbcd7dc32ce99f4eb25",
+          "full_seconds": 0.313,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.188,
+          "commit": "3ecbabf77142d595263ae5d5586ca06c6ca8c72a",
+          "full_seconds": 0.337,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.188,
+          "commit": "7e53197e3f209cd83e147f0a09f2a14562d3644c",
+          "full_seconds": 0.31,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.19,
+          "commit": "1762adac607a1b29cfc4da129557780beea71616",
+          "full_seconds": 0.312,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.328,
+          "commit": "754ff56c5a91ef5abcc8af20fef2bd632140cc3f",
+          "full_seconds": 0.309,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.188,
+          "commit": "ea741e7de7c93cbab633febf15ce0a1976a89149",
+          "full_seconds": 0.319,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.208,
+          "commit": "b4082487d2bdf83deaadfed8fa87e4f6b8429117",
+          "full_seconds": 0.323,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.215,
+          "commit": "e99fbaeba3b55190156ebae525ad9d481d76677e",
+          "full_seconds": 0.323,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.195,
+          "commit": "96d9db1272401a6fb4a7ab0c2b2e48379e0bf9ee",
+          "full_seconds": 0.325,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.205,
+          "commit": "f27b4721507824e57ebd0286ff1a84d82e83bf59",
+          "full_seconds": 0.325,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.192,
+          "commit": "0007f609ec8467c913283f44660f5e50257a6d7a",
+          "full_seconds": 0.362,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.191,
+          "commit": "7257e606cb94eada1dca40173e2b7f99dd549bc6",
+          "full_seconds": 0.31,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.194,
+          "commit": "99e9ec1ec1f758dc7991ff012c9be7b5fca0f276",
+          "full_seconds": 0.321,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.204,
+          "commit": "b1125d8839482cb7bbae603ddc6d0081bf87532e",
+          "full_seconds": 0.33,
+          "incremental_equals_full": true
+        }
+      ]
+    },
+    "microblog": {
+      "cache_bytes": 88032,
+      "median_changed_seconds": 0.1055,
+      "median_full_seconds": 0.106,
+      "p95_changed_seconds": 0.209,
+      "peak_rss_mb": 50.5,
+      "pushes": [
+        {
+          "changed_seconds": 0.003,
+          "commit": "23b3fc85d407f8c68c95efd8a29dd053467708c5",
+          "full_seconds": 0.001,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.003,
+          "commit": "5d4559227a7f215251ed1dcd15f884443109e153",
+          "full_seconds": 0.002,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.007,
+          "commit": "04dfcfbe58aa63a3574c1ce5dc0b9db223afa1fa",
+          "full_seconds": 0.005,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.024,
+          "commit": "d86cf37713471ea29853d4210a5fd5808fbfee78",
+          "full_seconds": 0.024,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.039,
+          "commit": "854708a5f3c55e40e07013fe11b7cae9642e1593",
+          "full_seconds": 0.031,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.043,
+          "commit": "5ce31603d8ff33795e4e3ca36aa075088aa46942",
+          "full_seconds": 0.04,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.052,
+          "commit": "bba4b01d3b4118bfce6aac3ff858688ea6c9bbda",
+          "full_seconds": 0.047,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.086,
+          "commit": "790dc4572bf59f7a173cce04b706d79f85627931",
+          "full_seconds": 0.09,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.097,
+          "commit": "5a60dad89bb94dce9455a13776d6d7fdb813f5f4",
+          "full_seconds": 0.09,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.106,
+          "commit": "e8c492c0a00b8d07c871f03887ba80262d61736d",
+          "full_seconds": 0.105,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.068,
+          "commit": "2373a01069df0bb27ed8dbbf78826cb56bb0f962",
+          "full_seconds": 0.102,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.105,
+          "commit": "10740f4a5fbe436918b9b93da1b561d75bc49912",
+          "full_seconds": 0.104,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.114,
+          "commit": "bab91b7e7b8b4d646ba101d516fef5f809988eb3",
+          "full_seconds": 0.107,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.118,
+          "commit": "b00c6902f130fb7ea483f0f81aeac53e9a4e95c2",
+          "full_seconds": 0.115,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.129,
+          "commit": "a1d4f2800e3253e726000ada371f52b39e346907",
+          "full_seconds": 0.124,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.145,
+          "commit": "62584d3b031d4cd46d5602fa2487a21ba12cfd46",
+          "full_seconds": 0.135,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.144,
+          "commit": "7f7c99a2935c78fd3750f56e952483de35d18b16",
+          "full_seconds": 0.137,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.153,
+          "commit": "f1b2b6f54c4cb63d2e2e100ab71ed7286d0b5404",
+          "full_seconds": 0.142,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.091,
+          "commit": "c1943a1c4d8aa86763bb0fd4980a321e9242153e",
+          "full_seconds": 0.137,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.146,
+          "commit": "6a4e5b0c0151f4c300fd738b118c5aed601b7562",
+          "full_seconds": 0.135,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.177,
+          "commit": "88d52181dc0f4960a4dfe9cc9e323631a34e7408",
+          "full_seconds": 0.164,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.209,
+          "commit": "b11f0b62d6a4709ac349105a23c167fd778fd64e",
+          "full_seconds": 0.191,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.233,
+          "commit": "1cacb966923c1483fc2cd1560c9b8351a162cee7",
+          "full_seconds": 0.224,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.15,
+          "commit": "a975ef64864354867c88e0ed3a17ba7d17dca752",
+          "full_seconds": 0.242,
+          "incremental_equals_full": true
+        }
+      ]
+    },
+    "pygoat": {
+      "cache_bytes": 162783,
+      "median_changed_seconds": 0.36750000000000005,
+      "median_full_seconds": 0.4355,
+      "p95_changed_seconds": 0.583,
+      "peak_rss_mb": 80.8,
+      "pushes": [
+        {
+          "changed_seconds": 0.421,
+          "commit": "7afef1abdca7361be4a52b6a864ddf9ac650493d",
+          "full_seconds": 0.379,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.275,
+          "commit": "22f2e7c3da6f956e4cb5fe59d1935111e4f746ee",
+          "full_seconds": 0.382,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.274,
+          "commit": "e0513ed229739faf2c70a2e7bf5a6a413977bb93",
+          "full_seconds": 0.377,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.335,
+          "commit": "2f7419a622e9ead1004cb239fc3033f717a183ba",
+          "full_seconds": 0.385,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.273,
+          "commit": "60b1f9e98843adf1e0239e06d6157372707cebcd",
+          "full_seconds": 0.377,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.275,
+          "commit": "055a04825ca7e4dc4af473b30b7982cc8978d1fe",
+          "full_seconds": 0.377,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.322,
+          "commit": "9e5bafd38af45e26258983bfb75ca78a8261e6d7",
+          "full_seconds": 0.39,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.297,
+          "commit": "e94a249fdde48eced1dca9e4e5d82c350f9a055b",
+          "full_seconds": 0.384,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.282,
+          "commit": "411f9e9c32623fbe799b0b4fffecd768b0f250d3",
+          "full_seconds": 0.379,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.448,
+          "commit": "538976c2823f853694e382998d33e5b2fce25f91",
+          "full_seconds": 0.382,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.274,
+          "commit": "1835bd83fbc213d9fc5c83951159bde2f7305e1e",
+          "full_seconds": 0.386,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.431,
+          "commit": "3b3fad5a5d98a59e811692555a651c206c8a5d6d",
+          "full_seconds": 0.454,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.303,
+          "commit": "4ff80b409c2c0de07cf6b3f141fffef116fc2d37",
+          "full_seconds": 0.412,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.297,
+          "commit": "f359315b69828b3820604e161016cac280f4445a",
+          "full_seconds": 0.421,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.487,
+          "commit": "94d6b71b647382f75f36bf4043df32f02732d513",
+          "full_seconds": 0.417,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.302,
+          "commit": "7bb76dbd49f107dcfb81dc5b4e6a56d3d42ab94d",
+          "full_seconds": 0.43,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.443,
+          "commit": "bfd2e4a10cdca6d40a58ac8a85dc2178b75e3c01",
+          "full_seconds": 0.441,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.583,
+          "commit": "712a79a61e810736e02e76b990b54e1bf4405256",
+          "full_seconds": 0.471,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.332,
+          "commit": "e41cdeca62bc2f7575af897dce8fe639a3e87561",
+          "full_seconds": 0.445,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.527,
+          "commit": "42c81429a06fed699f1daf443b69fa207f3ee355",
+          "full_seconds": 0.473,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.412,
+          "commit": "7bc2d0d3143885f65998480b688b653be370ec25",
+          "full_seconds": 0.466,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.341,
+          "commit": "beacf39c80441f4346c899c28a472abf01647d8c",
+          "full_seconds": 0.532,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.409,
+          "commit": "ea2d7151bfc6534faee9f31dc39b364f36d8c553",
+          "full_seconds": 0.468,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.4,
+          "commit": "bb12d6603be3655d2e7ebe49e7d37d5e35684592",
+          "full_seconds": 0.535,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.406,
+          "commit": "b8ac9eed36930506c32bdcd5387a517f7f6d8327",
+          "full_seconds": 0.466,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.404,
+          "commit": "45abfbccbcf3aca3807f726ba70cdc50707a860c",
+          "full_seconds": 0.465,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.394,
+          "commit": "d4532f490da294903ce321197ad29a5fe3b732ad",
+          "full_seconds": 0.472,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.335,
+          "commit": "2fb0c600245f50670e8b9233c784afe61e8b340b",
+          "full_seconds": 0.468,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.6,
+          "commit": "cf4f274c4cfc6d08449014ddca628229ff05b9d3",
+          "full_seconds": 0.49,
+          "incremental_equals_full": true
+        },
+        {
+          "changed_seconds": 0.497,
+          "commit": "19d17cc8874861142b330636d068bbde54e86b85",
+          "full_seconds": 0.471,
+          "incremental_equals_full": true
+        }
+      ]
+    }
+  },
+  "suite": "speed"
+}

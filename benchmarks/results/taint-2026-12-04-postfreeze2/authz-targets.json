@@ -1,0 +1,550 @@
+{
+  "provenance": {
+    "ablate": [],
+    "command": [
+      "scripts/run_taint_benchmark.py",
+      "run",
+      "--suite",
+      "authz-targets",
+      "--frozen",
+      "taint-freeze-v1",
+      "--post-freeze",
+      "--detectors",
+      "aegis,semgrep,bandit,ruff,codeql",
+      "--output",
+      "/private/tmp/claude-501/s/860926697091/scratchpad/wt-post2/out/authz"
+    ],
+    "engine_commit": "1ff98e9fbf4786cc4568e7b8c3ab7718e29b43d6",
+    "engine_dirty": false,
+    "engine_version": "0.6.1",
+    "frozen": "taint-freeze-v1",
+    "frozen_commit": "6d48c38091fa09b14037ce6cac8743e26aafc4f1",
+    "hardware": {
+      "cpus": 8,
+      "machine": "arm64",
+      "system": "Darwin"
+    },
+    "post_freeze": true,
+    "post_freeze_diff": "app/taint/authz.py                   | 36 +++++++++++++++++++++++++++++++-----\n app/taint/engine.py                  |  6 +++++-\n rules/taint/policies/dvpwa.authz.yml | 10 +++++-----\n rules/taint/policies/vampi.authz.yml |  6 +++---\n 4 files changed, 44 insertions(+), 14 deletions(-)",
+    "python": "3.13.0",
+    "role": "held-out"
+  },
+  "suite": "authz-targets",
+  "targets": {
+    "dvpwa": {
+      "errors": {},
+      "injection": {
+        "default": {
+          "aegis-all": {
+            "documented": 1,
+            "false_alarms": [],
+            "found": [
+              "POST /students/"
+            ],
+            "missed": []
+          },
+          "aegis-high": {
+            "documented": 1,
+            "false_alarms": [],
+            "found": [],
+            "missed": [
+              "POST /students/"
+            ]
+          },
+          "bandit": {
+            "documented": 1,
+            "false_alarms": [],
+            "found": [
+              "POST /students/"
+            ],
+            "missed": []
+          },
+          "codeql": {
+            "documented": 1,
+            "false_alarms": [],
+            "found": [],
+            "missed": [
+              "POST /students/"
+            ]
+          },
+          "ruff": {
+            "documented": 1,
+            "false_alarms": [],
+            "found": [
+              "POST /students/"
+            ],
+            "missed": []
+          },
+          "semgrep": {
+            "documented": 1,
+            "false_alarms": [],
+            "found": [],
+            "missed": [
+              "POST /students/"
+            ]
+          }
+        }
+      },
+      "modes": {
+        "default": {
+          "aegis": {
+            "all": {
+              "endpoints": 12,
+              "exact_label_agreement": 11,
+              "false_alarms": [
+                "POST /students/{student_id}/evaluate/{course_id}"
+              ],
+              "found": [],
+              "missed": [],
+              "opaque": []
+            },
+            "high": {
+              "endpoints": 12,
+              "exact_label_agreement": 11,
+              "false_alarms": [
+                "POST /students/{student_id}/evaluate/{course_id}"
+              ],
+              "found": [],
+              "missed": [],
+              "opaque": []
+            },
+            "unlabeled_findings": []
+          },
+          "bandit": {
+            "any_finding": [],
+            "endpoints": 12,
+            "false_alarms": [],
+            "found": [],
+            "missed": []
+          },
+          "codeql": {
+            "any_finding": [],
+            "endpoints": 12,
+            "false_alarms": [],
+            "found": [],
+            "missed": []
+          },
+          "ruff": {
+            "any_finding": [],
+            "endpoints": 12,
+            "false_alarms": [],
+            "found": [],
+            "missed": []
+          },
+          "semgrep": {
+            "any_finding": [],
+            "endpoints": 12,
+            "false_alarms": [],
+            "found": [],
+            "missed": []
+          }
+        }
+      },
+      "policy_approved_by": "Khuslen Gan-Ochir",
+      "policy_hash": "d59f04e69a447cca336cdba2f63c9b1f7dfab98ddb27c986ca53841d8a86918c",
+      "tools": {
+        "bandit": {
+          "seconds": 0.136,
+          "version": "1.8.6"
+        },
+        "codeql": {
+          "image": "aegis-codeql@sha256:4dab23a4a0dc17ee7571102202cc98e1b2e9357d70420c374c1b54e00ef4c8a5",
+          "sarif_sha256": "9693fb09a6267012c033bd4cb392d838533b9c0d9775b9171281f045e1496982",
+          "suite": "codeql/python-queries:codeql-suites/python-security-extended.qls"
+        },
+        "ruff": {
+          "seconds": 0.047,
+          "version": "0.15.17"
+        },
+        "semgrep": {
+          "aegis_rules_sha256": "6fbfdd884b402b0b6a7e950266ae1c2acf51140f748622183ec3b808b2b52e92",
+          "p_python_sha256": "de5bc79d074c3b4146338a0bf95830406f169bd91ac590a2f1ef111f162e23f5",
+          "seconds": 6.473,
+          "version": "1.179.0"
+        }
+      },
+      "truth_sha256": "1ef2db0801663cbed6ce52e246de109475c9a6e9028362182f1983f318436085"
+    },
+    "fastapi-template": {
+      "errors": {},
+      "injection": {
+        "default": {
+          "aegis-all": {
+            "documented": 0,
+            "false_alarms": [],
+            "found": [],
+            "missed": []
+          },
+          "aegis-high": {
+            "documented": 0,
+            "false_alarms": [],
+            "found": [],
+            "missed": []
+          },
+          "bandit": {
+            "documented": 0,
+            "false_alarms": [],
+            "found": [],
+            "missed": []
+          },
+          "codeql": {
+            "documented": 0,
+            "false_alarms": [],
+            "found": [],
+            "missed": []
+          },
+          "ruff": {
+            "documented": 0,
+            "false_alarms": [],
+            "found": [],
+            "missed": []
+          },
+          "semgrep": {
+            "documented": 0,
+            "false_alarms": [],
+            "found": [],
+            "missed": []
+          }
+        }
+      },
+      "modes": {
+        "default": {
+          "aegis": {
+            "all": {
+              "endpoints": 23,
+              "exact_label_agreement": 23,
+              "false_alarms": [],
+              "found": [],
+              "missed": [],
+              "opaque": []
+            },
+            "high": {
+              "endpoints": 23,
+              "exact_label_agreement": 23,
+              "false_alarms": [],
+              "found": [],
+              "missed": [],
+              "opaque": []
+            },
+            "unlabeled_findings": []
+          },
+          "bandit": {
+            "any_finding": [],
+            "endpoints": 23,
+            "false_alarms": [],
+            "found": [],
+            "missed": []
+          },
+          "codeql": {
+            "any_finding": [],
+            "endpoints": 23,
+            "false_alarms": [],
+            "found": [],
+            "missed": []
+          },
+          "ruff": {
+            "any_finding": [],
+            "endpoints": 23,
+            "false_alarms": [],
+            "found": [],
+            "missed": []
+          },
+          "semgrep": {
+            "any_finding": [],
+            "endpoints": 23,
+            "false_alarms": [],
+            "found": [],
+            "missed": []
+          }
+        }
+      },
+      "policy_approved_by": "Khuslen Gan-Ochir",
+      "policy_hash": "eac67c32e7d69b697d0603842c5696116edead59a773cff01e6da5b3cd508823",
+      "tools": {
+        "bandit": {
+          "seconds": 0.219,
+          "version": "1.8.6"
+        },
+        "codeql": {
+          "image": "aegis-codeql@sha256:4dab23a4a0dc17ee7571102202cc98e1b2e9357d70420c374c1b54e00ef4c8a5",
+          "sarif_sha256": "9ddd4841e1e3dfe0c82cb9f84ecd34ec417c41be2a9d6710b0228e850f93d114",
+          "suite": "codeql/python-queries:codeql-suites/python-security-extended.qls"
+        },
+        "ruff": {
+          "seconds": 0.045,
+          "version": "0.15.17"
+        },
+        "semgrep": {
+          "aegis_rules_sha256": "6fbfdd884b402b0b6a7e950266ae1c2acf51140f748622183ec3b808b2b52e92",
+          "p_python_sha256": "de5bc79d074c3b4146338a0bf95830406f169bd91ac590a2f1ef111f162e23f5",
+          "seconds": 3.343,
+          "version": "1.179.0"
+        }
+      },
+      "truth_sha256": "ca6d2695082641364445b629c5a926f4df79e18d2f5159db41e65bdf7bc1b282"
+    },
+    "vampi": {
+      "errors": {},
+      "injection": {
+        "vuln=0": {
+          "aegis-all": {
+            "documented": 0,
+            "false_alarms": [],
+            "found": [],
+            "missed": []
+          },
+          "aegis-high": {
+            "documented": 0,
+            "false_alarms": [],
+            "found": [],
+            "missed": []
+          },
+          "bandit": {
+            "documented": 0,
+            "false_alarms": [
+              "GET /users/v1/{username}"
+            ],
+            "found": [],
+            "missed": []
+          },
+          "codeql": {
+            "documented": 0,
+            "false_alarms": [],
+            "found": [],
+            "missed": []
+          },
+          "ruff": {
+            "documented": 0,
+            "false_alarms": [
+              "GET /users/v1/{username}"
+            ],
+            "found": [],
+            "missed": []
+          },
+          "semgrep": {
+            "documented": 0,
+            "false_alarms": [
+              "GET /users/v1/{username}"
+            ],
+            "found": [],
+            "missed": []
+          }
+        },
+        "vuln=1": {
+          "aegis-all": {
+            "documented": 1,
+            "false_alarms": [],
+            "found": [
+              "GET /users/v1/{username}"
+            ],
+            "missed": []
+          },
+          "aegis-high": {
+            "documented": 1,
+            "false_alarms": [],
+            "found": [
+              "GET /users/v1/{username}"
+            ],
+            "missed": []
+          },
+          "bandit": {
+            "documented": 1,
+            "false_alarms": [],
+            "found": [
+              "GET /users/v1/{username}"
+            ],
+            "missed": []
+          },
+          "codeql": {
+            "documented": 1,
+            "false_alarms": [],
+            "found": [],
+            "missed": [
+              "GET /users/v1/{username}"
+            ]
+          },
+          "ruff": {
+            "documented": 1,
+            "false_alarms": [],
+            "found": [
+              "GET /users/v1/{username}"
+            ],
+            "missed": []
+          },
+          "semgrep": {
+            "documented": 1,
+            "false_alarms": [],
+            "found": [
+              "GET /users/v1/{username}"
+            ],
+            "missed": []
+          }
+        }
+      },
+      "modes": {
+        "vuln=0": {
+          "aegis": {
+            "all": {
+              "endpoints": 14,
+              "exact_label_agreement": 14,
+              "false_alarms": [],
+              "found": [
+                "GET /users/v1/_debug"
+              ],
+              "missed": [],
+              "opaque": []
+            },
+            "high": {
+              "endpoints": 14,
+              "exact_label_agreement": 14,
+              "false_alarms": [],
+              "found": [
+                "GET /users/v1/_debug"
+              ],
+              "missed": [],
+              "opaque": []
+            },
+            "unlabeled_findings": []
+          },
+          "bandit": {
+            "any_finding": [],
+            "endpoints": 14,
+            "false_alarms": [],
+            "found": [],
+            "missed": [
+              "GET /users/v1/_debug"
+            ]
+          },
+          "codeql": {
+            "any_finding": [
+              "PUT /users/v1/{username}/email"
+            ],
+            "endpoints": 14,
+            "false_alarms": [],
+            "found": [],
+            "missed": [
+              "GET /users/v1/_debug"
+            ]
+          },
+          "ruff": {
+            "any_finding": [],
+            "endpoints": 14,
+            "false_alarms": [],
+            "found": [],
+            "missed": [
+              "GET /users/v1/_debug"
+            ]
+          },
+          "semgrep": {
+            "any_finding": [],
+            "endpoints": 14,
+            "false_alarms": [],
+            "found": [],
+            "missed": [
+              "GET /users/v1/_debug"
+            ]
+          }
+        },
+        "vuln=1": {
+          "aegis": {
+            "all": {
+              "endpoints": 14,
+              "exact_label_agreement": 14,
+              "false_alarms": [],
+              "found": [
+                "GET /books/v1/{book_title}",
+                "GET /users/v1/_debug",
+                "PUT /users/v1/{username}/password"
+              ],
+              "missed": [],
+              "opaque": []
+            },
+            "high": {
+              "endpoints": 14,
+              "exact_label_agreement": 14,
+              "false_alarms": [],
+              "found": [
+                "GET /books/v1/{book_title}",
+                "GET /users/v1/_debug",
+                "PUT /users/v1/{username}/password"
+              ],
+              "missed": [],
+              "opaque": []
+            },
+            "unlabeled_findings": []
+          },
+          "bandit": {
+            "any_finding": [],
+            "endpoints": 14,
+            "false_alarms": [],
+            "found": [],
+            "missed": [
+              "GET /books/v1/{book_title}",
+              "GET /users/v1/_debug",
+              "PUT /users/v1/{username}/password"
+            ]
+          },
+          "codeql": {
+            "any_finding": [
+              "PUT /users/v1/{username}/email"
+            ],
+            "endpoints": 14,
+            "false_alarms": [],
+            "found": [],
+            "missed": [
+              "GET /books/v1/{book_title}",
+              "GET /users/v1/_debug",
+              "PUT /users/v1/{username}/password"
+            ]
+          },
+          "ruff": {
+            "any_finding": [],
+            "endpoints": 14,
+            "false_alarms": [],
+            "found": [],
+            "missed": [
+              "GET /books/v1/{book_title}",
+              "GET /users/v1/_debug",
+              "PUT /users/v1/{username}/password"
+            ]
+          },
+          "semgrep": {
+            "any_finding": [],
+            "endpoints": 14,
+            "false_alarms": [],
+            "found": [],
+            "missed": [
+              "GET /books/v1/{book_title}",
+              "GET /users/v1/_debug",
+              "PUT /users/v1/{username}/password"
+            ]
+          }
+        }
+      },
+      "policy_approved_by": "Khuslen Gan-Ochir",
+      "policy_hash": "0376b525532298055708b6e9ad479f577e81a76df855e205989ca548c599b04f",
+      "tools": {
+        "bandit": {
+          "seconds": 0.128,
+          "version": "1.8.6"
+        },
+        "codeql": {
+          "image": "aegis-codeql@sha256:4dab23a4a0dc17ee7571102202cc98e1b2e9357d70420c374c1b54e00ef4c8a5",
+          "sarif_sha256": "481bcac354ffbde20949f9462c5ca844185f46e50b29cd19b53c37225784ad5e",
+          "suite": "codeql/python-queries:codeql-suites/python-security-extended.qls"
+        },
+        "ruff": {
+          "seconds": 0.048,
+          "version": "0.15.17"
+        },
+        "semgrep": {
+          "aegis_rules_sha256": "6fbfdd884b402b0b6a7e950266ae1c2acf51140f748622183ec3b808b2b52e92",
+          "p_python_sha256": "de5bc79d074c3b4146338a0bf95830406f169bd91ac590a2f1ef111f162e23f5",
+          "seconds": 3.089,
+          "version": "1.179.0"
+        }
+      },
+      "truth_sha256": "f33810c56702bdfff2e94bb3cdff88476d31b686d39ecf5dc4175b843b175945"
+    }
+  }
+}

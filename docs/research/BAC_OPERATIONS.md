@@ -9,7 +9,8 @@ research design, bug patterns, metrics, and limitations are in
 Install Aegis in the normal project environment first. No new dependencies,
 cloud account, Redis instance, or external scanner service is required for BAC
 research. Commands start an owned ephemeral lab, use loopback only, and stop
-the lab when the run ends. There is no target-URL option.
+the lab when the run ends. `run` and `benchmark` have no target-URL option;
+`verify` (below) takes a reviewed target file.
 
 ```sh
 aegis bac run --mode fixed --split development --output ./output/bac-fixed
@@ -34,6 +35,37 @@ subrun is expected to find violations and return 1. That does not make its
 benchmark trial fail. Black-box method misclassifications are reported, but
 do not determine the benchmark exit code. Do not interpret a successful benchmark as
 a deployment approval or a claim that the vulnerable app is safe.
+
+## Verify an API you started yourself
+
+`aegis bac verify --target FILE` runs permission cases against a loopback API
+described by a JSON target file (`schema_version: 2`). It uses HTTP only: no
+snapshots and no oracle. Verdicts come from the `differential` and `read-back`
+methods. A denied request is a violation if its response equals the owner's
+response (GET only) or if the owner's re-read of `readback_path` changed.
+
+```sh
+export AEGIS_BAC_ALICE='Bearer ...' AEGIS_BAC_BOB='Bearer ...'
+aegis bac verify --target ./target.json --output ./output/bac-verify
+```
+
+- `base_url` must be `http://127.0.0.1:<port>`: no other host, scheme, path,
+  or credentials. Redirects are never followed.
+- Actor tokens are read from the environment variables named in the file
+  (`value_env`), never from the file, and are redacted from the evidence.
+  An actor set to `null` sends no credential.
+- Set `"reviewed": true` only after a human checked the cases. An unreviewed
+  file is refused.
+- Non-GET cases change state on a vulnerable target and are refused unless you
+  pass `--allow-writes`. Use it only on a disposable target. `verify` never
+  resets state, so give state-changing cases different objects.
+- Exit code 0: no violation. 1: violation. 2: operational error, including any
+  inconclusive case (redirect, 429, 5xx, 401 for a credentialed actor, a failed
+  owner reference read, or a denied response that is not a JSON object).
+- Known limit: a denied response that leaks data but differs from the owner's
+  response (the lab's `export` cases) is `no_violation`.
+
+Evidence is exported and signed like `run`.
 
 ## Freeze a final evaluation definition
 

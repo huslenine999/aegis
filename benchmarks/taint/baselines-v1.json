@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "description": "Pinned E1 baselines (plan §13.4). A run refuses a tool whose version or rule snapshot differs. Point AEGIS_SEMGREP / AEGIS_BANDIT / AEGIS_RUFF at the binaries if PATH has others.",
+  "semgrep": {"version": "1.179.0", "p_python_url": "https://semgrep.dev/c/p/python", "p_python_sha256": "de5bc79d074c3b4146338a0bf95830406f169bd91ac590a2f1ef111f162e23f5", "p_python_fetched": "2026-12-03", "aegis_rules": "rules/semgrep_rules.yaml"},
+  "bandit": {"version": "1.8.6"},
+  "ruff": {"version": "0.15.17", "select": "S"},
+  "codeql": {"image_env": "AEGIS_CODEQL_IMAGE", "suite": "codeql/python-queries:codeql-suites/python-security-extended.qls", "license": "academic research use"},
+  "pysa": {"status": "cut", "reason": "plan §17 step 6; see TAINT_DECISIONS.md Stream B"}
+}

@@ -1,0 +1,91 @@
+# Modeled propagation (plan §6.7). keep: USER flows receiver/args -> return without an
+# assumption. wrap: the result is a structured query object (shape WRAPPED).
+keep_calls:
+  - builtins.str
+  - builtins.bytes
+  - builtins.repr
+  - builtins.list
+  - builtins.dict
+  - builtins.tuple
+  - builtins.set
+  - builtins.sorted
+  - builtins.reversed
+  - builtins.format
+  - os.path.join
+  - os.path.realpath
+  - os.path.abspath
+  - os.path.normpath
+  - os.path.expanduser
+  - pathlib.Path
+  - pathlib.PurePath
+  - base64.b64decode
+  - base64.urlsafe_b64decode
+  - base64.b64encode
+  - binascii.unhexlify
+  - urllib.parse.unquote
+  - urllib.parse.unquote_plus
+  - urllib.parse.urljoin
+  - urllib.parse.urlparse
+  - urllib.parse.urlsplit
+  - json.loads
+  - json.dumps
+  - yaml.safe_load
+  - ast.literal_eval
+  - copy.copy
+  - copy.deepcopy
+keep_methods: [
+  values, items, keys, copy, decode, encode, strip, lstrip, rstrip,
+  lower, upper, title, capitalize, casefold, replace, split, rsplit, splitlines, partition, join,
+  format, format_map, removeprefix, removesuffix, ljust, rjust, zfill, center, expandtabs,
+  read, readline, readlines, getvalue, resolve, absolute, joinpath, with_name, with_suffix,
+]
+# Container lookups: the result is an element (receiver) or the default, never the key.
+lookup_methods: [get, getlist, pop, setdefault]
+# Container mutators: the arguments flow into the receiver (whole object).
+store_methods: [append, extend, insert, add, update, appendleft, extendleft, write, writelines]
+# Typed keyed stores / loads: the leading N constant arguments are keys (`conf.set(s, k, v)` -> conf[s][k]).
+keyed_stores: {configparser.ConfigParser.set: 2, configparser.RawConfigParser.set: 2}
+keyed_loads: {configparser.ConfigParser.get: 2, configparser.RawConfigParser.get: 2}
+wrap_calls: [sqlalchemy.select, sqlalchemy.insert, sqlalchemy.update, sqlalchemy.delete, sqlalchemy.text, sqlalchemy.sql.text, sqlmodel.select, django.db.models.Q, django.db.models.F]
+wrap_methods: [where, filter, filter_by, exclude, order_by, values_list, bindparams]
+# Return types for local type inference (constructor or factory -> type; Type.method -> type).
+returns:
+  sqlite3.connect: sqlite3.Connection
+  sqlite3.Connection: sqlite3.Connection
+  sqlite3.Connection.cursor: sqlite3.Cursor
+  sqlite3.Connection.execute: sqlite3.Cursor
+  psycopg.connect: psycopg.Connection
+  psycopg.Connection.cursor: psycopg.Cursor
+  psycopg2.connect: psycopg2.extensions.connection
+  psycopg2.extensions.connection.cursor: psycopg2.extensions.cursor
+  pymysql.connect: pymysql.connections.Connection
+  pymysql.connections.Connection.cursor: pymysql.cursors.Cursor
+  django.db.connection.cursor: django.db.backends.utils.CursorWrapper
+  sqlalchemy.create_engine: sqlalchemy.Engine
+  sqlalchemy.Engine.connect: sqlalchemy.Connection
+  sqlalchemy.Engine.begin: sqlalchemy.Connection
+  sqlalchemy.orm.Session: sqlalchemy.orm.Session
+  sqlmodel.Session: sqlalchemy.orm.Session
+  requests.Session: requests.Session
+  requests.session: requests.Session
+  httpx.Client: httpx.Client
+  httpx.AsyncClient: httpx.AsyncClient
+  aiohttp.ClientSession: aiohttp.ClientSession
+  jinja2.Environment: jinja2.Environment
+  jinja2.sandbox.SandboxedEnvironment: jinja2.sandbox.SandboxedEnvironment
+  pathlib.Path: pathlib.Path
+  pathlib.PurePath: pathlib.PurePath
+  pathlib.Path.resolve: pathlib.Path
+  pathlib.Path.absolute: pathlib.Path
+  pathlib.Path.joinpath: pathlib.Path
+  configparser.ConfigParser: configparser.ConfigParser
+  configparser.RawConfigParser: configparser.RawConfigParser
+  ldap3.Connection: ldap3.Connection
+  ldap.initialize: ldap.ldapobject.LDAPObject
+  ldap.ldapobject.LDAPObject: ldap.ldapobject.LDAPObject
+  ldap.ldapobject.SimpleLDAPObject: ldap.ldapobject.LDAPObject
+  lxml.etree.parse: lxml.etree._ElementTree
+  lxml.etree.fromstring: lxml.etree._Element
+  lxml.etree.XML: lxml.etree._Element
+  lxml.etree.HTML: lxml.etree._Element
+  lxml.etree._ElementTree.getroot: lxml.etree._Element

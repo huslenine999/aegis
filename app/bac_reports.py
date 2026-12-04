@@ -37,11 +37,13 @@ _BENCHMARK_CASE_COLUMNS = (
     ("actor", "Actor"), ("operation", "Operation"), ("resource", "Resource"),
     ("expected_violation", "Seeded violation"), ("prediction", "Oracle (enhanced)"),
     ("baseline_prediction", "HTTP-status-only"), ("differential_prediction", "Differential"),
-    ("content_leak_prediction", "Content-leak"), ("http_status", "HTTP status"), ("reason", "Reason"),
+    ("content_leak_prediction", "Content-leak"), ("readback_prediction", "Read-back"),
+    ("combined_prediction", "Differential+Read-back"), ("http_status", "HTTP status"), ("reason", "Reason"),
 )
 _BENCHMARK_SCOPE = (
     "Enhanced is the instrumented oracle (private markers and state snapshots); it validates the seeded labels. "
-    "HTTP-status-only, differential, and content-leak are black-box methods; each is a same-trace ablation, not an independent scanner. "
+    "HTTP-status-only, differential, content-leak, and read-back are black-box methods; each is a same-trace ablation, not an independent scanner. "
+    "Read-back compares the owner's view of the target before and after the denied request. "
     "One synthetic lab corpus; repeats are not independent samples or evidence of real-world accuracy. "
     "Undefined rates have no denominator; accuracy excludes inconclusive attempts, so report coverage alongside it."
 )
@@ -166,7 +168,8 @@ def _benchmark_csvs(report: dict) -> dict[str, str]:
         "case-results.csv": _csv(
             (*identity, "trial_run_id", "mode", "repeat", "id", "split", "actor", "operation", "resource",
              "expected_allowed", "expected_violation", "prediction", "baseline_prediction",
-             "differential_prediction", "content_leak_prediction", "http_status",
+             "differential_prediction", "content_leak_prediction", "readback_prediction",
+             "combined_prediction", "http_status",
              "duration_seconds", "reason"),
             [{**row, **identity} for row in report.get("results", [])],
         ),

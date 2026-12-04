@@ -371,6 +371,18 @@ def apply_suppressions(
             ]
             write_json_fn(codeql_path, codeql, safe_output=safe_output)
 
+    taint_path = scan_dir / "taint-report.json"
+    if taint_path.exists() and read_json_fn and write_json_fn:
+        taint = read_json_fn(taint_path)
+        if isinstance(taint, dict) and isinstance(taint.get("findings"), list):
+            taint["findings"] = [
+                item for item in taint["findings"]
+                if not (isinstance(item, dict) and suppress_item(
+                    "Taint", item, rule_keys=("rule_id",), path_keys=("path",), line=item.get("line"),
+                ))
+            ]
+            write_json_fn(taint_path, taint, safe_output=safe_output)
+
     osv_path = scan_dir / "osv-report.json"
     if osv_path.exists() and read_json_fn and write_json_fn:
         osv = read_json_fn(osv_path)

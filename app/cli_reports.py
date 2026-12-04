@@ -121,6 +121,19 @@ def write_sarif_report(
                     }
                 }],
                 **({"partialFingerprints": {"aegisOccurrence/v1": issue["occurrence"]}} if issue.get("occurrence") else {}),
+                **({"codeFlows": [{"threadFlows": [{"locations": [
+                    {
+                        "location": {
+                            "physicalLocation": {
+                                "artifactLocation": {"uri": step["file"]},
+                                "region": {"startLine": max(int(step["line"]), 1)},
+                            },
+                            "message": {"text": step["note"]},
+                        },
+                        "kinds": ["assumption"] if step.get("assumed") else [step["role"]],
+                    }
+                    for step in issue["flow"]
+                ]}]}]} if tool_name == "Taint" and issue.get("flow") else {}),
                 "properties": {
                     "tool": tool_name,
                     "severity": severity,

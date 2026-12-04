@@ -1,0 +1,112 @@
+# USER sources (plan §9.1). Name/attribute chains match by prefix, anywhere in project code.
+request_attributes:
+  - flask.request.args
+  - flask.request.form
+  - flask.request.values
+  - flask.request.json
+  - flask.request.get_json
+  - flask.request.data
+  - flask.request.get_data
+  - flask.request.files
+  - flask.request.headers
+  - flask.request.cookies
+  - flask.request.view_args
+  - flask.request.stream
+  - flask.request.query_string
+# Request data read through a `request` parameter (Django / DRF / aiohttp), matched by expression
+# shape on any variable of that name; a call (`request.post()`) matches by its function.
+request_shapes:
+  - request.GET
+  - request.POST
+  - request.body
+  - request.FILES
+  - request.META
+  - request.COOKIES
+  - request.headers
+  - request.data
+  - request.query_params
+  - self.request.GET
+  - self.request.POST
+  - self.request.body
+  - self.request.data
+  - self.request.query_params
+  - self.request.args
+  - self.request.form
+  - self.request.values
+  - self.request.cookies
+  - self.request.headers
+  - self.request.files
+  - self.request.json
+  - request.match_info
+  - request.query
+  - request.rel_url
+  - request.cookies
+  - request.post
+  - request.json
+  - request.text
+  - request.read
+  - request.content
+# Route frameworks whose handler parameters carry request data.
+handler_frameworks: [flask, fastapi, connexion, django]
+# Parameter annotations that remove USER (FastAPI / Pydantic coercion).
+safe_types:
+  - builtins.int
+  - builtins.float
+  - builtins.bool
+  - uuid.UUID
+  - datetime.date
+  - datetime.datetime
+  - datetime.time
+  - datetime.timedelta
+  - decimal.Decimal
+  - typing.Literal
+  - typing_extensions.Literal
+# Parameter annotations whose whole object is request data.
+request_types:
+  - fastapi.Request
+  - fastapi.requests.Request
+  - starlette.requests.Request
+# Parameter annotations that are framework objects, not request data.
+framework_types:
+  - fastapi.Response
+  - fastapi.BackgroundTasks
+  - fastapi.WebSocket
+  - starlette.responses.Response
+  - starlette.background.BackgroundTasks
+  - sqlalchemy.orm.Session
+  - sqlmodel.Session
+# Flask URL converters that coerce the value.
+safe_converters: [int, float, uuid]
+# FastAPI parameter markers whose `pattern` / `regex` keyword can sanitize.
+pattern_markers: [fastapi.Path, fastapi.Query, fastapi.Body, fastapi.Header, fastapi.Cookie, fastapi.Form, pydantic.Field]
+# Classes an anchored safe-character pattern cleans.
+pattern_cleans: [sql, cmd, path]
+# Principal sources (plan §7.1); the policy and `taint.principal_sources` add expressions.
+principal:
+  names: [flask_login.current_user, flask_login.utils.current_user, flask_jwt_extended.current_user, flask.g.user]
+  calls: [flask_jwt_extended.get_jwt_identity, flask_jwt_extended.utils.get_jwt_identity]
+  exprs: ["get_current_user()", "get_current_active_user()", "get_current_active_superuser()", "request.user", "self.request.user"]
+  authn_decorators:
+    - flask_login.login_required
+    - flask_login.utils.login_required
+    - flask_jwt_extended.jwt_required
+    - flask_jwt_extended.view_decorators.jwt_required
+    - django.contrib.auth.decorators.login_required
+  authn_bases: [django.contrib.auth.mixins.LoginRequiredMixin]
+  # Flask-HTTPAuth instances: `@auth.login_required` is AUTHN on entry, `auth.current_user()` the principal.
+  httpauth: [flask_httpauth.HTTPTokenAuth, flask_httpauth.HTTPBasicAuth, flask_httpauth.MultiAuth]
+  admin_decorators: [django.contrib.admin.views.decorators.staff_member_required]
+  test_decorators: [django.contrib.auth.decorators.user_passes_test]     # user_passes_test(f): f(principal) decides
+  permission_decorators: [django.contrib.auth.decorators.permission_required]  # AUTHN plus a non-binding check
+  # DRF permission classes (plan §7.6): any / authenticated / admin / authenticated_writes (reads open).
+  drf_permissions:
+    rest_framework.permissions.AllowAny: any
+    rest_framework.permissions.IsAuthenticated: authenticated
+    rest_framework.permissions.IsAdminUser: admin
+    rest_framework.permissions.IsAuthenticatedOrReadOnly: authenticated_writes
+  drf_default: [rest_framework.permissions.AllowAny]
+  role_fields: {admin: [is_admin, is_superuser, is_staff]}
+  authn_fields: [is_authenticated]
+# Framework constants folded in conditions.
+constants:
+  rest_framework.permissions.SAFE_METHODS: [GET, HEAD, OPTIONS]

@@ -1,0 +1,12 @@
+ghsa_id,detector,error
+GHSA-wvm9-9g5j-623f,aegis,fix: RecursionError: maximum recursion depth exceeded
+GHSA-wvm9-9g5j-623f,codeql,fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable.
+GHSA-4744-96p5-mp2j,codeql,fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable.
+GHSA-w5xq-c4pf-ghq7,aegis,fix: RecursionError: maximum recursion depth exceeded
+GHSA-w5xq-c4pf-ghq7,codeql,fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable.
+GHSA-c78w-2q4r-68r7,codeql,fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable.
+GHSA-g8gc-6c4h-jg86,codeql,fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable.
+GHSA-2h84-3crq-vgfj,codeql,fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable.
+GHSA-h65g-jfqg-2w6m,codeql,fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable.
+GHSA-hxp3-63hc-5366,codeql,fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable.
+GHSA-xv5p-fjw5-vrj6,codeql,fix: CodeQLScanError: Required CodeQL languages or query suites are unavailable.
