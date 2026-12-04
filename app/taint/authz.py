@@ -22,6 +22,7 @@ import json
 import re
 from collections import Counter
 from collections.abc import Iterator
+from dataclasses import replace
 from typing import Any
 
 from app.taint.callgraph import Function, _params, own_nodes
@@ -29,6 +30,7 @@ from app.taint.frameworks.django import is_drf
 from app.taint.cfg import CFG, EXIT, RAISE, build_cfg, reachable_edges
 from app.taint.consts import UNKNOWN, assumption_lookup, evaluate, prune
 from app.taint.dominance import Dominance
+from app.taint.engine import ALL
 from app.taint.guards import DNF, FALSE, TRUE, Atom, Vocab, binds, classify, conj, disj, lit, render, text
 from app.taint.model import Finding, Kind, Route, Step
 from app.taint.policy import AuthzPolicy, Operation, normalize_path
@@ -95,7 +97,8 @@ class Scope:
                  returns_principal: bool, vocab: Vocab, depth: int) -> None:
         self.az, self.cg, self.fn, self.vocab, self.depth = az, az.cg, fn, vocab, depth
         self.file = fn.module.path
-        base = assumption_lookup(az.cg, fn, az.e.config.assume)
+        ablated = "assume" in az.e.ablate
+        base = (lambda _expr: UNKNOWN) if ablated else assumption_lookup(az.cg, fn, az.e.config.assume)
 
         def lookup(expr: ast.expr) -> object:
             if isinstance(expr, ast.Name) and expr.id in consts and az.cg.defining_scope(fn, expr.id) is fn:
@@ -108,7 +111,7 @@ class Scope:
 
         self.lookup = lookup
         self.consts = consts
-        self.cfg = self._cut_noreturn(prune(build_cfg(fn.node), lookup))
+        self.cfg = self._cut_noreturn(build_cfg(fn.node) if ablated else prune(build_cfg(fn.node), lookup))
         self.dom = Dominance(self.cfg)
         self.node_of = self._node_map()
         self.branches = [n.id for n in self.cfg.nodes if n.kind == "branch" and self.dom.idom[n.id] is not None]
@@ -167,13 +170,17 @@ class Scope:
             self._regions[key] = self.dom.allow_region(branch, label)
         return self._regions[key]
 
+    def target(self, call: ast.Call) -> str | None:
+        """The project function `call` resolves to; None for other calls, and for all under the interproc ablation."""
+        target = self.cg.resolve(self.fn, call.func)[0]
+        return target if target in self.cg.functions and "interproc" not in self.az.e.ablate else None
+
     def calls_at(self) -> dict[int, list[ast.Call]]:
         if self._calls is None:
             self._calls = {}
             for call in own_nodes(self.fn.node):
                 if isinstance(call, ast.Call) and id(call) in self.node_of:
-                    target = self.cg.resolve(self.fn, call.func)[0]
-                    if target in self.cg.functions or self._object_check(call):
+                    if self.target(call) or self._object_check(call):
                         self._calls.setdefault(self.node_of[id(call)], []).append(call)
         return self._calls
 
@@ -247,6 +254,9 @@ class Scope:
             return frozenset({("principal", "")})
         if self.objref(expr):
             return frozenset({("objref",)})
+        if ("kinds" in self.az.e.ablate and isinstance(expr, ast.Call)
+                and ALL in self.az.e.models.sanitizers.get(self.cg.qualify(self.fn, expr.func) or "", ())):
+            return EMPTY  # one USER kind: int(ref) cleans it
         node = self.node_of.get(id(expr)) if stamp else None
         if isinstance(expr, ast.Name):
             return self._stamp(self.env.get(expr.id, EMPTY), node)
@@ -290,8 +300,8 @@ class Scope:
         return frozenset(out)
 
     def _returned(self, call: ast.Call) -> Tags | None:
-        target = self.cg.resolve(self.fn, call.func)[0]
-        if target not in self.cg.functions or target.endswith(".__init__"):
+        target = self.target(call)
+        if target is None or target.endswith(".__init__"):
             return None
         callee = self.callee(call, target)
         return frozenset(t for t in callee.returns() if t[0] != "data") if callee else EMPTY
@@ -540,8 +550,8 @@ class Scope:
         return value if isinstance(value, ast.Call) else None
 
     def call_condition(self, call: ast.Call, truth: bool, depth: int) -> DNF:
-        target = self.cg.resolve(self.fn, call.func)[0]
-        if target in self.cg.functions and not target.endswith(".__init__"):
+        target = self.target(call)
+        if target and not target.endswith(".__init__"):
             callee = self.callee(call, target)
             return callee.returns_bool(truth) if callee else lit(Atom("OPAQUE", text(call), truth))
         parts = [*([call.func.value] if isinstance(call.func, ast.Attribute) else []), *call.args, *(k.value for k in call.keywords)]
@@ -585,8 +595,8 @@ class Scope:
             view = self.cg._enclosing_class(self.fn)
             obj = frozenset(t for t in self.tags(call.args[1], False) if t[0] != "data")
             return self.az.permissions(self.az.permission_classes(self.fn, view), obj, self.vocab, self.consts.get(METHOD))
-        target = self.cg.resolve(self.fn, call.func)[0]
-        callee = self.callee(call, target, self.principal(call)) if target in self.cg.functions else None
+        target = self.target(call)
+        callee = self.callee(call, target, self.principal(call)) if target else None
         return callee.allow() if callee else TRUE
 
     def _exits(self) -> list[tuple[int, str]]:
@@ -789,6 +799,8 @@ class Authz:
         vocab = self.vocab(op)
         node: Any = fn.node
         refs = set(_PATH_PARAM.findall(normalize_path(route.path)))
+        if "kinds" in self.e.ablate:  # one USER kind: a route converter or type annotation that coerces cleans it
+            refs &= {name for name, (_, cleaned) in self.e.handler_sources(fn).items() if ALL not in cleaned}
         bound: dict[str, Tags] = {a.arg: frozenset({("objref",)}) for a in _params(node) if a.arg in refs}
         entry: list[DNF] = []
         positional = [*node.args.posonlyargs, *node.args.args]
@@ -887,9 +899,15 @@ class Authz:
     def _label(self, scope: Scope, node_id: int, conds: list[tuple[DNF, frozenset]], write: bool, kind: str,
                allow: tuple[str, ...]) -> tuple[str, list[str], int | None] | None:
         best: tuple[str, list[str], int | None] | None = None
+        if "guards" in self.e.ablate:  # no dominance: a binding check anywhere in the handler counts
+            checks = [classify(scope, scope.cfg.nodes[b].ast, t) for b in scope.branches for t in (True, False)]  # type: ignore[arg-type]
+            checks += [scope.call_allow(c) for calls in scope.calls_at().values() for c in calls]
+            if any(binds(d, allow, kind) for check in checks for d in check):
+                return None
         for condition, oids in conds:
             failing = [d for d in condition if not binds(d, allow, kind, oids)]
-            if not failing:
+            if not failing or ("dnf" in self.e.ablate and any(
+                    binds(frozenset({replace(a, positive=True, oids=())}), allow, kind) for d in condition for a in d)):
                 continue
             atoms = [a for d in failing for a in d]
             late = None

@@ -161,10 +161,14 @@ class _Analysis:
         self.cg = engine.cg
         self.fn = fn
         self.file = fn.module.path
-        self.lookup: Lookup = assumption_lookup(self.cg, fn, engine.config.assume)
         nonlocals = {n for node in ast.walk(fn.node) if isinstance(node, ast.Nonlocal) for n in node.names}
         local = frozenset() if isinstance(fn.node, ast.Module) else fn.locals - nonlocals
-        self.cfg = prune(build_cfg(fn.node), self.lookup, local)
+        if "assume" in engine.ablate:
+            self.lookup: Lookup = lambda _expr: UNKNOWN
+            self.cfg = build_cfg(fn.node)
+        else:
+            self.lookup = assumption_lookup(self.cg, fn, engine.config.assume)
+            self.cfg = prune(build_cfg(fn.node), self.lookup, local)
         labels: dict[int, set[str]] = {}
         for a, _, label in self.cfg.edges:
             if self.cfg.nodes[a].kind == "branch" and label in ("T", "F"):
@@ -382,7 +386,7 @@ class _Analysis:
 
     # -- guard sanitizers (plan §9.3) -----------------------------------------
     def _refine(self, node: Node, label: str, state: State) -> State:
-        if node.kind != "branch" or label not in ("T", "F"):
+        if node.kind != "branch" or label not in ("T", "F") or "guards" in self.e.ablate:
             return state
         cleans = self._guard(node.ast, label == "T")
         if not cleans:
@@ -663,7 +667,7 @@ class _Analysis:
         if source:
             return source
         self._sinks(node, name, qual, method, receiver, owner, args, keywords, receiver_value)
-        target = self.cg.resolve(self.fn, func)[0]
+        target = None if "interproc" in self.e.ablate else self.cg.resolve(self.fn, func)[0]
         if target and target in self.e.summaries and not target.endswith(".__init__"):
             return self._apply(node, target, args, keywords, receiver_value)
         models = self.e.models
@@ -830,8 +834,9 @@ class _Analysis:
 
 class Engine:
     def __init__(self, root: Path, config: Any, policy: Any = None, *, changed: frozenset[str] | None = None,
-                 cache_dir: Path | None = None) -> None:
+                 cache_dir: Path | None = None, ablate: frozenset[str] = frozenset()) -> None:
         self.config = config
+        self.ablate = ablate
         self.policy = policy
         self.models = load_models()
         self.index = load_project(root, exclude_paths=tuple(config.exclude_paths), max_file_bytes=config.max_file_bytes)
@@ -850,7 +855,7 @@ class Engine:
         self.cache_path = None
         if cache_dir is not None:
             setup = [ENGINE_VERSION, self.models.digest, sorted(map(str, config.assume.items())),
-                     config.max_access_path, config.max_summary_iterations]
+                     config.max_access_path, config.max_summary_iterations, sorted(ablate)]
             self.cache_path = Path(cache_dir) / f"summaries-{incremental.digest(setup)[:24]}.json"
         self.digests: dict[str, str] = {}
         self.deps: dict[str, set[str]] = {}

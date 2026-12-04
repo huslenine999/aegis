@@ -3,7 +3,8 @@
 
   split  --checkout DIR                       pin OWASP Benchmark Python and write the stratified dev / held-out split
   kappa  A.json B.json                        agreement of two independent authz truth files (before adjudication)
-  run    --suite owasp-python|authz-targets|speed|gate|all --output DIR [--split dev|heldout] [--frozen TAG]
+  run    --suite owasp-python|authz-targets|speed|gate|advisories|ablation|fusion|all --output DIR [--split dev|heldout]
+         [--frozen TAG] [--ablate LEVERS]
   sheets                                      blank labeling sheets (endpoint, handler file:line) for the authz targets
   policy-from-truth TRUTH.json                adjudicated truth's "allow" column -> rules/taint/policies/<target>.authz.yml
 
@@ -64,6 +65,14 @@ POLICIES = PROJECT_ROOT / "rules" / "taint" / "policies"
 # Who may perform an endpoint's operation by intent (plan §8.1 `allow`); `none`: no object or function to protect.
 ALLOW = frozenset({"owner", "admin", "public", "authenticated", "any", "none"})
 GATE_TESTS = ("tests/taint/test_gate.py", "tests/test_cli.py")
+SUITES = ("owasp-python", "authz-targets", "speed", "gate", "advisories", "ablation", "fusion")
+HELDOUT_SUITES = frozenset({"authz-targets", "advisories", "ablation", "fusion"})
+ADVISORY_TRUTH = PROJECT_ROOT / "benchmarks" / "truth" / "advisories-v1.json"
+SCREENING = PROJECT_ROOT / "benchmarks" / "truth" / "advisories-screening-v1.csv"
+ADVISORY_TIMEOUT = 900  # seconds per analysis: advisory repositories are whole products
+LAB_POLICY = POLICIES / "bac-lab.authz.yml"
+VAMPI_TARGET = DATA / "targets" / "vampi-v1.json"
+VAMPI_SETUP = PROJECT_ROOT / "scripts" / "vampi_setup.sh"
 CODEQL_SUITE = "codeql/python-queries:codeql-suites/python-security-extended.qls"
 
 
@@ -262,12 +271,12 @@ def stage(checkout: Path, names: list[str], destination: Path) -> Path:
     return destination
 
 
-def run_aegis(root: Path) -> tuple[dict[str, dict[str, set[int]]], dict]:
+def run_aegis(root: Path, ablate: frozenset[str] = frozenset()) -> tuple[dict[str, dict[str, set[int]]], dict]:
     from app.taint import TaintConfig, analyze_project
     from app.taint.report import to_dict
 
     started = time.monotonic()
-    report = to_dict(analyze_project(root, TaintConfig()))
+    report = to_dict(analyze_project(root, TaintConfig(), ablate=ablate))
     return ({"high": parse_taint(report, high_only=True), "all": parse_taint(report)},
             {"models_hash": report["models_hash"], "engine_version": report["engine_version"],
              "seconds": round(time.monotonic() - started, 3), "parse_errors": len(report["parse_errors"])})
@@ -316,7 +325,7 @@ def run_baseline(name: str, root: Path, pins: dict, work: Path) -> tuple[list[Hi
     return parser(json.loads(completed.stdout)), {**meta, "seconds": round(time.monotonic() - started, 3)}
 
 
-def run_owasp(checkout: Path, split_name: str, detectors: list[str], work: Path) -> dict:
+def run_owasp(checkout: Path, split_name: str, detectors: list[str], work: Path, ablate: frozenset[str] = frozenset()) -> dict:
     pin = json.loads(OWASP_PIN.read_text())
     source = owasp_source(checkout)
     if source != {"commit": pin["commit"], "expected_sha256": pin["expected_sha256"]}:
@@ -326,7 +335,7 @@ def run_owasp(checkout: Path, split_name: str, detectors: list[str], work: Path)
     root = stage(checkout, sorted(names), work / "staged")
     detected, tools, errors = {}, {}, {}
     if "aegis" in detectors:
-        tiers, tools["aegis"] = run_aegis(root)
+        tiers, tools["aegis"] = run_aegis(root, ablate)
         detected |= {f"aegis-{tier}": found for tier, found in tiers.items()}
     pins = json.loads(BASELINES.read_text())
     for name in [d for d in detectors if d != "aegis"]:
@@ -424,11 +433,16 @@ def endpoint_handlers(root: Path) -> list[dict]:
     return [{"endpoint": endpoint, "handlers": rows[endpoint]} for endpoint in sorted(rows)]
 
 
+def _rel(path: str, root: Path) -> str:
+    """A detector's path (absolute, or relative to `root`) as a root-relative POSIX path."""
+    return Path(path).resolve().relative_to(root.resolve()).as_posix() if Path(path).is_absolute() else path.removeprefix("./")
+
+
 def flag_endpoints(handlers: list[dict], hits: list[Hit], root: Path) -> dict[str, set[int | None]]:
     """CWEs a baseline reports inside each endpoint's handler (paths absolute or relative to `root`)."""
     flagged: dict[str, set[int | None]] = {}
     for path, line, cwe in hits:
-        rel = Path(path).resolve().relative_to(root.resolve()).as_posix() if Path(path).is_absolute() else path.removeprefix("./")
+        rel = _rel(path, root)
         for entry in handlers:
             if any(h["file"] == rel and h["line"] <= line <= h["end_line"] for h in entry["handlers"]):
                 flagged.setdefault(entry["endpoint"], set()).add(cwe)
@@ -537,7 +551,7 @@ def _pinned_checkout(repos: Path, name: str) -> Path:
     return checkout
 
 
-def run_authz_targets(repos: Path, detectors: list[str], work: Path) -> dict:
+def run_authz_targets(repos: Path, detectors: list[str], work: Path, ablate: frozenset[str] = frozenset()) -> dict:
     from app.taint import TaintConfig, analyze_project
     from app.taint.policy import load_policy
     from app.taint.report import to_dict
@@ -555,7 +569,7 @@ def run_authz_targets(repos: Path, detectors: list[str], work: Path) -> dict:
         truth = validate_truth(json.loads((PROJECT_ROOT / target["truth"]).read_text()))
         modes = {}
         for mode, assume in target["modes"].items():
-            report = to_dict(analyze_project(checkout, TaintConfig(assume=assume), policy=policy))
+            report = to_dict(analyze_project(checkout, TaintConfig(assume=assume), policy=policy, ablate=ablate))
             modes[mode] = {"aegis": score_authz(truth["endpoints"], mode, report["findings"])}
         tools, errors = {}, {}
         for name in [d for d in detectors if d != "aegis"]:
@@ -571,6 +585,252 @@ def run_authz_targets(repos: Path, detectors: list[str], work: Path) -> dict:
                                    "truth_sha256": _sha256(PROJECT_ROOT / target["truth"]), "tools": tools,
                                    "errors": errors, "modes": modes}
     return {"suite": "authz-targets", "targets": targets}
+
+
+# --- advisory pairs (E3) ------------------------------------------------------------------------------------------
+
+def kept_pairs() -> list[dict]:
+    """Truth pairs a team member kept in the screening sheet (note starting with KEEP)."""
+    with SCREENING.open(newline="") as handle:
+        kept = {row["ghsa_id"] for row in csv.DictReader(handle) if row["note"].startswith("KEEP")}
+    pairs = [pair for pair in json.loads(ADVISORY_TRUTH.read_text())["pairs"] if pair["ghsa_id"] in kept]
+    if not pairs:
+        raise SystemExit(f"no pair is kept in {SCREENING.name}; screen the pairs first")
+    return pairs
+
+
+def advisory_checkout(repo: str, sha: str, cache_root: Path, destination: Path) -> Path:
+    """`repo` at `sha` as a detached worktree of a cached blobless clone."""
+    cache = cache_root / repo.replace("/", "__")
+    if not cache.exists():
+        _git("clone", "-q", "--filter=blob:none", "--no-checkout", f"https://github.com/{repo}.git", str(cache))
+    if not _git("rev-parse", "--verify", "-q", f"{sha}^{{commit}}", cwd=cache, check=False):
+        _git("fetch", "-q", "origin", sha, cwd=cache)
+    _git("worktree", "add", "-q", "--detach", "-f", str(destination), sha, cwd=cache)
+    return destination
+
+
+def function_spans(root: Path, functions: list[dict]) -> list[tuple[str, int, int]]:
+    """Where each truth function (file, qualified name) is in `root`; a deleted file or function has no span."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from advisory_truth import _functions
+
+    spans = []
+    for f in functions:
+        path = root / f["file"]
+        try:
+            found = _functions(ast.parse(path.read_bytes())) if path.is_file() else []
+        except (SyntaxError, ValueError):
+            found = []
+        spans += [(f["file"], start, end) for name, start, end, _ in found if name == f["function"]]
+    return spans
+
+
+def _inside(hits: list[tuple[str, int]], spans: list[tuple[str, int, int]]) -> list[tuple[str, int]]:
+    return sorted({(p, n) for p, n in hits for file, start, end in spans if p == file and start <= n <= end})
+
+
+def advisory_hits(root: Path, detectors: list[str], pins: dict, work: Path, ablate: frozenset[str]) -> tuple[dict, dict]:
+    """Root-relative (path, line) of every finding per detector (Aegis per tier), and detector errors."""
+    from app.taint import TaintConfig, analyze_project
+
+    hits: dict[str, list[tuple[str, int]]] = {}
+    errors: dict[str, str] = {}
+    for name in detectors:
+        try:
+            if name == "aegis":
+                report = analyze_project(root, TaintConfig(timeout_seconds=ADVISORY_TIMEOUT), ablate=ablate)
+                hits["aegis-all"] = [(f.path, f.line) for f in report.findings]
+                hits["aegis-high"] = [(f.path, f.line) for f in report.findings if f.confidence == "HIGH"]
+            else:
+                found, _ = run_baseline(name, root, pins, work / name)
+                hits[name] = [(_rel(path, root), line) for path, line, _ in found]
+        except Exception as exc:  # a detector failure on one pair is reported, never silently dropped
+            errors[name] = f"{type(exc).__name__}: {exc}"
+    return hits, errors
+
+
+def score_advisories(pairs: list[dict]) -> dict:
+    """Per detector (and class): flagged on vuln, silent on fix, both; pairs where it failed are left out."""
+    detectors = sorted({d for p in pairs for d in p["detectors"]})
+    out: dict = {}
+    for detector in detectors:
+        out[detector] = {}
+        for group in ("all", "authz", "injection"):
+            rows = [p["detectors"][detector] for p in pairs if detector in p["detectors"] and group in ("all", p["class"])]
+            n = len(rows)
+            counts = {"flagged_on_vuln": sum(bool(r["vuln"]) for r in rows), "silent_on_fix": sum(not r["fix"] for r in rows),
+                      "both": sum(bool(r["vuln"]) and not r["fix"] for r in rows)}
+            out[detector][group] = {"n": n, **counts, **{f"{k}_ci": list(ci) if (ci := wilson(v, n)) else None for k, v in counts.items()},
+                                    "too_few": n < TOO_FEW}
+    return out
+
+
+def run_advisories(detectors: list[str], work: Path, ablate: frozenset[str] = frozenset()) -> dict:
+    cache_root = Path(os.environ.get("AEGIS_ADVISORY_REPOS", Path.home() / ".cache" / "aegis-eval" / "advisory-repos"))
+    cache_root.mkdir(parents=True, exist_ok=True)
+    pins = json.loads(BASELINES.read_text())
+    results = []
+    for pair in kept_pairs():
+        entry = {k: pair[k] for k in ("ghsa_id", "class", "repo", "vuln_sha", "fix_sha")} | {"detectors": {}, "errors": {}}
+        found: dict[str, dict] = {}
+        for side in ("vuln", "fix"):
+            sha = pair[f"{side}_sha"]
+            destination = work / pair["ghsa_id"] / side
+            try:
+                root = advisory_checkout(pair["repo"], sha, cache_root, destination)
+            except subprocess.CalledProcessError as exc:
+                entry["errors"]["checkout"] = f"{side}: {exc.stderr or exc}"
+                break
+            spans = function_spans(root, pair["functions"])
+            hits, errors = advisory_hits(root, detectors, pins, work / pair["ghsa_id"] / f"{side}-tools", ablate)
+            entry["errors"] |= {name: f"{side}: {message}" for name, message in errors.items()}
+            for name, found_hits in hits.items():
+                found.setdefault(name, {})[side] = _inside(found_hits, spans)
+            entry[f"{side}_spans"] = spans
+            _git("worktree", "remove", "--force", str(destination), cwd=cache_root / pair["repo"].replace("/", "__"))
+        entry["detectors"] = {name: sides for name, sides in found.items()
+                              if set(sides) == {"vuln", "fix"} and name.split("-")[0] not in entry["errors"]}
+        results.append(entry)
+    return {"suite": "advisories", "screening_sha256": _sha256(SCREENING), "truth_sha256": _sha256(ADVISORY_TRUTH),
+            "pairs": results, "scores": score_advisories(results)}
+
+
+# --- ablations (E4) -----------------------------------------------------------------------------------------------
+
+def run_ablation(repos: Path, split_name: str, work: Path) -> dict:
+    """Aegis alone, with no lever and with each lever switched off, on the OWASP split and the authz targets."""
+    from app.taint import ABLATIONS
+
+    levers = {}
+    for lever in ("none", *ABLATIONS):
+        ablate = frozenset() if lever == "none" else frozenset({lever})
+        owasp = run_owasp(repos / "BenchmarkPython", split_name, ["aegis"], work / lever / "owasp", ablate)
+        authz = run_authz_targets(repos, ["aegis"], work / lever / "authz", ablate)
+        levers[lever] = {"owasp-python": owasp["scores"], "authz-targets": {name: t["modes"] for name, t in authz["targets"].items()}}
+    return {"suite": "ablation", "split": split_name, "levers": levers}
+
+
+# --- static vs dynamic vs fused (E6) ------------------------------------------------------------------------------
+
+# Plan §7.7: every policy endpoint of the lab is violated in vulnerable mode and none in fixed mode.
+LAB_TRUTH_MODES = {"vulnerable": True, "fixed": False}
+
+
+def _endpoint(endpoint: str, templates: list[str]) -> str:
+    """A finding or request endpoint as the truth template it hits (else as it is)."""
+    from app.taint.fuse import matches
+
+    method, _, path = endpoint.partition(" ")
+    return _normalize(next((t for t in templates if matches(t, method, path)), endpoint))
+
+
+def score_blocking(blocked: set[str], violations: set[str]) -> dict:
+    return {"blocked_correct": sorted(blocked & violations), "blocked_wrong": sorted(blocked - violations),
+            "missed": sorted(violations - blocked)}
+
+
+def _requests(dynamic: dict) -> int:
+    return sum(len(result.get("evidence", {})) for result in dynamic.get("results", []))
+
+
+def compare_fusion(static: dict, matrix: dict, run, templates: list[str], violations: set[str], work: Path) -> dict:
+    """static-only (HIGH findings), dynamic-only (every matrix case), fused (only cases hitting a static suspect)."""
+    from app.taint.fuse import SUSPECT_LABELS, fuse, matches
+
+    suspects = {f["endpoint"] for f in static["findings"] if f["rule_id"].startswith("authz.") and f["label"] in SUSPECT_LABELS and f["endpoint"]}
+    subset = {**matrix, "cases": [c for c in matrix["cases"] if not c["expected_allowed"]
+                                  and any(matches(e, c["method"], c["path"]) for e in suspects)]}
+    full = run(matrix, work / "dynamic")
+    proof = run(subset, work / "fused") if subset["cases"] else {"status": "allowed", "results": []}
+    fused = fuse(static, proof)
+
+    def blocked(findings: list[dict]) -> set[str]:
+        return {_endpoint(f["endpoint"], templates) for f in findings
+                if f["rule_id"].startswith("authz.") and f["confidence"] == "HIGH" and f["endpoint"]}
+
+    dynamic_blocked = {_endpoint(f"{r['method']} {r['path']}", templates) for r in full["results"] if r["status"] == "violation"}
+    return {
+        "violations": sorted(violations),
+        "static-only": score_blocking(blocked(static["findings"]), violations),
+        "dynamic-only": {**score_blocking(dynamic_blocked, violations), "cases": len(matrix["cases"]), "requests": _requests(full),
+                         "status": full["status"]},
+        "fused": {**score_blocking(blocked(fused["findings"]), violations), "cases": len(subset["cases"]), "requests": _requests(proof),
+                  "status": proof["status"], "counts": fused["counts"]},
+    }
+
+
+def _lab_fusion(work: Path, ablate: frozenset[str]) -> dict:
+    from app.bac_lab import local_bac_lab
+    from app.bac_target import run_target
+    from app.taint import TaintConfig, analyze_project
+    from app.taint.fuse import emit_target_cases
+    from app.taint.policy import load_policy
+    from app.taint.report import to_dict
+
+    policy = load_policy(LAB_POLICY)
+    templates = [op.endpoint for op in policy.operations if op.op != "none" and not op.internal]
+    # The full matrix: one emitted case per policy endpoint, as if every endpoint were a suspect (our own lab, so the
+    # emitted cases count as reviewed).
+    matrix = emit_target_cases({"findings": [{"rule_id": "authz.all", "label": "UNBOUND", "endpoint": e} for e in templates]}, policy)
+    if matrix is None:
+        raise ValueError("the lab policy has no fixtures for any endpoint")
+    root = work / "lab-source"
+    root.mkdir(parents=True)
+    shutil.copy(PROJECT_ROOT / "app" / "bac_lab.py", root / "bac_lab.py")
+    out = {}
+    for mode, violated in LAB_TRUTH_MODES.items():
+        static = to_dict(analyze_project(root, TaintConfig(assume={"mode": mode}), policy=policy, ablate=ablate))
+
+        def run(target: dict, output: Path, mode: str = mode) -> dict:
+            with local_bac_lab(mode) as lab:
+                os.environ.update({f"AEGIS_BAC_{a.upper()}": f"Bearer {lab.tokens[a]}" for a in ("alice", "bob", "admin")})
+                return run_target(target={**target, "base_url": lab.base_url, "reviewed": True}, allow_writes=True, output_dir=output)
+
+        violations = {_normalize(t) for t in templates} if violated else set()
+        out[mode] = compare_fusion(static, matrix, run, templates, violations, work / "lab" / mode)
+    return {"policy_hash": policy.digest, "modes": out}
+
+
+def _vampi_fusion(repos: Path, work: Path, ablate: frozenset[str]) -> dict:
+    from app.bac_target import load_target, run_target
+    from app.taint import TaintConfig, analyze_project
+    from app.taint.policy import load_policy
+    from app.taint.report import to_dict
+
+    spec = next(t for t in json.loads(AUTHZ_TARGETS.read_text())["targets"] if t["name"] == "vampi")
+    checkout = _pinned_checkout(repos, spec["repo"])
+    policy = load_policy(PROJECT_ROOT / spec["policy"])
+    truth = validate_truth(json.loads((PROJECT_ROOT / spec["truth"]).read_text()))
+    matrix = load_target(VAMPI_TARGET)
+    templates = [e["endpoint"] for e in truth["endpoints"]]
+    out = {}
+    for mode, assume in spec["modes"].items():
+        static = to_dict(analyze_project(checkout, TaintConfig(assume=assume), policy=policy, ablate=ablate))
+
+        def run(target: dict, output: Path, flag: str = mode.removeprefix("vuln=")) -> dict:
+            # A fresh VAmPI per run: the write cases change the owner's account.
+            started = subprocess.run([str(VAMPI_SETUP), "start", str(checkout), flag], capture_output=True, text=True, check=True)
+            os.environ.update(re.findall(r"^export (AEGIS_VAMPI_\w+)='(.*)'$", started.stdout, flags=re.MULTILINE))
+            try:
+                return run_target(target=target, allow_writes=True, output_dir=output)
+            finally:
+                subprocess.run([str(VAMPI_SETUP), "stop"], check=False)
+
+        violations = {_normalize(e["endpoint"]) for e in truth["endpoints"] if e["labels"][mode] not in SAFE_LABELS}
+        out[mode] = compare_fusion(static, matrix, run, templates, violations, work / "vampi" / mode)
+    return {"policy_hash": policy.digest, "policy_approved_by": policy.approved_by, "target_sha256": _sha256(VAMPI_TARGET),
+            "truth_sha256": _sha256(PROJECT_ROOT / spec["truth"]), "modes": out}
+
+
+def run_fusion(repos: Path, work: Path, ablate: frozenset[str] = frozenset()) -> dict:
+    targets, errors = {}, {}
+    for name, runner in (("lab", lambda: _lab_fusion(work, ablate)), ("vampi", lambda: _vampi_fusion(repos, work, ablate))):
+        try:
+            targets[name] = runner()
+        except Exception as exc:  # a target that cannot run is reported, never silently dropped
+            errors[name] = f"{type(exc).__name__}: {exc}"
+    return {"suite": "fusion", "targets": targets, "errors": errors}
 
 
 # --- speed (E5) and gate (E7) -------------------------------------------------------------------------------------
@@ -646,7 +906,7 @@ def main(argv: list[str] | None = None) -> int:
     from_truth = commands.add_parser("policy-from-truth", help="Draft rules/taint/policies/<target>.authz.yml from adjudicated truth")
     from_truth.add_argument("truth", type=Path)
     run = commands.add_parser("run", help="Run evaluation suites")
-    run.add_argument("--suite", choices=("owasp-python", "authz-targets", "speed", "gate", "all"), required=True)
+    run.add_argument("--suite", choices=(*SUITES, "all"), required=True)
     run.add_argument("--split", choices=("dev", "heldout"), default="dev")
     run.add_argument("--frozen", help="Freeze tag; required for held-out data")
     run.add_argument("--post-freeze", action="store_true", help="Allow engine / rule changes since the tag; reported")
@@ -654,6 +914,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--detectors", default="aegis,semgrep,bandit,ruff", help="Comma list; add codeql with AEGIS_CODEQL_IMAGE")
     run.add_argument("--speed-repos", default=",".join(SPEED_REPOS))
     run.add_argument("--commits", type=int, default=30)
+    run.add_argument("--ablate", default="", help="Comma list of levers to switch off in every Aegis run (E4)")
     run.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
 
@@ -680,10 +941,11 @@ def main(argv: list[str] | None = None) -> int:
         print(policy_from_truth(args.truth))
         return 0
 
-    suites = ("owasp-python", "authz-targets", "speed", "gate") if args.suite == "all" else (args.suite,)
+    suites = SUITES if args.suite == "all" else (args.suite,)
     split_name = "heldout" if args.suite == "all" else args.split
     speed_repos = [name for name in args.speed_repos.split(",") if name]
-    heldout = ((("owasp-python" in suites and split_name == "heldout") or "authz-targets" in suites
+    ablate = frozenset(filter(None, args.ablate.split(",")))
+    heldout = ((("owasp-python" in suites and split_name == "heldout") or bool(HELDOUT_SUITES & set(suites))
                 or ("speed" in suites and set(speed_repos) - DEV_REPOS)))
     freeze = require_frozen(args.frozen, post_freeze=args.post_freeze) if heldout else {"frozen": None}
     if args.output.exists() and any(args.output.iterdir()):
@@ -693,14 +955,20 @@ def main(argv: list[str] | None = None) -> int:
         work = Path(tmp)
         for suite in suites:
             if suite == "owasp-python":
-                result = run_owasp(args.repos / "BenchmarkPython", split_name, args.detectors.split(","), work / suite)
+                result = run_owasp(args.repos / "BenchmarkPython", split_name, args.detectors.split(","), work / suite, ablate)
             elif suite == "authz-targets":
-                result = run_authz_targets(args.repos, args.detectors.split(","), work / suite)
+                result = run_authz_targets(args.repos, args.detectors.split(","), work / suite, ablate)
+            elif suite == "advisories":
+                result = run_advisories(args.detectors.split(","), work / suite, ablate)
+            elif suite == "ablation":
+                result = run_ablation(args.repos, split_name, work / suite)
+            elif suite == "fusion":
+                result = run_fusion(args.repos, work / suite, ablate)
             elif suite == "speed":
                 result = run_speed(args.repos, speed_repos, args.commits, work / suite)
             else:
                 result = run_gate(work)
-            result["provenance"] = provenance(**freeze, role="held-out" if heldout else "development")
+            result["provenance"] = provenance(**freeze, role="held-out" if heldout else "development", ablate=sorted(ablate))
             (args.output / f"{suite}.json").write_text(json.dumps(result, indent=2, sort_keys=True, default=sorted) + "\n")
             print(f"{suite}: {args.output / f'{suite}.json'}")
     return 0

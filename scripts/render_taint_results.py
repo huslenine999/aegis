@@ -3,7 +3,8 @@
 
   render_taint_results.py RESULT_DIR [--output DIR] [--figures DIR] [--no-figures]
 
-Reads owasp-python.json, authz-targets.json, speed.json and gate.json where present. Writes results.md and one CSV per
+Reads owasp-python.json, authz-targets.json, speed.json, gate.json, advisories.json, ablation.json and fusion.json where
+present. Writes results.md and one CSV per
 table into --output (default benchmarks/results/taint-<date>), PNG figures into --figures (default docs/research/figures).
 Numbers are copied from the result files, never recomputed or edited.
 """
@@ -68,7 +69,46 @@ def gate_tables(result: dict) -> dict[str, list[dict]]:
                       **{o: outcomes.count(o) for o in ("passed", "failed", "skipped")}}]}
 
 
-TABLES = {"owasp-python": owasp_tables, "authz-targets": authz_tables, "speed": speed_tables, "gate": gate_tables}
+def _count(k: int, n: int, ci: list | None) -> str:
+    return f"{k}/{n}" + (f" [{100 * ci[0]:.1f}, {100 * ci[1]:.1f}]" if ci else "")
+
+
+def advisories_tables(result: dict) -> dict[str, list[dict]]:
+    rows = [{"detector": detector, "class": group, "pairs": s["n"],
+             **{k: _count(s[k], s["n"], s[f"{k}_ci"]) for k in ("flagged_on_vuln", "silent_on_fix", "both")},
+             "note": TOO_FEW_NOTE if s["too_few"] else ""}
+            for detector, groups in sorted(result["scores"].items()) for group, s in groups.items()]
+    errors = [{"ghsa_id": p["ghsa_id"], "detector": name, "error": message}
+              for p in result["pairs"] for name, message in sorted(p["errors"].items())]
+    return {"advisories": rows, "advisories-errors": errors}
+
+
+def ablation_tables(result: dict) -> dict[str, list[dict]]:
+    owasp, authz = [], []
+    for lever, data in result["levers"].items():
+        for detector, score in sorted(data["owasp-python"].items()):
+            o = score["overall"]
+            owasp.append({"lever": lever, "detector": detector, **{k: o[k] for k in ("n", "tp", "fn", "fp", "tn")},
+                          "tpr": _pct(o["tpr"], o["tpr_ci"]), "fpr": _pct(o["fpr"], o["fpr_ci"]), "score": _pct(o["score"])})
+        for target, modes in sorted(data["authz-targets"].items()):
+            for mode, detectors in sorted(modes.items()):
+                for tier in ("high", "all"):
+                    s = detectors["aegis"][tier]
+                    authz.append({"lever": lever, "target": target, "mode": mode, "tier": tier, "endpoints": s["endpoints"],
+                                  "found": len(s["found"]), "missed": len(s["missed"]), "false_alarms": len(s["false_alarms"])})
+    return {"ablation-owasp": owasp, "ablation-authz": authz}
+
+
+def fusion_tables(result: dict) -> dict[str, list[dict]]:
+    return {"fusion": [{"target": target, "mode": mode, "approach": approach, "violations": len(m["violations"]),
+                        **{k: len(a[k]) for k in ("blocked_correct", "blocked_wrong", "missed")},
+                        "cases": a.get("cases", "–"), "http_requests": a.get("requests", "–")}
+                       for target, data in sorted(result["targets"].items()) for mode, m in sorted(data["modes"].items())
+                       for approach in ("static-only", "dynamic-only", "fused") for a in [m[approach]]]}
+
+
+TABLES = {"owasp-python": owasp_tables, "authz-targets": authz_tables, "speed": speed_tables, "gate": gate_tables,
+          "advisories": advisories_tables, "ablation": ablation_tables, "fusion": fusion_tables}
 
 
 def markdown(rows: list[dict]) -> str:

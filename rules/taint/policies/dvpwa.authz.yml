@@ -2,11 +2,16 @@
 # and the data model (migrations/000-init-schema.sql, sqli/dao/*.py); no engine analysis was run on dvpwa.
 # No table has an owner column, so no object is declared. The README gives little intent: it logs in
 # ("superadmin:superadmin") before adding a student and posts a course review without logging in. The team decides.
+# `principal.sources` (2026-12-04, pre-freeze) from the authentication code only: sqli/utils/auth.py
+# `get_auth_user(request)` returns the session's User (or None); `@authorize(ensure_admin=...)` wraps it. No handler
+# authorization logic was read. Gap: the project decorator `@authorize` is not an engine-modeled entry check.
 schema_version: 1
 target: dvpwa
 approved_by: null            # a team member approves; until then authz findings stay MEDIUM
 approved_at: null
 principal:
+  sources:
+    - expr: "get_auth_user(request)"   # session user_id -> User, None when not logged in
   roles:
     admin: {field: is_admin} # users.is_admin
 operations:

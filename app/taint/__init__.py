@@ -7,6 +7,10 @@ from pathlib import Path
 from app.taint.model import TaintReport
 from app.taint.policy import AuthzPolicy
 
+# E4 levers (plan §13.4): kinds = OBJ_REF is USER, so a type coercion cleans it; guards = no guard sanitizers, and an
+# authz check anywhere in the handler counts; dnf = an atom relating principal and object binds, whatever its polarity
+# or disjunct; interproc = project calls are unknown calls; assume = no assumptions, constant folding or pruning.
+ABLATIONS = ("kinds", "guards", "dnf", "interproc", "assume")
 
 @dataclass(frozen=True, slots=True)
 class TaintConfig:
@@ -28,14 +32,18 @@ def analyze_project(
     policy: AuthzPolicy | None = None,
     changed: frozenset[str] | None = None,
     cache_dir: Path | None = None,
+    ablate: frozenset[str] = frozenset(),
 ) -> TaintReport:
     """Statically analyze every Python file under `root`; target code is parsed, never imported or run.
 
-    `changed` (root-relative paths) adds `stats["changed_limits"]`; `cache_dir` enables incremental reuse.
+    `changed` (root-relative paths) adds `stats["changed_limits"]`; `cache_dir` enables incremental reuse;
+    `ablate` switches off levers from ABLATIONS (evaluation only).
     """
     from app.taint.engine import Engine
 
     root = Path(root)
     if not root.is_dir():
         raise ValueError(f"not a directory: {root}")
-    return Engine(root, config, policy, changed=changed, cache_dir=cache_dir).run()
+    if unknown := set(ablate) - set(ABLATIONS):
+        raise ValueError(f"unknown ablation {sorted(unknown)}; choose from {', '.join(ABLATIONS)}")
+    return Engine(root, config, policy, changed=changed, cache_dir=cache_dir, ablate=frozenset(ablate)).run()

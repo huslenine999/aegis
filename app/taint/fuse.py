@@ -56,6 +56,13 @@ def _sha256(value: dict[str, Any]) -> str:
     return hashlib.sha256(canonical_json(value)).hexdigest()
 
 
+def matches(endpoint: str, method: str, path: str) -> bool:
+    """A request `method path` hits the endpoint template `METHOD /a/{p}` (`{p}` = one path segment)."""
+    want, template = endpoint.split(" ", 1)
+    pattern = "".join("[^/]+" if i % 2 else re.escape(part) for i, part in enumerate(_PARAM.split(template)))
+    return want == method and re.fullmatch(pattern, path.split("?", 1)[0]) is not None
+
+
 def fuse(static: dict[str, Any], dynamic: dict[str, Any]) -> dict[str, Any]:
     """Apply the §3.9 table: each authz finding gets proof, verdict and a gate confidence; others pass through."""
     attacks = [r for r in dynamic.get("results", []) if not r.get("expected_allowed")]
@@ -65,11 +72,7 @@ def fuse(static: dict[str, Any], dynamic: dict[str, Any]) -> dict[str, Any]:
         if not finding["rule_id"].startswith("authz."):
             findings.append(finding)
             continue
-        cases = []
-        if finding["endpoint"]:
-            method, path = finding["endpoint"].split(" ", 1)
-            pattern = re.compile("".join("[^/]+" if i % 2 else re.escape(part) for i, part in enumerate(_PARAM.split(path))))
-            cases = [r for r in attacks if r["method"] == method and pattern.fullmatch(r["path"].split("?", 1)[0])]
+        cases = [r for r in attacks if finding["endpoint"] and matches(finding["endpoint"], r["method"], r["path"])]
         matched.update(r["id"] for r in cases)
         proven = any(r["status"] == "violation" for r in cases)
         verdict = "PROVEN" if proven else "PASS" if finding["label"] == "OPAQUE" else "SUSPECT"

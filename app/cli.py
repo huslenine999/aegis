@@ -306,7 +306,8 @@ def _run_taint(args) -> int:
             except json.JSONDecodeError:
                 assume[key] = raw
         policy = load_policy(Path(args.policy)) if args.policy else None
-        report = analyze_project(Path(args.path), TaintConfig(assume=assume), policy=policy)
+        ablate = frozenset(filter(None, args.ablate.split(",")))
+        report = analyze_project(Path(args.path), TaintConfig(assume=assume), policy=policy, ablate=ablate)
         if args.output:
             Path(args.output).mkdir(parents=True, exist_ok=True)
             (Path(args.output) / "taint-report.json").write_text(to_json(report))
@@ -445,6 +446,8 @@ def main():
     taint_scan.add_argument("path", help="Project directory (parsed only, never imported)")
     taint_scan.add_argument("--assume", action="append", default=[], metavar="KEY=VALUE", help="Constant to fold, e.g. app.vuln=1")
     taint_scan.add_argument("--policy", help="Intent policy (aegis-authz.yml) for authorization analysis")
+    taint_scan.add_argument("--ablate", default="", metavar="LEVERS",
+                            help="Evaluation only: comma list of kinds,guards,dnf,interproc,assume to switch off")
     taint_scan.add_argument("--json", action="store_true", help="Print taint-report.json to stdout")
     taint_scan.add_argument("--sarif", help="Write SARIF 2.1.0 with codeFlows to this file")
     taint_scan.add_argument("--output", help="Directory for taint-report.json")

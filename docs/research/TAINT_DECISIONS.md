@@ -664,3 +664,56 @@ deadline. Recorded here so the thesis can disclose it.
   the two other VAmPI violations; `_debug` is covered statically only.
 - **Approved** `bac-lab.authz.yml` and `microblog.authz.yml` (owner's name, review by Claude). The three held-out
   policies wait for their principal sections.
+
+## 2026-12-04 · Pre-freeze: ablations, E3 / E4 / E6 suites, principal sections, held-out script (branch `taint-engine`)
+
+Nothing was run on held-out data. Dev checks only: fixtures, the lab, the OWASP dev split (ablation dry run, numbers
+not committed). VAmPI / dvpwa / fastapi-template were read only in their authentication code (below).
+
+- **`ablate` (E4)** on `analyze_project(..., ablate=frozenset)`, `aegis taint scan --ablate a,b` and the harness
+  (`run --ablate`, recorded in provenance). Default behaviour unchanged; unknown levers are refused (CLI exit 2); the
+  lever set joins the incremental cache key.
+  - `kinds`: OBJ_REF is USER, so a coercion cleans it: path parameters a route converter / type annotation coerces
+    (those `handler_sources` does not report) are not OBJ_REF, and a call to an `all` sanitizer (`int(ref)`) has no tags.
+  - `guards`: no guard sanitizers (`_refine` is a no-op), and in authz no dominance: a sink is bound when a branch test
+    (either polarity) or a helper call anywhere in the handler has a disjunct that binds, whatever the object.
+  - `dnf`: a sink is bound when any atom of its condition, in any disjunct and of either polarity, would bind alone
+    (oids ignored); otherwise the usual labels.
+  - `interproc`: project calls are unknown calls: no summary application in the USER pass; in authz no helper inlining
+    (`Scope.target` is None), so a helper fetch is an unknown call and a helper check is OTHER / OPAQUE. Entry
+    dependencies, decorators and DRF permission classes stay modeled (framework wiring, not calls).
+  - `assume`: no assumptions, no pruning, no constant folding: names never fold (also in guard patterns and URL
+    templates held by a name); literals still evaluate.
+  Covered by `tests/taint/test_ablate.py` (one dev fixture per lever). Dev split dry run: all levers ran.
+- **`fuse.matches(endpoint, method, path)`** factored out of `fuse()` (same rule) for the E6 suite.
+- **E3 `advisories` suite:** pairs whose screening note starts with `KEEP` (11; pretix is y / y but DROP). Each repo is a
+  cached blobless clone (`$AEGIS_ADVISORY_REPOS`, default `~/.cache/aegis-eval/advisory-repos`); vuln_sha and fix_sha are
+  detached worktrees, removed after use. Flagged-on-vuln = any finding (path, line) inside a truth function's span at
+  vuln_sha; silent-on-fix = none inside the same functions at fix_sha, found by file + qualified name (a function or
+  file the fix deleted has no span, so it is silent). No CWE match is required. Aegis per tier, timeout 900 s per
+  analysis; a detector that fails on either side drops that pair for that detector (listed in `errors`). Wilson CIs per
+  detector, overall and per class.
+- **E4 `ablation` suite:** Aegis alone, `none` plus each lever, on the OWASP split (`all` → held-out) and every authz
+  target; scores as in E1 / E2.
+- **E6 `fusion` suite:** blocked = HIGH confidence, the gate's rule. Static-only = HIGH authz findings (an unapproved
+  policy blocks nothing); dynamic-only = every matrix case (violation results); fused = only the matrix's attack cases
+  that hit a static suspect, then `fuse()` (PROVEN / WRONG_CHECK). Scored per endpoint as blocked-correct / -wrong /
+  missed, with cases and HTTP requests (evidence entries per result). Lab: matrix = one emitted case per non-`none`
+  policy endpoint (our own lab, so marked reviewed); truth = §7.7 (all 9 violated in vulnerable, none in fixed); a fresh
+  lab per run. VAmPI: matrix = `vampi-v1.json` (must be `reviewed: true`), truth = `vampi-authz-v1.json`, a fresh
+  `scripts/vampi_setup.sh` instance per run (writes change the owner). A failing target is listed in `errors`.
+- **Renderer** tables `advisories`, `advisories-errors`, `ablation-owasp`, `ablation-authz`, `fusion` (no figures).
+- **Principal sections** from authentication code only (no handler authorization logic read): VAmPI
+  `token_validator(request.headers.get('Authorization'))` (api_views/users.py, the decoded JWT payload); dvpwa
+  `get_auth_user(request)` (sqli/utils/auth.py; gap: its `@authorize(ensure_admin=...)` decorator is not a modeled
+  entry check); fastapi-template `get_current_user(session, token)` and `get_current_active_superuser(current_user)`
+  (backend/app/api/deps.py). VAmPI `_debug` was already `op: function, allow: [admin]`. `approved_by` stays null, so
+  their findings stay MEDIUM and E6 static-only / fused block nothing on VAmPI until a team member approves.
+- **`scripts/run_heldout.sh`:** refuses unless HEAD carries tag `taint-freeze-v1` and `git status --porcelain` is
+  empty (checked: refuses now, no tag). Then `run --suite all --frozen taint-freeze-v1 --detectors
+  aegis,semgrep,bandit,ruff,codeql` with `AEGIS_CODEQL_DOCKER_HOST=unix://$HOME/.docker/run/docker.sock` (image from
+  `AEGIS_CODEQL_IMAGE` or `aegis-codeql:2.27.0`), Semgrep / Bandit checked first, into
+  `benchmarks/results/taint-<date>/`, then `render_taint_results.py` into the same directory.
+- **Self-scan** (`aegis scan . --preset quick --config aegis.yml`): Taint passes (25 findings, 0 blocking); the gate
+  blocks on Stream B files merged before this session: Secrets in `benchmarks/taint/advisories-candidates-v1.json`
+  (commit SHAs) and Ruff S607 / S310 in `scripts/collect_advisories.py`. No suppression added (needs the owner).

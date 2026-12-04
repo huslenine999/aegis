@@ -2,11 +2,17 @@
 # plan 2026-12-04. Drafted only from README.md ("Dashboard - Admin"), the API docs (route docstrings / OpenAPI
 # summaries) and the ORM models (backend/app/models.py); no engine analysis was run on the template.
 # The docs are thin: user management is read as the admin dashboard's job; a user's items as theirs. The team decides.
+# `principal.sources` (2026-12-04, pre-freeze) from the authentication code only: backend/app/api/deps.py
+# `get_current_user` (JWT -> User; 403 / 404 / 400 otherwise; `CurrentUser` = Annotated[User, Depends(...)]) and
+# `get_current_active_superuser` (403 unless is_superuser). No handler authorization logic was read.
 schema_version: 1
 target: fastapi-template
 approved_by: null            # a team member approves; until then authz findings stay MEDIUM
 approved_at: null
 principal:
+  sources:
+    - expr: "get_current_user(session, token)"
+    - expr: "get_current_active_superuser(current_user)"
   roles:
     admin: {field: is_superuser}   # User.is_superuser
 objects:
