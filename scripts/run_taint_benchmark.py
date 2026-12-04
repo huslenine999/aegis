@@ -4,6 +4,7 @@
   split  --checkout DIR                       pin OWASP Benchmark Python and write the stratified dev / held-out split
   kappa  A.json B.json                        agreement of two independent authz truth files (before adjudication)
   run    --suite owasp-python|authz-targets|speed|gate|all --output DIR [--split dev|heldout] [--frozen TAG]
+  sheets                                      blank labeling sheets (endpoint, handler file:line) for the authz targets
 
 Held-out data (the OWASP held-out split, every authz target, every repository except the dev ones) runs only
 against a frozen tag (`--frozen taint-freeze-v1`); engine or rule changes since the tag need `--post-freeze`
@@ -13,6 +14,7 @@ and are reported as such (plan §0.3 rule 6, §13.1). Every result records its i
 from __future__ import annotations
 
 import argparse
+import ast
 import csv
 import hashlib
 import json
@@ -53,6 +55,8 @@ DEV_REPOS = frozenset({"microblog"})
 SPEED_REPOS = ("VAmPI", "dvpwa", "microblog", "full-stack-fastapi-template", "pygoat")
 TRUTH_LABELS = frozenset({"BOUND", "UNBOUND", "AUTHN_ONLY", "LATE", "VIOLATION"})
 VIOLATION_LABELS = frozenset({"UNBOUND", "AUTHN_ONLY", "LATE"})
+AUTHZ_CWES = frozenset({639, 862, 863, 285, 284, 425})
+SHEETS = PROJECT_ROOT / "benchmarks" / "truth" / "sheets"
 GATE_TESTS = ("tests/taint/test_gate.py", "tests/test_cli.py")
 CODEQL_SUITE = "codeql/python-queries:codeql-suites/python-security-extended.qls"
 
@@ -192,9 +196,9 @@ def _case(path: str) -> str | None:
     return file.stem if file.parent.name == "testcode" and file.stem.startswith("BenchmarkTest") else None
 
 
-def _collect(pairs) -> dict[str, set[int]]:
+def _collect(hits) -> dict[str, set[int]]:
     detected: dict[str, set[int]] = {}
-    for path, cwe in pairs:
+    for path, _line, cwe in hits:
         if (case := _case(path)) and cwe is not None:
             detected.setdefault(case, set()).add(int(cwe))
     return detected
@@ -204,33 +208,43 @@ def _cwes(value) -> list[int]:
     return [int(n) for n in re.findall(r"CWE-0*(\d+)", json.dumps(value), flags=re.IGNORECASE)]
 
 
-def parse_semgrep(data: dict) -> dict[str, set[int]]:
-    return _collect((r["path"], cwe) for r in data.get("results", []) for cwe in _cwes(r.get("extra", {}).get("metadata", {}).get("cwe")))
+Hit = tuple[str, int, int | None]  # path, line, CWE (None: the finding names no CWE)
 
 
-def parse_bandit(data: dict) -> dict[str, set[int]]:
-    return _collect((r["filename"], (r.get("issue_cwe") or {}).get("id")) for r in data.get("results", []))
+def _hits(path: str, line: int, cwes: list) -> list[Hit]:
+    return [(path, line, int(cwe)) for cwe in cwes] or [(path, line, None)]
 
 
-def parse_ruff(data: list) -> dict[str, set[int]]:
-    return _collect((r["filename"], RUFF_CWE.get(r.get("code") or "")) for r in data)
+def parse_semgrep(data: dict) -> list[Hit]:
+    return [hit for r in data.get("results", [])
+            for hit in _hits(r["path"], r["start"]["line"], _cwes(r.get("extra", {}).get("metadata", {}).get("cwe")))]
 
 
-def parse_sarif(data: dict) -> dict[str, set[int]]:
-    pairs = []
+def parse_bandit(data: dict) -> list[Hit]:
+    return [hit for r in data.get("results", [])
+            for hit in _hits(r["filename"], r["line_number"], [c for c in [(r.get("issue_cwe") or {}).get("id")] if c])]
+
+
+def parse_ruff(data: list) -> list[Hit]:
+    return [hit for r in data for hit in _hits(r["filename"], r["location"]["row"], [c for c in [RUFF_CWE.get(r.get("code") or "")] if c])]
+
+
+def parse_sarif(data: dict) -> list[Hit]:
+    hits: list[Hit] = []
     for run in data.get("runs", []):
         rules = {rule["id"]: [int(m) for tag in rule.get("properties", {}).get("tags", [])
                               for m in re.findall(r"external/cwe/cwe-0*(\d+)", tag)]
                  for rule in run.get("tool", {}).get("driver", {}).get("rules", [])}
         for result in run.get("results", []):
             for location in result.get("locations", [])[:1]:
-                uri = location["physicalLocation"]["artifactLocation"]["uri"]
-                pairs += [(uri, cwe) for cwe in rules.get(result.get("ruleId"), [])]
-    return _collect(pairs)
+                physical = location["physicalLocation"]
+                line = physical.get("region", {}).get("startLine", 0)
+                hits += _hits(physical["artifactLocation"]["uri"], line, rules.get(result.get("ruleId"), []))
+    return hits
 
 
 def parse_taint(report: dict, *, high_only: bool = False) -> dict[str, set[int]]:
-    return _collect((f["path"], f["cwe"]) for f in report["findings"] if not high_only or f["confidence"] == "HIGH")
+    return _collect((f["path"], None, f["cwe"]) for f in report["findings"] if not high_only or f["confidence"] == "HIGH")
 
 
 def stage(checkout: Path, names: list[str], destination: Path) -> Path:
@@ -262,7 +276,7 @@ def _tool(name: str) -> str:
     return os.environ.get(f"AEGIS_{name.upper()}") or shutil.which(name) or str(Path(sys.executable).parent / name)
 
 
-def run_baseline(name: str, root: Path, pins: dict, work: Path) -> tuple[dict[str, set[int]], dict]:
+def run_baseline(name: str, root: Path, pins: dict, work: Path) -> tuple[list[Hit], dict]:
     if name == "codeql":
         from app.codeql_scanner import run_codeql_scan_isolated
 
@@ -311,7 +325,8 @@ def run_owasp(checkout: Path, split_name: str, detectors: list[str], work: Path)
     pins = json.loads(BASELINES.read_text())
     for name in [d for d in detectors if d != "aegis"]:
         try:
-            detected[name], tools[name] = run_baseline(name, root, pins, work)
+            hits, tools[name] = run_baseline(name, root, pins, work)
+            detected[name] = _collect(hits)
         except Exception as exc:  # a missing baseline is reported, never silently dropped
             errors[name] = str(exc)
     comparisons = {f"{aegis} vs {other}": paired(cases, detected[aegis], detected[other])
@@ -378,6 +393,66 @@ def score_authz(endpoints: list[dict], mode: str, findings: list[dict]) -> dict:
     return result
 
 
+def endpoint_handlers(root: Path) -> list[dict]:
+    """Every discovered endpoint with its handlers' file and line span: route discovery only, no analysis findings."""
+    from app.taint.callgraph import build_callgraph
+    from app.taint.frameworks import discover_routes
+    from app.taint.loader import load_project
+
+    cg = build_callgraph(load_project(root))
+    rows: dict[str, list[dict]] = {}
+    for route in discover_routes(cg):
+        fn = cg.functions.get(route.handler)
+        node = fn.node if fn and not isinstance(fn.node, ast.Module) else None
+        where = (fn.module.path, node.lineno, node.end_lineno or node.lineno) if fn and node else (route.file, route.line, route.line)
+        rows.setdefault(f"{route.method} {route.path}", []).append(dict(zip(("handler", "file", "line", "end_line"), (route.handler, *where))))
+    return [{"endpoint": endpoint, "handlers": rows[endpoint]} for endpoint in sorted(rows)]
+
+
+def flag_endpoints(handlers: list[dict], hits: list[Hit], root: Path) -> dict[str, set[int | None]]:
+    """CWEs a baseline reports inside each endpoint's handler (paths absolute or relative to `root`)."""
+    flagged: dict[str, set[int | None]] = {}
+    for path, line, cwe in hits:
+        rel = Path(path).resolve().relative_to(root.resolve()).as_posix() if Path(path).is_absolute() else path.removeprefix("./")
+        for entry in handlers:
+            if any(h["file"] == rel and h["line"] <= line <= h["end_line"] for h in entry["handlers"]):
+                flagged.setdefault(entry["endpoint"], set()).add(cwe)
+    return flagged
+
+
+def score_baseline_authz(endpoints: list[dict], mode: str, flagged: dict[str, set[int | None]]) -> dict:
+    """An endpoint is flagged when the baseline reports an authorization CWE in its handler; any finding is listed too."""
+    authz = {_normalize(e) for e, cwes in flagged.items() if cwes & AUTHZ_CWES}
+    found, missed, false_alarms = [], [], []
+    for entry in endpoints:
+        key, violation = _normalize(entry["endpoint"]), entry["labels"][mode] != "BOUND"
+        if violation:
+            (found if key in authz else missed).append(key)
+        elif key in authz:
+            false_alarms.append(key)
+    return {"endpoints": len(endpoints), "found": found, "missed": missed, "false_alarms": false_alarms,
+            "any_finding": sorted(_normalize(e) for e in flagged)}
+
+
+def write_sheets(repos: Path, destination: Path = SHEETS) -> list[Path]:
+    """Blank sheets for two independent labelers (plan §13.2): endpoint and handler location, labels left null."""
+    destination.mkdir(parents=True, exist_ok=True)
+    written = []
+    for target in json.loads(AUTHZ_TARGETS.read_text())["targets"]:
+        checkout = _pinned_checkout(repos, target["repo"])
+        endpoints = [{"endpoint": e["endpoint"], "handlers": [{k: h[k] for k in ("handler", "file", "line")} for h in e["handlers"]],
+                      "labels": dict.fromkeys(target["modes"]), "reason": "", "lines": []} for e in endpoint_handlers(checkout)]
+        for labeler in ("A", "B"):
+            path = destination / f"{target['name']}-{labeler}.json"
+            if path.exists():
+                raise SystemExit(f"{path} exists; sheets are written once, never over a labeler's work")
+            path.write_text(json.dumps({"schema_version": 1, "target": target["name"], "repo": target["repo"],
+                                        "commit": _git("rev-parse", "HEAD", cwd=checkout), "labeler": labeler,
+                                        "modes": sorted(target["modes"]), "endpoints": endpoints}, indent=2) + "\n")
+            written.append(path)
+    return written
+
+
 def labeler_agreement(first: dict, second: dict) -> dict:
     """Per mode: exact and violation-vs-bound agreement, Cohen's kappa, disagreements (plan §13.2)."""
     a = {e["endpoint"]: e["labels"] for e in validate_truth(first)["endpoints"]}
@@ -405,7 +480,7 @@ def _pinned_checkout(repos: Path, name: str) -> Path:
     return checkout
 
 
-def run_authz_targets(repos: Path) -> dict:
+def run_authz_targets(repos: Path, detectors: list[str], work: Path) -> dict:
     from app.taint import TaintConfig, analyze_project
     from app.taint.policy import load_policy
     from app.taint.report import to_dict
@@ -415,16 +490,29 @@ def run_authz_targets(repos: Path) -> dict:
     if missing:
         raise SystemExit("authz targets need approved policies and frozen truth first (B2): missing " + ", ".join(missing))
     targets = {}
+    pins = json.loads(BASELINES.read_text())
     for target in spec["targets"]:
         checkout = _pinned_checkout(repos, target["repo"])
+        handlers = endpoint_handlers(checkout)
         policy = load_policy(PROJECT_ROOT / target["policy"])
         truth = validate_truth(json.loads((PROJECT_ROOT / target["truth"]).read_text()))
         modes = {}
         for mode, assume in target["modes"].items():
             report = to_dict(analyze_project(checkout, TaintConfig(assume=assume), policy=policy))
-            modes[mode] = score_authz(truth["endpoints"], mode, report["findings"])
+            modes[mode] = {"aegis": score_authz(truth["endpoints"], mode, report["findings"])}
+        tools, errors = {}, {}
+        for name in [d for d in detectors if d != "aegis"]:
+            try:
+                hits, tools[name] = run_baseline(name, checkout, pins, work / target["name"] / name)
+            except Exception as exc:  # a missing baseline is reported, never silently dropped
+                errors[name] = str(exc)
+                continue
+            flagged = flag_endpoints(handlers, hits, checkout)
+            for mode in modes:
+                modes[mode][name] = score_baseline_authz(truth["endpoints"], mode, flagged)
         targets[target["name"]] = {"policy_hash": policy.digest, "policy_approved_by": policy.approved_by,
-                                   "truth_sha256": _sha256(PROJECT_ROOT / target["truth"]), "modes": modes}
+                                   "truth_sha256": _sha256(PROJECT_ROOT / target["truth"]), "tools": tools,
+                                   "errors": errors, "modes": modes}
     return {"suite": "authz-targets", "targets": targets}
 
 
@@ -496,6 +584,8 @@ def main(argv: list[str] | None = None) -> int:
     kappa = commands.add_parser("kappa", help="Agreement of two independent truth files")
     kappa.add_argument("first", type=Path)
     kappa.add_argument("second", type=Path)
+    sheets = commands.add_parser("sheets", help="Write blank labeling sheets for the authz targets")
+    sheets.add_argument("--repos", type=Path, default=Path(os.environ.get("AEGIS_TAINT_REPOS", Path.home() / ".cache" / "aegis-taint-repos")))
     run = commands.add_parser("run", help="Run evaluation suites")
     run.add_argument("--suite", choices=("owasp-python", "authz-targets", "speed", "gate", "all"), required=True)
     run.add_argument("--split", choices=("dev", "heldout"), default="dev")
@@ -524,6 +614,10 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(labeler_agreement(json.loads(args.first.read_text()), json.loads(args.second.read_text())), indent=2))
         return 0
 
+    if args.command == "sheets":
+        print("\n".join(map(str, write_sheets(args.repos))))
+        return 0
+
     suites = ("owasp-python", "authz-targets", "speed", "gate") if args.suite == "all" else (args.suite,)
     split_name = "heldout" if args.suite == "all" else args.split
     speed_repos = [name for name in args.speed_repos.split(",") if name]
@@ -539,7 +633,7 @@ def main(argv: list[str] | None = None) -> int:
             if suite == "owasp-python":
                 result = run_owasp(args.repos / "BenchmarkPython", split_name, args.detectors.split(","), work / suite)
             elif suite == "authz-targets":
-                result = run_authz_targets(args.repos)
+                result = run_authz_targets(args.repos, args.detectors.split(","), work / suite)
             elif suite == "speed":
                 result = run_speed(args.repos, speed_repos, args.commits, work / suite)
             else:
