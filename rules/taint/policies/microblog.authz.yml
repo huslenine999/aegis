@@ -1,0 +1,35 @@
+# Dev intent policy for microblog (miguelgrinberg/microblog @ a975ef6), plan §8.1, §13.1 (development target).
+# Written from the application's intended behaviour (the Flask Mega-Tutorial it accompanies), not from engine
+# output: any logged-in user may view any user's profile, followers and following, follow / unfollow and message
+# any user; a user may change only their own account (PUT /api/users/{id} checks `current_user().id != id`).
+schema_version: 1
+target: microblog
+approved_by: null            # a team member approves; until then authz findings stay MEDIUM
+approved_at: null
+objects:
+  user:
+    owner_fields: [id]
+    sensitive_fields: [email, password_hash, token]
+operations:
+  - {endpoint: "GET /api/users",                 object: user, op: list,  allow: [authenticated]}
+  - {endpoint: "GET /api/users/{id}",            object: user, op: read,  allow: [authenticated]}
+  - {endpoint: "GET /api/users/{id}/followers",  object: user, op: read,  allow: [authenticated]}
+  - {endpoint: "GET /api/users/{id}/following",  object: user, op: read,  allow: [authenticated]}
+  - {endpoint: "PUT /api/users/{id}",            object: user, op: write, allow: [owner]}
+  - {endpoint: "POST /api/users",                op: none}   # registration
+  - {endpoint: "* /api/tokens",                  op: none}   # the caller's own token
+  - {endpoint: "GET /user/{username}",           object: user, op: read,  allow: [authenticated]}
+  - {endpoint: "GET /user/{username}/popup",     object: user, op: read,  allow: [authenticated]}
+  - {endpoint: "POST /follow/{username}",        object: user, op: write, allow: [authenticated]}
+  - {endpoint: "POST /unfollow/{username}",      object: user, op: write, allow: [authenticated]}
+  - {endpoint: "* /send_message/{recipient}",    object: user, op: write, allow: [authenticated]}
+  - {endpoint: "* /auth/*",                      op: none}   # login, logout, registration, password reset by emailed token
+  - {endpoint: "* /",                            op: none}   # the remaining pages act on the caller's own data
+  - {endpoint: "* /index",                       op: none}
+  - {endpoint: "* /edit_profile",                op: none}
+  - {endpoint: "GET /explore",                   op: none}
+  - {endpoint: "GET /export_posts",              op: none}
+  - {endpoint: "GET /messages",                  op: none}
+  - {endpoint: "GET /notifications",             op: none}
+  - {endpoint: "GET /search",                    op: none}
+  - {endpoint: "POST /translate",                op: none}

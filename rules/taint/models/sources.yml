@@ -93,6 +93,8 @@ principal:
     - flask_jwt_extended.view_decorators.jwt_required
     - django.contrib.auth.decorators.login_required
   authn_bases: [django.contrib.auth.mixins.LoginRequiredMixin]
+  # Flask-HTTPAuth instances: `@auth.login_required` is AUTHN on entry, `auth.current_user()` the principal.
+  httpauth: [flask_httpauth.HTTPTokenAuth, flask_httpauth.HTTPBasicAuth, flask_httpauth.MultiAuth]
   admin_decorators: [django.contrib.admin.views.decorators.staff_member_required]
   test_decorators: [django.contrib.auth.decorators.user_passes_test]     # user_passes_test(f): f(principal) decides
   permission_decorators: [django.contrib.auth.decorators.permission_required]  # AUTHN plus a non-binding check

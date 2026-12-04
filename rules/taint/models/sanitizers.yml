@@ -10,6 +10,8 @@
   cleans: [xss]
 - calls: [urllib.parse.quote, urllib.parse.quote_plus, urllib.parse.urlencode]
   cleans: [redirect, ssrf]
+- calls: [flask.url_for, flask.helpers.url_for, django.urls.reverse, django.urls.base.reverse]  # same-site path
+  cleans: [redirect]
 - calls: [werkzeug.utils.secure_filename, os.path.basename]
   cleans: [path]
 - calls: [ldap3.utils.conv.escape_filter_chars, ldap.filter.escape_filter_chars, ldap.filter.filter_format]

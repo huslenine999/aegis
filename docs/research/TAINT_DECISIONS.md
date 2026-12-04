@@ -534,3 +534,34 @@ fixture under `tests/taint/fixtures/`. ENGINE_VERSION 0.6.0.
   analysis, no finding. pygoat has five endpoints served by more than one handler (its separate lab apps); they
   are listed together under one endpoint, not dropped. Counts: vampi 14, fastapi-template 23, pygoat 253
   (258 handlers), dvpwa 12. Pinned commits are recorded in each sheet. Written before tag `taint-truth-v1`.
+
+## 2026-12-04 · Dev precision (microblog)
+
+Dev data only: microblog (`a975ef6`), own fixtures, OWASP dev split. No held-out target was run or read.
+Before: microblog gave 8 findings, all false alarms (4 authz UNBOUND, 3 redirect, 1 ssrf).
+
+- **SSRF after a fixed host (§9.3):** a part of a URL built after a constant prefix that already fixes
+  `scheme://host[:port]` followed by `/`, `?` or `#` is clean for `ssrf`: f-strings and `+` (`Engine._concat`,
+  prefix = the leading constant parts), `"<template>".format(...)` and `"<template>" % ...` (prefix = template text
+  before the first `{` / `%`). A host-only prefix (`"https://api.x.com" + p`) stays reported (`p = "@evil"`), as do
+  scheme / host placeholders and `urljoin(BASE, x)`. Covered by `ssrf_safe_fixed_host`, `ssrf_host_influenced`.
+- **Same-site URL builders:** `flask.url_for` and `django.urls.reverse` clean `redirect` (sanitizers.yml); a raw
+  `redirect(x)` still reports. Covered by `redirect_safe_url_for`, `redirect_safe_django_reverse`,
+  `redirect_url_for_raw_next`.
+- **Flask-HTTPAuth (§7.6):** on a module value built by `HTTPTokenAuth` / `HTTPBasicAuth` / `MultiAuth`
+  (`principal.httpauth` in sources.yml), `@auth.login_required` (bare or `()`) is AUTHN on entry and
+  `auth.current_user()` is the principal. `login_required(optional=True / role=...)` is not modeled (no entry atom).
+  Covered by `flask_httpauth`.
+- **Binding on the fetch key (§3.5, §7.4):** a single-object fetch whose OBJ_REF key name (never re-stored in the
+  handler) is equal to the principal itself or its `id` / `pk` on every path to the fetch (the fetch lies in the
+  allow region of `p.id == key` / `p.id != key`, e.g. `if current_user.id != id: abort(403)`) is SELF. A check on
+  another parameter, one without a deny exit, or a re-bound key keeps the object unbound. A check placed after the
+  fetch still does not bind the fetch (conservative). Covered by `flask_self_key`.
+- **Dev policy** `rules/taint/policies/microblog.authz.yml`, written from microblog's intended behaviour, not from
+  engine output: profiles / followers / following / follow / message open to any authenticated user,
+  `PUT /api/users/{id}` owner only, the remaining routes act on the caller's own data (`op: none`). Every route in
+  `routes-microblog.json` matches an entry. `approved_by: null`.
+- **Results.** microblog with the policy: 0 findings. Without it: 0 injection findings; 3 authz AUTHN_ONLY
+  (`GET /api/users/{id}`, `/followers`, `/following`; severity HIGH, confidence MEDIUM, non-blocking), which is
+  the no-policy default (reads allow owner / admin / public), so nothing at the HIGH gate tier. OWASP dev split
+  unchanged: all tiers 74/141 TP, 0/228 FP; HIGH 68/141, 0/228. Lab 18/18. ENGINE_VERSION 0.6.1.

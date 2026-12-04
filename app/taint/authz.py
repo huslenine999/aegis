@@ -215,6 +215,8 @@ class Scope:
             return True
         if isinstance(expr, (ast.Name, ast.Attribute)) and self.cg.qualify(self.fn, expr) in az.principal_names:
             return True
+        if isinstance(expr, ast.Call) and isinstance(expr.func, ast.Attribute) and expr.func.attr == "current_user":
+            return az.httpauth(self.cg.qualify(self.fn, expr.func.value))
         return isinstance(expr, (ast.Call, ast.Subscript, ast.Attribute)) and shape(expr) in az.shapes
 
     def objref(self, expr: ast.AST) -> bool:
@@ -498,10 +500,32 @@ class Scope:
             return EMPTY  # SELF
         if not collection and not any(("objref",) in t for _, t in predicates):
             return None
+        if not collection and self._self_key(expr):
+            return EMPTY  # SELF: the key is the principal's own id
         oid = (self.file, getattr(expr, "lineno", 0), getattr(expr, "col_offset", 0))
         note = "unscoped collection fetch → UNBOUND_OBJ elements" if collection else "fetch by OBJ_REF → UNBOUND_OBJ"
         self.az.fetch_steps.setdefault(oid, Step(*oid, "fetch", text(expr), note))
         return frozenset({("coll" if collection else "obj", oid)})
+
+    def _self_key(self, fetch: ast.expr) -> bool:
+        """An OBJ_REF key of `fetch` equals the principal's id wherever the fetch runs (`if p.id != id: abort(403)`)."""
+        at = self.node_of.get(id(fetch))
+        stored = {n.id for n in own_nodes(self.fn.node) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+        keys = {
+            n.id for n in _walk(fetch)
+            if isinstance(n, ast.Name) and ("objref",) in self.env.get(n.id, EMPTY) and n.id not in stored
+        }
+        for b in self.branches if keys and at is not None else ():
+            test = self.cfg.nodes[b].ast
+            if not (isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], (ast.Eq, ast.NotEq))):
+                continue
+            sides = (test.left, test.comparators[0])
+            for key, other in (sides, sides[::-1]):
+                if (isinstance(key, ast.Name) and key.id in keys
+                        and any(t[0] == "principal" and t[1] in ("", "id", "pk") for t in self.tags(other, False))
+                        and at in self.region(b, "T" if isinstance(test.ops[0], ast.Eq) else "F")):
+                    return True
+        return False
 
     # -- conditions ------------------------------------------------------------
     def assigned(self, name: str) -> ast.expr | None:
@@ -628,10 +652,16 @@ class Authz:
         self.principal_names = frozenset(principal["names"])
         self.principal_calls = frozenset(principal["calls"])
         self.authn_decorators = frozenset(principal["authn_decorators"])
+        self.httpauth_classes = frozenset(principal["httpauth"])
         self.constants = {k: tuple(v) if isinstance(v, list) else v for k, v in engine.models.sources["constants"].items()}
         self.objref_shapes = source_shapes(engine.models.fetches["objref_shapes"])
         self.scopes: dict[tuple, Scope | None] = {}
         self.fetch_steps: dict[tuple[str, int, int], Step] = {}
+
+    def httpauth(self, qual: str | None) -> bool:
+        """A module value built by a Flask-HTTPAuth constructor (`token_auth = HTTPTokenAuth()`)."""
+        found = self.cg.values.get(qual or "")
+        return found is not None and isinstance(found[1], ast.Call) and self.cg.qualify(found[0], found[1].func) in self.httpauth_classes
 
     def vocab(self, op: Operation | None) -> Vocab:
         models = self.e.models
@@ -774,6 +804,10 @@ class Authz:
             dependency = self.scope(self.cg.functions[target], {}, {}, self._principal_dependency(target, vocab), vocab, 1)
             entry.append(dependency.allow() if dependency else TRUE)
         entry += [lit(Atom("AUTHN", f"@{d.rsplit('.', 1)[-1]}")) for d in fn.decorators if d in self.authn_decorators]
+        for d in node.decorator_list:  # `@auth.login_required` / `()`; `optional=` or `role=` arguments are not modeled
+            d = d.func if isinstance(d, ast.Call) and not d.args and not d.keywords else d
+            if isinstance(d, ast.Attribute) and d.attr == "login_required" and self.httpauth(self.cg.qualify(fn.parent or fn, d.value)):
+                entry.append(lit(Atom("AUTHN", f"@{text(d)}")))
         method = route.method if route.framework == "django" else None
         entry += self._decorator_entry(fn, vocab, method)
         if is_drf(self.cg, fn.cls) or "rest_framework.decorators.api_view" in fn.decorators:

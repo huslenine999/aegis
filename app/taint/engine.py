@@ -37,7 +37,7 @@ from app.taint.loader import load_project
 from app.taint.model import Finding, Kind, Step, TaintReport
 from app.taint.principal import Shape, shape, source_shapes
 
-ENGINE_VERSION = "0.6.0"
+ENGINE_VERSION = "0.6.1"
 MODEL_FILES = ("deny_exits.yml", "fetches.yml", "propagators.yml", "sanitizers.yml", "sinks.yml", "sources.yml")
 ALL = "all"
 MAX_FACTS = 20_000
@@ -47,6 +47,8 @@ _CODE = 120
 _PREDICATES = frozenset({"isdigit", "isdecimal", "isnumeric", "isalnum", "isalpha", "isidentifier"})
 _NORMALIZERS = frozenset({"os.path.realpath", "os.path.abspath", "os.path.normpath"})
 _PATTERN_CHARS = frozenset(string.ascii_letters + string.digits + "_-[]+*?{},")
+_FIXED_HOST = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^/?#\\\s]+[/?#]")
+_SSRF = frozenset({"ssrf"})
 
 Key = tuple[str, bool, frozenset[str]]
 Chain = tuple[Step, ...]
@@ -117,6 +119,11 @@ def _join(*values: Value) -> Value:
             if _better(chain, out.get(key)):
                 out[key] = chain
     return out
+
+
+def _fixed_host(prefix: object) -> bool:
+    """A constant URL prefix that already fixes scheme://host[:port]/: what follows it can't change the host."""
+    return isinstance(prefix, str) and _FIXED_HOST.match(prefix) is not None
 
 
 def _extend(value: Value, step: Step) -> Value:
@@ -591,11 +598,16 @@ class _Analysis:
             return {}
         if isinstance(expr, ast.JoinedStr) or (isinstance(expr, ast.BinOp) and isinstance(expr.op, ast.Add)):
             return self._concat(expr)
+        if isinstance(expr, ast.BinOp) and isinstance(expr.op, ast.Mod):
+            template = evaluate(expr.left, self.lookup)
+            if isinstance(template, str) and _fixed_host(template.partition("%")[0]):
+                return _clean(self.ev(expr.right), _SSRF)
         return _join(*(self.ev(child) for child in ast.iter_child_nodes(expr) if isinstance(child, ast.expr)))
 
     def _concat(self, expr: ast.JoinedStr | ast.BinOp) -> Value:
         """String building: a part after a constant prefix can't be absolute (`path.relative` -> `path`); a part
-        between two constants ending / starting with quote q can't leave that literal (`<class>.quote<q>` -> class)."""
+        between two constants ending / starting with quote q can't leave that literal (`<class>.quote<q>` -> class);
+        a part after a constant prefix that fixes the URL host can't redirect the request (`ssrf`)."""
         parts: list[ast.expr] = []
         todo: list[ast.expr] = [expr]
         while todo:
@@ -606,7 +618,10 @@ class _Analysis:
                 todo += reversed(part.values)
             else:
                 parts.append(part.value if isinstance(part, ast.FormattedValue) else part)
-        texts = [text if isinstance(text := evaluate(p, self.lookup), str) else "" for p in parts]
+        values = [evaluate(p, self.lookup) for p in parts]
+        texts = [v if isinstance(v, str) else "" for v in values]
+        fixed = next((i for i, v in enumerate(values) if not isinstance(v, str)), len(parts))
+        host = _fixed_host("".join(texts[:fixed]))
         out: Value = {}
         for i, part in enumerate(parts):
             before, after = texts[i - 1] if i else "", texts[i + 1] if i + 1 < len(parts) else ""
@@ -615,6 +630,8 @@ class _Analysis:
                 promoted = {c.partition(".")[0] for c in cleaned if quote and c.endswith(".quote" + quote)}
                 if i and texts[0] and "path.relative" in cleaned:
                     promoted.add("path")
+                if host and i >= fixed:
+                    promoted.add("ssrf")
                 key = (origin, raw, cleaned | promoted)
                 if _better(chain, out.get(key)):
                     out[key] = chain
@@ -670,6 +687,10 @@ class _Analysis:
             return everything
         if name in models.sanitizers:
             return _clean(everything, models.sanitizers[name])
+        if method == "format" and not target and receiver is not None:
+            template = evaluate(receiver, self.lookup)
+            if isinstance(template, str) and _fixed_host(template.partition("{")[0]):
+                return _clean(everything, _SSRF)
         if method == "replace" and not target and len(node.args) == 2:
             # x.replace("'", "&apos;"): one pass removes every one-character token the replacement lacks.
             old, new = (evaluate(a, self.lookup) for a in node.args)
