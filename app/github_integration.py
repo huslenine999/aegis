@@ -10,12 +10,13 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 
 import requests
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import InvalidToken
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey
 
 from .database import get_connection
+from .config import credential_fernet
 from .github_lifecycle import (
     require_active_github_binding,
     revoke_github_capabilities,
@@ -345,23 +346,13 @@ def mark_webhook_delivery(
         )
 
 
-def _fernet() -> Fernet:
-    key = os.environ.get("AEGIS_ENCRYPTION_KEY", "")
-    if not key:
-        raise RuntimeError("AEGIS_ENCRYPTION_KEY is not configured.")
-    try:
-        return Fernet(key.encode())
-    except (ValueError, TypeError) as exc:
-        raise RuntimeError("AEGIS_ENCRYPTION_KEY must be a Fernet key.") from exc
-
-
 def _encrypt(value: str) -> str:
-    return _fernet().encrypt(value.encode()).decode()
+    return credential_fernet().encrypt(value.encode()).decode()
 
 
 def _decrypt(value: str) -> str:
     try:
-        return _fernet().decrypt(value.encode()).decode()
+        return credential_fernet().decrypt(value.encode()).decode()
     except InvalidToken as exc:
         raise RuntimeError("Stored GitHub credential could not be decrypted.") from exc
 

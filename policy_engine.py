@@ -1,7 +1,6 @@
 import json
 import os
 import re
-import sys
 import math
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -15,7 +14,7 @@ from typing import Any, Dict, List
 
 from jinja2 import Environment, select_autoescape
 
-from app.dependencies import DependencyManifest, DependencyPackage, discover_dependency_manifests, extract_packages_from_manifest
+from app.dependencies import DependencyManifest, DependencyPackage, extract_packages_from_manifest
 from app.findings import (
     BASELINE_FINGERPRINT_KEY,
     UNSCORED_ADVISORY_REASON,
@@ -34,29 +33,19 @@ from app.resource_budgets import (
     resource_budgets,
 )
 
-# Use an explicit scanner directory when provided. Otherwise keep reports in
-# the persistent Aegis data directory used by the dashboard and worker.
 _data_dir = os.environ.get("AEGIS_DATA_DIR")
-_default_scan_dir = Path(_data_dir) / "scans" if _data_dir else Path("scans")
-SCAN_DIR = Path(os.environ.get("SCANS_DIR", _default_scan_dir))
-
 SCRIPT_DIR = Path(__file__).resolve().parent
 TEMPLATE_PATH = SCRIPT_DIR / "app" / "templates" / "report_template.html"
 
-HTML_REPORT = SCAN_DIR / "report.html"
-MD_REPORT = SCAN_DIR / "report.md"
+# Caches never live in the scanned checkout: a committed cache file would fake OSV/KEV answers.
+CACHE_DIR = (
+    Path(_data_dir) / "scans"
+    if _data_dir
+    else Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "aegis"
+)
 
 
-def get_env_set(var_name: str, default: set) -> set:
-    val = os.environ.get(var_name)
-    if val is None:
-        return default
-    return {item.strip().upper() for item in val.split(",") if item.strip()}
-
-
-FAIL_ON_SEVERITIES = get_env_set("FAIL_ON", {"MEDIUM", "HIGH", "CRITICAL"})
-FAIL_ON_RUFF_SEVERITIES = get_env_set("FAIL_ON_RUFF", FAIL_ON_SEVERITIES)
-FAIL_ON_SEMGREP_SEVERITIES = get_env_set("FAIL_ON_SEMGREP", FAIL_ON_SEVERITIES)
+FAIL_ON_SEVERITIES = frozenset({"MEDIUM", "HIGH", "CRITICAL"})
 SEVERITIES = {"LOW", "MEDIUM", "HIGH", "CRITICAL"}
 
 
@@ -270,7 +259,7 @@ def analyze_ruff(report: Any, fail_on: set[str] | None = None) -> Dict[str, Any]
             "occurrence": r.get("aegis_occurrence"),
         }))
 
-    threshold = fail_on if fail_on is not None else FAIL_ON_RUFF_SEVERITIES
+    threshold = fail_on if fail_on is not None else FAIL_ON_SEVERITIES
     for issue in issues:
         issue["blocking"] = issue["severity"] in threshold
     blocking_issues = [issue for issue in issues if issue["blocking"]]
@@ -333,7 +322,7 @@ def analyze_semgrep(
             "occurrence": r.get("aegis_occurrence"),
         }))
 
-    threshold = fail_on if fail_on is not None else FAIL_ON_SEMGREP_SEVERITIES
+    threshold = fail_on if fail_on is not None else FAIL_ON_SEVERITIES
     for issue in issues:
         issue["blocking"] = issue["severity"] in threshold
     blocking_issues = [issue for issue in issues if issue["blocking"]]
@@ -762,7 +751,7 @@ def _cvss_v2_base_score(metrics: dict[str, str]) -> float:
 
 # Representative scores for an advisory's qualitative severity (GitHub uses MODERATE).
 QUALITATIVE_CVSS_SCORES = {"CRITICAL": 9.0, "HIGH": 7.0, "MODERATE": 4.0, "MEDIUM": 4.0, "LOW": 0.1}
-OSV_CACHE_FILE = SCAN_DIR / "osv-cache.json"
+OSV_CACHE_FILE = CACHE_DIR / "osv-cache.json"
 OSV_API_URL = "https://api.osv.dev"
 OSV_REQUEST_DEADLINE_SECONDS = 10.0
 # Wall-clock budget for one complete dependency audit (all batches and advisories).
@@ -773,7 +762,7 @@ OSV_HYDRATION_WORKERS = 4
 # Bump the version when _normalize_osv_advisory changes, so cached records are rebuilt.
 OSV_ADVISORY_CACHE_PREFIX = "osv-advisory-v2:"
 OSV_RECORD_SCHEMA = 2  # package cache entries written before this are re-queried
-EXPLOIT_INTEL_CACHE_FILE = SCAN_DIR / "exploit-intel-cache.json"
+EXPLOIT_INTEL_CACHE_FILE = CACHE_DIR / "exploit-intel-cache.json"
 # CISA's catalog, then CISA's own GitHub mirror of the same file.
 KEV_FEED_URLS = (
     "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
@@ -1094,6 +1083,7 @@ def query_osv_vulnerabilities(
 
     if cache_dirty:
         try:
+            OSV_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
             OSV_CACHE_FILE.write_text(json.dumps(cache, indent=2))
         except Exception as e:
             print(f"[WARN] Failed to write OSV Cache: {e}")
@@ -1271,6 +1261,7 @@ def enrich_exploit_intelligence(
     kev, kev_error = _load_kev(cache, now)
     epss, epss_unavailable = _load_epss(all_cves, cache, now)
     try:
+        EXPLOIT_INTEL_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
         EXPLOIT_INTEL_CACHE_FILE.write_text(json.dumps(cache))
     except Exception as exc:
         print(f"[WARN] Failed to write exploit intelligence cache: {exc}")
@@ -1325,13 +1316,13 @@ def generate_reports(
     final_status: str,
     reason: str,
     exploitability_score: float = 0.0,
-    html_path: Path | None = None,
-    md_path: Path | None = None,
+    *,
+    html_path: Path,
+    md_path: Path,
     output_root: SafeOutputRoot | None = None,
 ):
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    h_path = html_path if html_path is not None else HTML_REPORT
-    m_path = md_path if md_path is not None else MD_REPORT
+    h_path, m_path = html_path, md_path
     
     # Generate HTML Report
     if TEMPLATE_PATH.exists():
@@ -1499,11 +1490,7 @@ def run_policy_engine(
     taint_block_on: str = "high",
 ) -> int:
     effective_operational_failures = list(operational_failures or [])
-    if dependency_manifests is None:
-        if os.environ.get("AEGIS_TARGET_PATH"):
-            dependency_manifests = discover_dependency_manifests(Path(os.environ["AEGIS_TARGET_PATH"]))
-        else:
-            dependency_manifests = []
+    dependency_manifests = dependency_manifests or []
 
     # Run CycloneDX SBOM Generation
     sbom_path = output_root.file("sbom.json") if output_root else scan_dir / "sbom.json"
@@ -1638,20 +1625,11 @@ def run_policy_engine(
         final_status,
         reason,
         exploitability_score,
-        html_path=html_path,
-        md_path=md_path,
+        html_path=html_path or scan_dir / "report.html",
+        md_path=md_path or scan_dir / "report.md",
         output_root=output_root,
     )
 
     if final_status == "ERROR":
         return 2
     return 1 if final_status == "BLOCKED" else 0
-
-
-def main() -> int:
-    print("=== Aegis Policy Engine ===")
-    return run_policy_engine(SCAN_DIR)
-
-
-if __name__ == "__main__":
-    sys.exit(main())

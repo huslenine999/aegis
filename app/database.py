@@ -1712,6 +1712,42 @@ def _migration_027_remove_pull_request_findings(cursor) -> None:
             WHERE last_seen_run_id IN ({pr_runs})"""
     )
 
+def _migration_028_final_scan_summary(cursor) -> None:
+    # summary_json carries the policy decision shown in run lists, so it is frozen with the run (see 024).
+    if USING_POSTGRES:
+        cursor.execute("""
+            CREATE OR REPLACE FUNCTION aegis_reject_final_scan_change()
+            RETURNS trigger AS $$
+            BEGIN
+                IF OLD.state IN ('completed', 'failed', 'cancelled') AND (
+                    NEW.state IS DISTINCT FROM OLD.state
+                    OR NEW.result_json IS DISTINCT FROM OLD.result_json
+                    OR NEW.summary_json IS DISTINCT FROM OLD.summary_json
+                    OR NEW.new_findings IS DISTINCT FROM OLD.new_findings
+                    OR NEW.completed_at IS DISTINCT FROM OLD.completed_at
+                ) THEN
+                    RAISE EXCEPTION 'finished scan runs are immutable';
+                END IF;
+                RETURN NEW;
+            END;
+            $$ LANGUAGE plpgsql
+        """)
+    else:
+        cursor.execute("DROP TRIGGER IF EXISTS scan_runs_final_immutable")
+        cursor.execute("""
+            CREATE TRIGGER scan_runs_final_immutable
+            BEFORE UPDATE ON scan_runs
+            WHEN OLD.state IN ('completed', 'failed', 'cancelled') AND (
+                NEW.state IS NOT OLD.state
+                OR NEW.result_json IS NOT OLD.result_json
+                OR NEW.summary_json IS NOT OLD.summary_json
+                OR NEW.new_findings IS NOT OLD.new_findings
+                OR NEW.completed_at IS NOT OLD.completed_at
+            )
+            BEGIN SELECT RAISE(ABORT, 'finished scan runs are immutable'); END
+        """)
+
+
 MIGRATIONS = (
     Migration(1, "initial_schema", _migration_001_initial_schema),
     Migration(2, "server_sessions_and_indexes", _migration_002_sessions_and_indexes),
@@ -1740,6 +1776,7 @@ MIGRATIONS = (
     Migration(25, "least_privilege_support", _migration_025_least_privilege_support),
     Migration(26, "drop_demo_lab_tables", _migration_026_drop_demo_lab_tables),
     Migration(27, "remove_pull_request_findings", _migration_027_remove_pull_request_findings),
+    Migration(28, "final_scan_summary", _migration_028_final_scan_summary),
 )
 
 CURRENT_SCHEMA_VERSION = MIGRATIONS[-1].version

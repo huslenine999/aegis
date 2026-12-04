@@ -357,6 +357,16 @@ def test_cli_verifies_signed_manifest_and_artifact_hashes(tmp_path):
     assert cli.run_verify_evidence(str(manifest_path)) == 2
 
 
+def test_cli_refuses_the_published_development_key(tmp_path, monkeypatch):
+    monkeypatch.delenv("AEGIS_EVIDENCE_SIGNING_KEY")
+    manifest_path = tmp_path / "scan-manifest.json"
+    manifest = sign_manifest({"schema_version": 2, "artifacts": []})
+    manifest_path.write_text(json.dumps(manifest))
+
+    assert cli.run_verify_evidence(str(manifest_path), manifest["signature"]["public_key"]) == 2
+    assert cli.run_verify_evidence(str(manifest_path), manifest["signature"]["public_key"].replace("-", "+")) == 2
+
+
 def test_github_webhooks_verify_signature_and_reject_replay(
     tmp_path, monkeypatch
 ):

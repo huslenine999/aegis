@@ -43,7 +43,7 @@ def test_unhashable_user_role_is_rejected(client):
 def test_github_import_without_connection_is_a_conflict(client, monkeypatch):
     from app.routes import github_routes
 
-    def not_connected(user_id):
+    def not_connected(user_id, page=1):
         raise ValueError("GitHub is not connected.")
 
     monkeypatch.setattr(github_routes, "list_repositories", not_connected)
@@ -58,7 +58,7 @@ def test_github_import_with_an_invalid_preset_is_a_bad_request(client, monkeypat
         "name": "api", "full_name": "example/api", "default_branch": "main",
         "clone_url": "https://github.com/example/api.git",
     }
-    monkeypatch.setattr(github_routes, "list_repositories", lambda user_id: [repository])
+    monkeypatch.setattr(github_routes, "list_repositories", lambda user_id, page=1: [repository])
     response = client.post(
         "/api/github/import", json={"full_name": "example/api", "scan_preset": "turbo"}
     )

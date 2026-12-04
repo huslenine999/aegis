@@ -291,7 +291,8 @@ Format: date · decision · reason · covering test.
 - **Fusion** (`app/taint/fuse.py`, `aegis taint fuse`): dynamic results match a finding when the method is equal and
   the path fullmatches the endpoint template (`{p}` → one segment). Controls (`expected_allowed: true`) are ignored.
   Verdict confidence feeds the unchanged `analyze_taint` gate: PROVEN / WRONG_CHECK HIGH (block), SUSPECT MEDIUM
-  (warn), OPAQUE-not-proven PASS LOW. The static report has no BOUND findings, so WRONG_CHECK = a dynamic violation
+  (warn), OPAQUE-not-proven PASS LOW. A finding no dynamic case tested keeps its static confidence, so an empty run
+  cannot clear it. The static report has no BOUND findings, so WRONG_CHECK = a dynamic violation
   matching no static suspect (also covers endpoints the engine did not reach). Injection findings pass through.
   A dynamic report with status `error` makes the fuse exit 2 (fail closed). Output: `taint-fused.json` plus a signed
   `scan-manifest.json` (`evidence_type: taint-fused`, static / dynamic SHA-256). Fusion is a CI command, not part of

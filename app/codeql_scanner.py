@@ -24,7 +24,6 @@ from .resource_budgets import (
     resource_budgets,
     run_bounded_subprocess,
     run_bounded_subprocess_stdout_to_file,
-    run_bounded_subprocess_to_file,
 )
 
 
@@ -218,14 +217,6 @@ def _read_codeql_sarif(report: Path, source: Path, *, language: str) -> tuple[di
         raise CodeQLScanError("CodeQL SARIF is missing, oversized, or malformed.") from exc
 
 
-def parse_codeql_sarif(report: Path, source: Path, *, language: str) -> list[dict]:
-    """Read every completed run; reject external paths and incomplete results."""
-    try:
-        return _read_codeql_sarif(report, source, language=language)[1]
-    except FileNotFoundError as exc:
-        raise CodeQLScanError("CodeQL SARIF is missing, oversized, or malformed.") from exc
-
-
 def import_codeql_sarif(sarif_paths: list[Path], source: Path, output: Path) -> dict:
     """Use SARIF a team's own CodeQL run produced (for example GitHub code scanning).
 
@@ -315,107 +306,6 @@ def _trusted_file(path: Path, source: Path, output: Path, *, executable: bool) -
     if executable and not os.access(resolved, os.X_OK):
         raise CodeQLScanError("CodeQL executable is not executable.")
     return resolved
-
-
-def run_codeql_scan(
-    source: Path,
-    output: Path,
-    *,
-    codeql_path: Path | None = None,
-    query_suites: dict[str, Path] | None = None,
-    languages: list[str] | None = None,
-) -> dict:
-    """Run buildless CodeQL with operator-owned suites and explicit coverage.
-
-    OS isolation is enforced by the caller's runtime; this adapter never claims it.
-    """
-    source, output = Path(source).resolve(), Path(output).resolve()
-    if not source.exists() or (source.is_file() and source.suffix.lower() not in SOURCE_SUFFIXES):
-        raise CodeQLScanError("CodeQL source snapshot is missing or unsupported.")
-    if source == output or source in output.parents or output in source.parents:
-        raise CodeQLScanError("CodeQL output must be outside the source snapshot.")
-    selected = languages if languages is not None else _detected_languages(source)
-    if not selected or any(language not in SUPPORTED_LANGUAGES for language in selected) or len(selected) != len(set(selected)):
-        raise CodeQLScanError("Deep scan has no supported CodeQL language or an invalid language selection.")
-    configured_path = codeql_path or os.environ.get("AEGIS_CODEQL_PATH")
-    if not configured_path:
-        raise CodeQLScanError("CodeQL runtime is not provisioned.")
-    binary = _trusted_file(Path(configured_path), source, output, executable=True)
-    suites = query_suites or {
-        language: Path(os.environ[f"AEGIS_CODEQL_{language.upper().replace('-', '_')}_SUITE"])
-        for language in selected if os.environ.get(f"AEGIS_CODEQL_{language.upper().replace('-', '_')}_SUITE")
-    }
-    if set(suites) != set(selected):
-        raise CodeQLScanError("Required CodeQL query suite is not provisioned.")
-    trusted_suites = {language: _trusted_file(Path(suites[language]), source, output, executable=False) for language in selected}
-    output.mkdir(parents=True, exist_ok=True)
-    if any((output / name).exists() for name in ("codeql.sarif", "codeql-report.json")):
-        raise CodeQLScanError("CodeQL output artifacts already exist.")
-    started = time.monotonic()
-    with tempfile.TemporaryDirectory(prefix=".codeql-", dir=output) as work:
-        workspace = Path(work)
-        env = {"PATH": os.defpath, "LANG": "C.UTF-8", "HOME": work, "TMPDIR": work}
-        try:
-            with (workspace / "version.txt").open("wb") as sink:
-                version_result = run_bounded_subprocess([str(binary), "version"], env=env, stdout_sink=sink, timeout=30)
-            if version_result.returncode != 0:
-                raise CodeQLScanError("CodeQL version check failed.")
-            version_match = re.search(r"\b\d+\.\d+\.\d+\b", (workspace / "version.txt").read_text(errors="replace"))
-            if not version_match:
-                raise CodeQLScanError("CodeQL version could not be established.")
-            all_runs, findings = [], []
-            source_root = source
-            if source.is_file():
-                source_root = workspace / "single-source"
-                source_root.mkdir()
-                shutil.copy2(source, source_root / source.name)
-            for language in selected:
-                database = workspace / f"db-{language}"
-                create = [str(binary), "database", "create", str(database),
-                          f"--language={language}", "--build-mode=none", f"--source-root={source_root}", "--threads=2", "--ram=2048"]
-                if run_bounded_subprocess(create, env=env, timeout=600).returncode != 0:
-                    raise CodeQLScanError(f"CodeQL database creation failed for {language}.")
-                sarif = workspace / f"{language}.sarif"
-                analyze = [str(binary), "database", "analyze", str(database), str(trusted_suites[language]),
-                           "--format=sarifv2.1.0", f"--sarif-category={language}", f"--output={sarif}",
-                           "--threads=2", "--ram=2048"]
-                if run_bounded_subprocess_to_file(analyze, output_path=sarif, env=env, timeout=600).returncode != 0:
-                    raise CodeQLScanError(f"CodeQL analysis failed for {language}.")
-                try:
-                    document, language_findings = _read_codeql_sarif(sarif, source_root, language=language)
-                    findings.extend(language_findings)
-                    if len(findings) > resource_budgets().max_scanner_findings:
-                        raise CodeQLScanError("CodeQL findings exceed the configured limit.")
-                    all_runs.extend(document["runs"])
-                except FileNotFoundError as exc:
-                    raise CodeQLScanError(f"CodeQL analysis produced missing SARIF for {language}.") from exc
-            raw = {"version": "2.1.0", "runs": all_runs}
-            encoded = json.dumps(raw, separators=(",", ":"), ensure_ascii=False).encode()
-            if len(encoded) > resource_budgets().max_scanner_report_bytes:
-                raise CodeQLScanError("Combined CodeQL SARIF exceeds the configured limit.")
-            report = {
-                "status": "completed",
-                "coverage": {"complete": True, "languages": selected, "source_scope": "file" if source.is_file() else "repository", "isolation": "unverified"},
-                "tool": {"name": "CodeQL", "version": version_match.group()},
-                "query_suites": {language: _sha256_file(trusted_suites[language]) for language in selected},
-                "elapsed_seconds": round(time.monotonic() - started, 3),
-                "findings": findings,
-            }
-            (workspace / "combined.sarif").write_bytes(encoded)
-            (workspace / "report.json").write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
-            os.replace(workspace / "combined.sarif", output / "codeql.sarif")
-            os.replace(workspace / "report.json", output / "codeql-report.json")
-            return report
-        except (OSError, subprocess.SubprocessError, ResourceLimitError, json.JSONDecodeError, UnicodeError) as exc:
-            raise CodeQLScanError(f"CodeQL execution failed: {type(exc).__name__}.") from exc
-
-
-def _sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _source_tar(source: Path, destination: Path, prefix: str = "") -> None:

@@ -17,6 +17,14 @@ CONTAINER_BIND_HOST = str(ipaddress.IPv4Address(0))
 ConfigTrustLevel = Literal["trusted", "advisory"]
 
 
+def credential_fernet() -> Fernet:
+    """The key for stored credentials (MFA, GitHub, OIDC, notification channels)."""
+    try:
+        return Fernet(os.environ.get("AEGIS_ENCRYPTION_KEY", "").encode())
+    except (ValueError, TypeError) as exc:
+        raise RuntimeError("AEGIS_ENCRYPTION_KEY must be set to a valid Fernet key.") from exc
+
+
 def validate_server_bind(host: str, *, auth_required: bool) -> str:
     normalized = host.strip().lower().strip("[]")
     if not normalized:

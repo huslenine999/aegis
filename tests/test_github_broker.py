@@ -143,6 +143,16 @@ def test_worker_clones_with_the_brokered_token_and_never_without_a_run(runs, tmp
         worker._clone_github_project(project, 10, "legacy", 55, None, None)
 
 
+def test_failed_credentialed_clone_names_the_credential(runs, tmp_path, monkeypatch):
+    monkeypatch.setattr(worker, "SCANS_DIR", tmp_path / "scans")
+    monkeypatch.setattr(worker.shutil, "which", lambda name: "/usr/bin/git")
+    monkeypatch.setattr(
+        worker, "run_bounded_subprocess", lambda command, **kwargs: type("Result", (), {"returncode": 128})()
+    )
+    with pytest.raises(RuntimeError, match="reconnect GitHub"):
+        worker._clone_github_project(projects.get_project(1), 10, "app-run", 55, None, runs.app)
+
+
 def test_installation_tokens_request_one_repository_and_named_permissions(monkeypatch):
     sent = {}
 
@@ -166,6 +176,7 @@ def test_installation_tokens_request_one_repository_and_named_permissions(monkey
 
 def test_broker_holds_only_github_and_credential_secrets_in_production(monkeypatch):
     monkeypatch.setenv("AEGIS_ENV", "production")
+    monkeypatch.delenv("AEGIS_EVIDENCE_SIGNING_KEY")
     monkeypatch.delenv("AEGIS_ENCRYPTION_KEY", raising=False)
     with pytest.raises(RuntimeError, match="AEGIS_ENCRYPTION_KEY is required"):
         github_broker_entrypoint.validate_broker_configuration()

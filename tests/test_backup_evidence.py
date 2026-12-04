@@ -9,7 +9,7 @@ import pytest
 
 from app.cli_stack import EXIT_OPERATIONAL_ERROR, evidence_public_key_from_env, run_backup, run_restore
 from app.evidence import evidence_public_key, sign_manifest
-from tests.test_cli import DEVELOPMENT_SEED, _stack_stub
+from tests.test_cli import TEST_EVIDENCE_SEED, _stack_stub
 
 
 def signed_run(directory, content="decision: ALLOWED\n"):
@@ -75,7 +75,7 @@ def rewrite(archive, changes):
 
 def test_local_stack_key_derives_the_pinned_public_key(tmp_path):
     env_file = tmp_path / ".env.aegis"
-    env_file.write_text(f"AEGIS_EVIDENCE_SIGNING_KEY={DEVELOPMENT_SEED}\n")
+    env_file.write_text(f"AEGIS_EVIDENCE_SIGNING_KEY={TEST_EVIDENCE_SEED}\n")
 
     assert evidence_public_key_from_env(env_file) == evidence_public_key()["public_key"]
     assert evidence_public_key_from_env(tmp_path / "missing") is None
@@ -112,6 +112,16 @@ def test_restore_refuses_a_corrupted_artifact(tmp_path):
     assert code == EXIT_OPERATIONAL_ERROR
     assert not any("psql" in command for command in calls)
     assert restore(tmp_path, tampered, allow_evidence_failures=True)[0] == 0
+
+
+def test_restore_refuses_a_changed_database_dump(tmp_path):
+    _, archive = backup(tmp_path, scans_tree(tmp_path / "live-scans"))
+    tampered = rewrite(archive, {"database.sql": b"INSERT INTO auth_users VALUES ('attacker');\n"})
+
+    code, calls = restore(tmp_path, tampered)
+
+    assert code == EXIT_OPERATIONAL_ERROR
+    assert not any("psql" in command for command in calls)
 
 
 def test_restore_refuses_a_run_missing_since_backup(tmp_path):
@@ -157,7 +167,9 @@ def test_legacy_backups_without_an_inventory_are_still_checked(tmp_path):
             if path.is_file():
                 bundle.write(path, "scans/" + path.relative_to(scans).as_posix())
 
-    assert restore(tmp_path, archive)[0] == 0
+    # A legacy dump carries no signature, so only an explicit override restores it.
+    assert restore(tmp_path, archive)[0] == EXIT_OPERATIONAL_ERROR
+    assert restore(tmp_path, archive, allow_evidence_failures=True)[0] == 0
     corrupted = rewrite(archive, {"scans/tenants/1/projects/2/runs/finished/report.md": b"forged\n"})
     assert restore(tmp_path, corrupted)[0] == EXIT_OPERATIONAL_ERROR
 

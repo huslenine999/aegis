@@ -300,3 +300,55 @@ def test_queued_scan_recheck_rejects_tampered_payload_and_unbound_installation(
             source_revision=None,
             github_installation_id=202,
         )
+
+
+def _stub_pull_request_webhook(monkeypatch, enqueue):
+    from app.routes import github_routes
+
+    delivery = {
+        "delivery_id": "d1", "event_type": "pull_request", "action": "opened",
+        "repository": "example/api", "repository_id": 5, "installation_id": 9,
+        "pull_request": 3, "head_sha": "a" * 40, "head_ref": "feature",
+        "payload_sha256": "0" * 64,
+    }
+    marks, completed = [], []
+    monkeypatch.setattr(github_routes, "verify_and_record_webhook", lambda *a, **k: delivery)
+    monkeypatch.setattr(
+        github_routes, "resolve_github_webhook_binding",
+        lambda **k: {"tenant_id": 1, "project_id": 7, "created_by": 2, "username": "owner", "role": "operator"},
+    )
+    monkeypatch.setattr(github_routes, "get_project", lambda *a: {"id": 7, "scan_preset": "deep"})
+    monkeypatch.setattr(github_routes, "github_app_enabled", lambda: True)
+    monkeypatch.setattr(github_routes, "create_check_run", lambda *a, **k: 44)
+    monkeypatch.setattr(github_routes, "complete_check_run", lambda *a, **k: completed.append((a, k)))
+    monkeypatch.setattr(github_routes, "mark_webhook_delivery", lambda *a: marks.append(a))
+    monkeypatch.setattr(github_routes, "record_audit", lambda *a, **k: None)
+    monkeypatch.setattr(github_routes, "_enqueue_project_scan", enqueue)
+    return github_routes, marks, completed
+
+
+def test_pull_request_webhook_queues_a_scan(monkeypatch):
+    routes, marks, completed = _stub_pull_request_webhook(
+        monkeypatch, lambda project, owner, preset, context: {"scan_run_id": 11, **context}
+    )
+    result = routes._process_github_webhook(b"{}", "", "d1", "pull_request")
+    assert result["automation"]["check_run_id"] == 44
+    assert marks == [("d1", "processed", 11)]
+    assert completed == []
+
+
+def test_pull_request_webhook_closes_the_check_when_the_scan_cannot_queue(monkeypatch):
+    from fastapi import HTTPException
+
+    def refuse(*args):
+        raise HTTPException(status_code=503, detail="Deep scans are unavailable.")
+
+    routes, marks, completed = _stub_pull_request_webhook(monkeypatch, refuse)
+    with pytest.raises(HTTPException) as raised:
+        routes._process_github_webhook(b"{}", "", "d1", "pull_request")
+    assert raised.value.status_code == 502
+    assert marks == [("d1", "failed")]
+    (args, kwargs), = completed
+    assert args == (9, "example/api", 44)
+    assert kwargs["conclusion"] == "failure"
+    assert kwargs["summary"] == "Deep scans are unavailable."

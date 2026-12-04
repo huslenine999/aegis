@@ -10,9 +10,10 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 from fastapi import HTTPException, Request, WebSocket
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import InvalidToken
 
 from .database import get_connection
+from .config import credential_fernet
 
 
 SESSION_COOKIE = "aegis_session"
@@ -64,16 +65,6 @@ def hash_api_token(token: str) -> str:
     return hmac.new(_token_pepper(), f"api:{token}".encode(), hashlib.sha256).hexdigest()
 
 
-def _credential_fernet() -> Fernet:
-    key = os.environ.get("AEGIS_ENCRYPTION_KEY", "")
-    if not key:
-        raise RuntimeError("AEGIS_ENCRYPTION_KEY is required to configure MFA.")
-    try:
-        return Fernet(key.encode())
-    except (ValueError, TypeError) as exc:
-        raise RuntimeError("AEGIS_ENCRYPTION_KEY must be a valid Fernet key.") from exc
-
-
 def _totp(secret: str, timestamp: int | None = None) -> str:
     padded = secret + "=" * (-len(secret) % 8)
     key = base64.b32decode(padded, casefold=True)
@@ -97,7 +88,7 @@ def _verify_totp(secret: str, code: str) -> int | None:
 
 def _decrypt_mfa_secret(encrypted: str) -> str | None:
     try:
-        return _credential_fernet().decrypt(encrypted.encode()).decode()
+        return credential_fernet().decrypt(encrypted.encode()).decode()
     except (InvalidToken, RuntimeError, ValueError):
         return None
 
@@ -141,7 +132,7 @@ def _consume_second_factor(
 
 def begin_mfa_setup(user_id: int, username: str) -> dict:
     secret = base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
-    encrypted = _credential_fernet().encrypt(secret.encode()).decode()
+    encrypted = credential_fernet().encrypt(secret.encode()).decode()
     with get_connection() as connection:
         updated = connection.execute(
             """UPDATE auth_users SET mfa_pending_secret_encrypted = ?

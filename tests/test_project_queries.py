@@ -20,9 +20,10 @@ def test_scan_history_selects_only_compact_summaries(tmp_path, monkeypatch):
         job_id="large-report", project_id=project_id, requested_by=10, target="project", preset="standard",
     )
     result = {
-        "policy": {"status": "BLOCKED", "reason": "Threshold exceeded.", "findings": ["x" * 50000]},
+        "policy": {"status": "BLOCKED", "reason": "Threshold exceeded.", "findings": ["x" * 50000],
+                   "results": [{"tool": "Taint", "blocking_issues": 2}, {"tool": "Ruff", "blocking_issues": 1}]},
         "large_evidence": "y" * 50000,
-        "finding_sync": {"created": 1, "reopened": 0},
+        "finding_sync": {"created": 1, "reopened": 0, "resolved": 3},
     }
     projects.update_scan_run(run_id, state="completed", progress=100, result=result)
     statements = []
@@ -42,12 +43,13 @@ def test_scan_history_selects_only_compact_summaries(tmp_path, monkeypatch):
     history = projects.list_scan_runs(project_id)
     assert history[0]["decision"] == "BLOCKED"
     assert history[0]["failure_reason"] == "Threshold exceeded."
+    assert (history[0]["blockers"], history[0]["fixed"], history[0]["new_findings"]) == (3, 3, 1)
     assert all("result_json" not in sql for sql in statements)
     with real_connection() as connection:
         summary, full = connection.execute(
             "SELECT summary_json, result_json FROM scan_runs WHERE id = ?", (run_id,),
         ).fetchone()
-    assert json.loads(summary) == {"policy": {"status": "BLOCKED", "reason": "Threshold exceeded."}}
+    assert json.loads(summary) == {"policy": {"status": "BLOCKED", "reason": "Threshold exceeded."}, "blockers": 3, "fixed": 3}
     assert len(summary) < 200 and json.loads(full)["large_evidence"] == result["large_evidence"]
 
 

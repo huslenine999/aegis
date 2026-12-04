@@ -9,151 +9,41 @@ import uuid
 import webbrowser
 from pathlib import Path
 
-# Re-export scanner primitives for existing CLI integrations.
-from policy_engine import query_osv_vulnerabilities, run_policy_engine
-from .scanners import (
-    run_yara_scan as shared_run_yara_scan,
-)
-
-# Re-export configuration & suppression primitives
+from . import cli_stack
 from .cli_config import (
-    DEFAULT_SCAN_DIR,
-    DEFAULT_TOOL_TIMEOUT,
-    EXCLUDE_FILES_PATTERN,
     EXIT_ALLOWED,
     EXIT_BLOCKED,
     EXIT_OPERATIONAL_ERROR,
     FAST_MODE_SKIPPED_SCANNERS,
-    IGNORED_DIRS,
     LOCAL_ENV_FILE,
     PROJECT_ROOT,
-    VALID_SEVERITIES,
     apply_suppressions,
-    config_value,
-    get_config_base,
-    get_config_section,
-    is_excluded_path,
     normalize_suppressions,
     occurrence_fingerprint,
-    resolve_exclude_paths,
-    should_skip_path,
     suppression_matches,
-    validate_fail_on,
 )
-
-# Re-export output formatting
-from .cli_output import (
-    format_cell,
-    format_duration,
-    print_ascii_report,
-    print_timing_summary,
-)
-
-# Re-export reporting & verification helpers
+from .cli_output import print_ascii_report
 from .cli_reports import (
-    create_demo_target,
-    find_report_file,
-    hmac_compare_digest,
     open_report_file,
-    read_json,
     run_doctor,
     run_report,
     run_verify_evidence,
-    utc_timestamp,
-    write_json,
     write_sarif_report,
 )
-from .cli_reports import (
-    run_demo as _cli_reports_run_demo,
-)
-
-# Re-export runner & execution pipeline
-from .cli_runner import (
-    _cli_evidence_artifacts,
-    _emit_cli_event,
-    _execute_scan,
-    build_scan_summary,
-    execute_scan,
-    install_hook,
-    log_scanner_event,
-    record_timing,
-    run_scanner_command,
-    set_fail_on_env,
-    timed_step,
-    uninstall_hook,
-)
-
-# Re-export stack management
-from . import cli_stack
+from .cli_reports import run_demo as _cli_reports_run_demo
+from .cli_runner import execute_scan, install_hook, run_scanner_command, uninstall_hook
 from .version import get_package_version
 
+# Used by tests and integrations through app.cli.
 __all__ = [
-    "DEFAULT_SCAN_DIR",
-    "DEFAULT_TOOL_TIMEOUT",
-    "EXCLUDE_FILES_PATTERN",
-    "EXIT_ALLOWED",
-    "EXIT_BLOCKED",
-    "EXIT_OPERATIONAL_ERROR",
-    "FAST_MODE_SKIPPED_SCANNERS",
-    "IGNORED_DIRS",
-    "LOCAL_ENV_FILE",
-    "PROJECT_ROOT",
-    "VALID_SEVERITIES",
-    "_cli_evidence_artifacts",
-    "_docker_compose_command",
-    "_emit_cli_event",
-    "_execute_scan",
-    "_local_environment_values",
-    "_port_is_available",
-    "_read_environment_file",
-    "_require_local_stack",
-    "_wait_for_dashboard",
-    "_write_environment_file",
     "apply_suppressions",
-    "build_scan_summary",
-    "config_value",
-    "create_demo_target",
-    "execute_scan",
-    "find_report_file",
-    "format_cell",
-    "format_duration",
-    "get_config_base",
-    "get_config_section",
-    "hmac_compare_digest",
-    "install_hook",
-    "is_excluded_path",
-    "log_scanner_event",
     "main",
     "normalize_suppressions",
     "occurrence_fingerprint",
     "open_report_file",
     "print_ascii_report",
-    "print_timing_summary",
-    "query_osv_vulnerabilities",
-    "read_json",
-    "record_timing",
-    "resolve_exclude_paths",
-    "run_backup",
-    "run_demo",
-    "run_doctor",
-    "run_policy_engine",
-    "run_report",
-    "run_restore",
     "run_scanner_command",
-    "run_stack_logs",
-    "run_start",
-    "run_stop",
-    "run_upgrade",
-    "run_verify_evidence",
-    "set_fail_on_env",
-    "shared_run_yara_scan",
-    "should_skip_path",
     "suppression_matches",
-    "timed_step",
-    "uninstall_hook",
-    "utc_timestamp",
-    "validate_fail_on",
-    "write_json",
     "write_sarif_report",
 ]
 
@@ -166,20 +56,8 @@ def run_demo(*, open_report: bool = False, output_dir: str | None = None) -> int
     )
 
 
-def _local_environment_values() -> dict[str, str]:
-    return cli_stack.local_environment_values()
-
-
 def _read_environment_file(path: Path) -> dict[str, str]:
     return cli_stack.read_environment_file(path)
-
-
-def _write_environment_file(path: Path, values: dict[str, str]) -> None:
-    cli_stack.write_environment_file(path, values)
-
-
-def _docker_compose_command(env_file: Path, *arguments: str) -> list[str]:
-    return cli_stack.docker_compose_command(PROJECT_ROOT, env_file, *arguments)
 
 
 def _port_is_available(port: int) -> bool:
@@ -203,10 +81,6 @@ def run_start(*, no_open: bool = False, foreground: bool = False, regenerate_sec
         is_port_available=_port_is_available,
         wait_for_ready=_wait_for_dashboard,
     )
-
-
-def _require_local_stack() -> bool:
-    return cli_stack.require_local_stack(local_env_file=LOCAL_ENV_FILE, shutil_module=shutil)
 
 
 def run_stop() -> int:

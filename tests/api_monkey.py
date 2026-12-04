@@ -44,7 +44,7 @@ import requests  # noqa: E402
 from fastapi.routing import APIRoute  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from tests.conftest import MockRedis  # noqa: E402
+from app.database import InMemoryRedis  # noqa: E402
 
 # Routes anyone may call. Everything else must answer an anonymous caller with 401/403/404.
 PUBLIC = {
@@ -241,7 +241,7 @@ def main() -> int:
         import app.worker
         from app.routes import project_routes, scan_routes
 
-        redis = MockRedis()
+        redis = InMemoryRedis()
         for module in (app.main, app.worker, project_routes, scan_routes):
             module.redis_client = redis
             module.REDIS_AVAILABLE = True

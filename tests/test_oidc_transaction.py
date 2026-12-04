@@ -9,6 +9,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
 from app import database, oidc
+from app.config import credential_fernet
 
 
 CALLBACK_URL = "https://aegis.example.com/api/auth/oidc/callback"
@@ -56,7 +57,7 @@ def test_oidc_transaction_is_browser_bound_and_reserved_once(tmp_path, monkeypat
             (oidc._state_hash(state),),
         ).fetchone()
     assert row[0] == oidc._hash_binding(binding)
-    assert json.loads(oidc._fernet().decrypt(row[1].encode()))["issuer"] == ISSUER
+    assert json.loads(credential_fernet().decrypt(row[1].encode()))["issuer"] == ISSUER
     assert row[2] == CALLBACK_URL
     assert row[3] is None
 

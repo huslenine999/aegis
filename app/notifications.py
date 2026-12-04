@@ -13,12 +13,12 @@ from email.message import EmailMessage
 from urllib.parse import urlparse
 
 import urllib3
-from cryptography.fernet import Fernet
 
 from . import service_rpc
 from .database import get_connection
 from .resource_budgets import ResourceLimitError
 from .observability import record_notification_failure
+from .config import credential_fernet
 
 
 CHANNEL_TYPES = {"webhook", "slack", "teams", "email"}
@@ -31,16 +31,12 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _fernet() -> Fernet:
-    return Fernet(os.environ["AEGIS_ENCRYPTION_KEY"].encode())
-
-
 def _encrypt(value: dict) -> str:
-    return _fernet().encrypt(json.dumps(value, separators=(",", ":")).encode()).decode()
+    return credential_fernet().encrypt(json.dumps(value, separators=(",", ":")).encode()).decode()
 
 
 def _decrypt(value: str) -> dict:
-    return json.loads(_fernet().decrypt(value.encode()))
+    return json.loads(credential_fernet().decrypt(value.encode()))
 
 
 def _resolve_webhook_url(url: str):

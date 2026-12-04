@@ -13,10 +13,11 @@ from typing import Any
 from urllib.parse import unquote, urlencode, urlparse
 
 import requests
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import InvalidToken
 
 from .auth import Principal
 from .database import USING_POSTGRES, get_connection
+from .config import credential_fernet
 
 
 OIDC_BINDING_COOKIE = "aegis_oidc_binding"
@@ -44,13 +45,6 @@ def oidc_enabled() -> bool:
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
-
-
-def _fernet() -> Fernet:
-    try:
-        return Fernet(os.environ.get("AEGIS_ENCRYPTION_KEY", "").encode())
-    except (TypeError, ValueError) as exc:
-        raise RuntimeError("AEGIS_ENCRYPTION_KEY is required for OIDC.") from exc
 
 
 def _clear_caches() -> None:
@@ -303,12 +297,12 @@ def begin_oidc(
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 _state_hash(state),
-                _fernet().encrypt(verifier.encode()).decode(),
+                credential_fernet().encrypt(verifier.encode()).decode(),
                 nonce,
                 return_to,
                 expires,
                 _hash_binding(binding),
-                _fernet().encrypt(metadata_blob.encode()).decode(),
+                credential_fernet().encrypt(metadata_blob.encode()).decode(),
                 issuer,
                 os.environ["AEGIS_OIDC_CLIENT_ID"],
                 callback_url,
@@ -500,10 +494,10 @@ def complete_oidc(
     row = _reserve_oidc_state(state, browser_binding, callback_url)
     try:
         metadata = _validate_provider_metadata(
-            json.loads(_fernet().decrypt(row["provider_metadata_encrypted"].encode())),
+            json.loads(credential_fernet().decrypt(row["provider_metadata_encrypted"].encode())),
             row["issuer"],
         )
-        verifier = _fernet().decrypt(row["verifier_encrypted"].encode()).decode()
+        verifier = credential_fernet().decrypt(row["verifier_encrypted"].encode()).decode()
     except (InvalidToken, TypeError, ValueError, json.JSONDecodeError) as exc:
         raise ValueError("OIDC state is invalid or expired.") from exc
 

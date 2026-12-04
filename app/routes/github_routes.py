@@ -11,6 +11,7 @@ from ..auth import SESSION_COOKIE, Principal, require_role
 from ..github_integration import (
     begin_oauth,
     complete_oauth,
+    complete_check_run,
     create_check_run,
     disconnect_github,
     github_app_enabled,
@@ -121,6 +122,7 @@ def _process_github_webhook(
         tenant_id=tenant_id,
     )
     automation = None
+    check_run_id = None
     try:
         if delivery["event_type"] == "installation" and delivery["action"] in {
             "deleted",
@@ -194,6 +196,24 @@ def _process_github_webhook(
                 tenant_id=tenant_id,
             )
     except Exception as exc:
+        if check_run_id and automation is None:
+            # The scan was never queued, so nothing else will close this check.
+            try:
+                complete_check_run(
+                    installation_id,
+                    delivery["repository"],
+                    check_run_id,
+                    conclusion="failure",
+                    title="Aegis security gate blocked",
+                    summary=(
+                        exc.detail
+                        if isinstance(exc, HTTPException)
+                        else "Aegis could not queue the scan."
+                    ),
+                    tenant_id=tenant_id,
+                )
+            except Exception:
+                logger.warning("Could not close GitHub check run %s", check_run_id)
         mark_webhook_delivery(delivery["delivery_id"], "failed")
         record_audit(
             None,
@@ -275,6 +295,16 @@ def github_disconnect(principal=Depends(require_recent_access("viewer"))):
     return {"status": "disconnected"}
 
 
+def _find_repository(user_id: int, full_name: str) -> dict | None:
+    # shortcut: stops after 50 pages (5,000 repositories); raise if a user exceeds it.
+    for page in range(1, 51):
+        repositories = list_repositories(user_id, page)
+        match = next((repo for repo in repositories if repo["full_name"] == full_name), None)
+        if match or len(repositories) < 100:
+            return match
+    return None
+
+
 @router.post("/api/github/import", status_code=201)
 async def github_import(
     request: Request, principal=Depends(require_access("operator"))
@@ -282,10 +312,13 @@ async def github_import(
     body = await json_object(request)
     full_name = str(body.get("full_name", ""))
     try:
-        repositories = await asyncio.to_thread(list_repositories, principal.user_id)
+        repository = await asyncio.to_thread(
+            _find_repository, principal.user_id, full_name
+        )
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    repository = next((repo for repo in repositories if repo["full_name"] == full_name), None)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="GitHub API request failed.") from exc
     if not repository:
         raise HTTPException(status_code=404, detail="GitHub repository not found.")
     try:

@@ -52,8 +52,8 @@ def _scan(tmp_path: Path, target: Path, config: dict | None = None, **kwargs):
     if config is not None:
         config_path = tmp_path / "aegis.yml"
         config_path.write_text(yaml.safe_dump(config))
-    with patch("app.cli.query_osv_vulnerabilities", return_value=[]), \
-         patch("app.cli.run_scanner_command", side_effect=_fake_scanner):
+    with patch("app.cli_runner.query_osv_vulnerabilities", return_value=[]), \
+         patch("app.cli_runner.run_scanner_command", side_effect=_fake_scanner):
         return execute_scan(
             str(target), **{"preset": "quick", "strict": True, "quiet": True, "return_summary": True, "tool_timeout": 60,
                             "output_dir": str(tmp_path / "out"), "config_path": str(config_path) if config_path else None,
@@ -112,6 +112,14 @@ def test_limit_in_a_changed_file_is_an_error_under_strict(tmp_path, monkeypatch)
     with patch("app.taint.incremental.changed_files", return_value=frozenset({"app.py"})):
         summary = _scan(tmp_path, target, config, changed=True, push_refs="")
     assert summary["exit_code"] == 2 and "Taint" in summary["operational_failures"]
+
+
+def test_unanalysed_file_is_an_error_under_strict(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    target = _project(tmp_path, {"app.py": FIXED, "broken.py": "def (:\n"})
+    summary = _scan(tmp_path, target)
+    assert summary["exit_code"] == 2 and "Taint" in summary["operational_failures"]
+    assert _scan(tmp_path, target, strict=False)["exit_code"] == 0
 
 
 def test_suppression_applies_to_taint_findings(tmp_path, monkeypatch):

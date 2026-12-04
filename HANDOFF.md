@@ -50,7 +50,7 @@ app/
   bac*.py              BAC research lab, imports, benchmark, reports, loopback target runner
   taint/               Taint engine: loader, CFG, dominance, callgraph, frameworks/,
                        engine, authz, policy, incremental cache, report, fuse
-policy_engine.py       Standalone verdict engine; fail-closed decision at
+policy_engine.py       Verdict engine used by the CLI and worker; fail-closed decision at
                        evaluate_policy_results() (importable without package context)
 rules/                 Semgrep YAML + YARA signature packs; taint/ models and intent policies
 benchmarks/            Corpora, pins, truth sets, and frozen results (taint-* folders)

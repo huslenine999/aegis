@@ -404,7 +404,7 @@ aegis taint fuse --static taint-report.json --dynamic bac-run/report.json --outp
 | Verdict | Meaning |
 | --- | --- |
 | `PROVEN` | The suspect's request took effect for a non-owner at runtime |
-| `SUSPECT` | Not confirmed at runtime (tested without a violation, or not tested) |
+| `SUSPECT` | Not confirmed at runtime: tested without a violation (MEDIUM), or not tested (keeps its static confidence) |
 | `WRONG_CHECK` | A runtime violation where static analysis saw a binding check: the check binds the wrong thing |
 | `PASS` | An `OPAQUE` finding that runtime testing did not confirm |
 

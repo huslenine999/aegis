@@ -112,8 +112,19 @@ def _private_key() -> Ed25519PrivateKey:
     return Ed25519PrivateKey.from_private_bytes(seed)
 
 
-def evidence_public_key() -> dict:
-    public = _private_key().public_key().public_bytes_raw()
+# Public identity of the development seed above: it proves nothing, since anyone can sign with it.
+DEVELOPMENT_PUBLIC_KEY = "EK0UYtjq56IlHo4z3xlLpBJE5hT9MMJ-C5nzNSNwv8Y"
+
+
+def is_development_key(public_key: str) -> bool:
+    try:
+        return _decode_key(public_key.strip()) == _decode_key(DEVELOPMENT_PUBLIC_KEY)
+    except RuntimeError:
+        return False
+
+
+def evidence_public_key(private_key: Ed25519PrivateKey | None = None) -> dict:
+    public = (private_key or _private_key()).public_key().public_bytes_raw()
     encoded = base64.urlsafe_b64encode(public).decode().rstrip("=")
     return {
         "algorithm": "Ed25519",
@@ -122,14 +133,15 @@ def evidence_public_key() -> dict:
     }
 
 
-def sign_manifest(payload: dict) -> dict:
+def sign_manifest(payload: dict, private_key: Ed25519PrivateKey | None = None) -> dict:
+    key = private_key or _private_key()
     unsigned = deepcopy(payload)
     unsigned.pop("signature", None)
     unsigned.setdefault("signed_at", datetime.now(timezone.utc).isoformat())
-    signature = _private_key().sign(canonical_json(unsigned))
+    signature = key.sign(canonical_json(unsigned))
     signed = deepcopy(unsigned)
     signed["signature"] = {
-        **evidence_public_key(),
+        **evidence_public_key(key),
         "value": base64.urlsafe_b64encode(signature).decode().rstrip("="),
     }
     return signed

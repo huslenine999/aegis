@@ -1,0 +1,540 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T18:34:46+00:00",
+  "title": "Design System: Aegis",
+  "extensions": {
+    "colorMeta": {
+      "drafting-film": {
+        "role": "neutral",
+        "displayName": "Drafting Film",
+        "canonical": "#e7ecea",
+        "tonalRamp": [
+          "oklch(15% 0.001 170)",
+          "oklch(26% 0.004 170)",
+          "oklch(38% 0.006 170)",
+          "oklch(49% 0.006 170)",
+          "oklch(61% 0.006 170)",
+          "oklch(72% 0.006 170)",
+          "oklch(84% 0.004 170)",
+          "oklch(95% 0.001 170)"
+        ]
+      },
+      "drafting-film-deep": {
+        "role": "neutral",
+        "displayName": "Drafting Film Deep",
+        "canonical": "#dfe5e2",
+        "tonalRamp": [
+          "oklch(15% 0.002 165)",
+          "oklch(26% 0.005 165)",
+          "oklch(38% 0.008 165)",
+          "oklch(49% 0.008 165)",
+          "oklch(61% 0.008 165)",
+          "oklch(72% 0.008 165)",
+          "oklch(84% 0.005 165)",
+          "oklch(95% 0.002 165)"
+        ]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Sheet",
+        "canonical": "#f7f9f8",
+        "tonalRamp": [
+          "oklch(15% 0.000 165)",
+          "oklch(26% 0.002 165)",
+          "oklch(38% 0.002 165)",
+          "oklch(49% 0.002 165)",
+          "oklch(61% 0.002 165)",
+          "oklch(72% 0.002 165)",
+          "oklch(84% 0.002 165)",
+          "oklch(95% 0.000 165)"
+        ]
+      },
+      "sheet-raised": {
+        "role": "neutral",
+        "displayName": "Sheet Raised",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "sheet-soft": {
+        "role": "neutral",
+        "displayName": "Sheet Soft",
+        "canonical": "#eef2f0",
+        "tonalRamp": [
+          "oklch(15% 0.001 165)",
+          "oklch(26% 0.003 165)",
+          "oklch(38% 0.005 165)",
+          "oklch(49% 0.005 165)",
+          "oklch(61% 0.005 165)",
+          "oklch(72% 0.005 165)",
+          "oklch(84% 0.003 165)",
+          "oklch(95% 0.001 165)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#c2cbc7",
+        "tonalRamp": [
+          "oklch(15% 0.002 168)",
+          "oklch(26% 0.007 168)",
+          "oklch(38% 0.011 168)",
+          "oklch(49% 0.011 168)",
+          "oklch(61% 0.011 168)",
+          "oklch(72% 0.011 168)",
+          "oklch(84% 0.007 168)",
+          "oklch(95% 0.002 168)"
+        ]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "#8a9792",
+        "tonalRamp": [
+          "oklch(15% 0.003 171)",
+          "oklch(26% 0.011 171)",
+          "oklch(38% 0.017 171)",
+          "oklch(49% 0.017 171)",
+          "oklch(61% 0.017 171)",
+          "oklch(72% 0.017 171)",
+          "oklch(84% 0.011 171)",
+          "oklch(95% 0.003 171)"
+        ]
+      },
+      "graphite-ink": {
+        "role": "neutral",
+        "displayName": "Graphite Ink",
+        "canonical": "#172024",
+        "tonalRamp": [
+          "oklch(15% 0.003 227)",
+          "oklch(26% 0.010 227)",
+          "oklch(38% 0.015 227)",
+          "oklch(49% 0.015 227)",
+          "oklch(61% 0.015 227)",
+          "oklch(72% 0.015 227)",
+          "oklch(84% 0.010 227)",
+          "oklch(95% 0.003 227)"
+        ]
+      },
+      "graphite-muted": {
+        "role": "neutral",
+        "displayName": "Graphite Muted",
+        "canonical": "#4a5754",
+        "tonalRamp": [
+          "oklch(15% 0.003 180)",
+          "oklch(26% 0.011 180)",
+          "oklch(38% 0.017 180)",
+          "oklch(49% 0.017 180)",
+          "oklch(61% 0.017 180)",
+          "oklch(72% 0.017 180)",
+          "oklch(84% 0.011 180)",
+          "oklch(95% 0.003 180)"
+        ]
+      },
+      "graphite-faint": {
+        "role": "neutral",
+        "displayName": "Graphite Faint",
+        "canonical": "#5f6c68",
+        "tonalRamp": [
+          "oklch(15% 0.003 175)",
+          "oklch(26% 0.011 175)",
+          "oklch(38% 0.017 175)",
+          "oklch(49% 0.017 175)",
+          "oklch(61% 0.017 175)",
+          "oklch(72% 0.017 175)",
+          "oklch(84% 0.011 175)",
+          "oklch(95% 0.003 175)"
+        ]
+      },
+      "graphite-teal": {
+        "role": "primary",
+        "displayName": "Graphite Teal",
+        "canonical": "#14302c",
+        "tonalRamp": [
+          "oklch(15% 0.007 183)",
+          "oklch(26% 0.023 183)",
+          "oklch(38% 0.035 183)",
+          "oklch(49% 0.035 183)",
+          "oklch(61% 0.035 183)",
+          "oklch(72% 0.035 183)",
+          "oklch(84% 0.023 183)",
+          "oklch(95% 0.007 183)"
+        ]
+      },
+      "graphite-teal-lift": {
+        "role": "primary",
+        "displayName": "Graphite Teal Lift",
+        "canonical": "#1f4540",
+        "tonalRamp": [
+          "oklch(15% 0.009 184)",
+          "oklch(26% 0.029 184)",
+          "oklch(38% 0.044 184)",
+          "oklch(49% 0.044 184)",
+          "oklch(61% 0.044 184)",
+          "oklch(72% 0.044 184)",
+          "oklch(84% 0.029 184)",
+          "oklch(95% 0.009 184)"
+        ]
+      },
+      "pale-film": {
+        "role": "primary",
+        "displayName": "Pale Film",
+        "canonical": "#eef4f1",
+        "tonalRamp": [
+          "oklch(15% 0.001 165)",
+          "oklch(26% 0.005 165)",
+          "oklch(38% 0.007 165)",
+          "oklch(49% 0.007 165)",
+          "oklch(61% 0.007 165)",
+          "oklch(72% 0.007 165)",
+          "oklch(84% 0.005 165)",
+          "oklch(95% 0.001 165)"
+        ]
+      },
+      "rail-ink": {
+        "role": "primary",
+        "displayName": "Rail Ink",
+        "canonical": "#e3ece8",
+        "tonalRamp": [
+          "oklch(15% 0.002 168)",
+          "oklch(26% 0.007 168)",
+          "oklch(38% 0.011 168)",
+          "oklch(49% 0.011 168)",
+          "oklch(61% 0.011 168)",
+          "oklch(72% 0.011 168)",
+          "oklch(84% 0.007 168)",
+          "oklch(95% 0.002 168)"
+        ]
+      },
+      "rail-muted": {
+        "role": "primary",
+        "displayName": "Rail Muted",
+        "canonical": "#a4bab3",
+        "tonalRamp": [
+          "oklch(15% 0.005 174)",
+          "oklch(26% 0.017 174)",
+          "oklch(38% 0.026 174)",
+          "oklch(49% 0.026 174)",
+          "oklch(61% 0.026 174)",
+          "oklch(72% 0.026 174)",
+          "oklch(84% 0.017 174)",
+          "oklch(95% 0.005 174)"
+        ]
+      },
+      "redline": {
+        "role": "secondary",
+        "displayName": "Redline",
+        "canonical": "#c4122f",
+        "tonalRamp": [
+          "oklch(15% 0.041 22)",
+          "oklch(26% 0.134 22)",
+          "oklch(38% 0.203 22)",
+          "oklch(49% 0.203 22)",
+          "oklch(61% 0.203 22)",
+          "oklch(72% 0.203 22)",
+          "oklch(84% 0.134 22)",
+          "oklch(95% 0.041 22)"
+        ]
+      },
+      "redline-wash": {
+        "role": "secondary",
+        "displayName": "Redline Wash",
+        "canonical": "#fbe9ec",
+        "tonalRamp": [
+          "oklch(15% 0.004 6)",
+          "oklch(26% 0.013 6)",
+          "oklch(38% 0.020 6)",
+          "oklch(49% 0.020 6)",
+          "oklch(61% 0.020 6)",
+          "oklch(72% 0.020 6)",
+          "oklch(84% 0.013 6)",
+          "oklch(95% 0.004 6)"
+        ]
+      },
+      "coverage-amber": {
+        "role": "tertiary",
+        "displayName": "Coverage Amber",
+        "canonical": "#9a5300",
+        "tonalRamp": [
+          "oklch(15% 0.024 59)",
+          "oklch(26% 0.080 59)",
+          "oklch(38% 0.122 59)",
+          "oklch(49% 0.122 59)",
+          "oklch(61% 0.122 59)",
+          "oklch(72% 0.122 59)",
+          "oklch(84% 0.080 59)",
+          "oklch(95% 0.024 59)"
+        ]
+      },
+      "coverage-amber-wash": {
+        "role": "tertiary",
+        "displayName": "Coverage Amber Wash",
+        "canonical": "#fbf0e1",
+        "tonalRamp": [
+          "oklch(15% 0.005 76)",
+          "oklch(26% 0.015 76)",
+          "oklch(38% 0.023 76)",
+          "oklch(49% 0.023 76)",
+          "oklch(61% 0.023 76)",
+          "oklch(72% 0.023 76)",
+          "oklch(84% 0.015 76)",
+          "oklch(95% 0.005 76)"
+        ]
+      },
+      "approval-green": {
+        "role": "tertiary",
+        "displayName": "Approval Green",
+        "canonical": "#1c6f3a",
+        "tonalRamp": [
+          "oklch(15% 0.023 151)",
+          "oklch(26% 0.075 151)",
+          "oklch(38% 0.115 151)",
+          "oklch(49% 0.115 151)",
+          "oklch(61% 0.115 151)",
+          "oklch(72% 0.115 151)",
+          "oklch(84% 0.075 151)",
+          "oklch(95% 0.023 151)"
+        ]
+      },
+      "approval-green-wash": {
+        "role": "tertiary",
+        "displayName": "Approval Green Wash",
+        "canonical": "#e4f2e8",
+        "tonalRamp": [
+          "oklch(15% 0.004 155)",
+          "oklch(26% 0.013 155)",
+          "oklch(38% 0.020 155)",
+          "oklch(49% 0.020 155)",
+          "oklch(61% 0.020 155)",
+          "oklch(72% 0.020 155)",
+          "oklch(84% 0.013 155)",
+          "oklch(95% 0.004 155)"
+        ]
+      },
+      "focus-blue": {
+        "role": "tertiary",
+        "displayName": "Focus Blue",
+        "canonical": "#22529e",
+        "tonalRamp": [
+          "oklch(15% 0.027 259)",
+          "oklch(26% 0.088 259)",
+          "oklch(38% 0.134 259)",
+          "oklch(49% 0.134 259)",
+          "oklch(61% 0.134 259)",
+          "oklch(72% 0.134 259)",
+          "oklch(84% 0.088 259)",
+          "oklch(95% 0.027 259)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The release verdict; one per screen."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Project name in the title block header."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel, section and drawer headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text, 13px in controls and tables."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Column heads, badges, rail labels, flow roles."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Counts in the summary line."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Paths, repositories, dates, code."
+      }
+    },
+    "shadows": [
+      {
+        "name": "overlay",
+        "value": "0 10px 30px rgba(20, 48, 44, 0.16)",
+        "purpose": "Dialogs, the triage drawer and toast notices only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control-ease",
+        "value": "120ms ease-out",
+        "purpose": "Button background and border transitions."
+      },
+      {
+        "name": "drawer-in",
+        "value": "220ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Triage drawer slide-in from 32px right; collapses under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "rail-compact",
+        "value": "980px"
+      },
+      {
+        "name": "mobile",
+        "value": "760px"
+      },
+      {
+        "name": "narrow",
+        "value": "460px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Outlined raised-white action; the default for every control.",
+      "html": "<button class=\"ds-btn\">Open report</button>",
+      "css": ".ds-btn{display:inline-flex;min-height:36px;align-items:center;gap:7px;padding:0 12px;border:1px solid var(--aegis-line-strong);border-radius:2px;background:var(--aegis-panel-raised);color:var(--aegis-ink);cursor:pointer;font:600 13px var(--aegis-sans);transition:background 120ms ease-out,border-color 120ms ease-out;} .ds-btn:hover{border-color:var(--aegis-ink);background:var(--aegis-panel-soft);} .ds-btn:focus-visible{outline:2px solid var(--aegis-info);outline-offset:2px;}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Solid graphite-teal; one per region.",
+      "html": "<button class=\"ds-btn-primary\">Run scan</button>",
+      "css": ".ds-btn-primary{display:inline-flex;min-height:36px;align-items:center;gap:7px;padding:0 12px;border:1px solid var(--aegis-line-strong);border-radius:2px;background:var(--aegis-panel-raised);color:var(--aegis-ink);cursor:pointer;font:600 13px var(--aegis-sans);transition:background 120ms ease-out,border-color 120ms ease-out;border-color:var(--aegis-accent);background:var(--aegis-accent);color:var(--aegis-accent-ink);} .ds-btn-primary:hover{background:#1f4540;} .ds-btn-primary:focus-visible{outline:2px solid var(--aegis-info);outline-offset:2px;}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive action: redline text, redline wash on hover.",
+      "html": "<button class=\"ds-btn-danger\">Delete project</button>",
+      "css": ".ds-btn-danger{display:inline-flex;min-height:36px;align-items:center;gap:7px;padding:0 12px;border:1px solid var(--aegis-line-strong);border-radius:2px;background:var(--aegis-panel-raised);color:var(--aegis-ink);cursor:pointer;font:600 13px var(--aegis-sans);transition:background 120ms ease-out,border-color 120ms ease-out;color:var(--aegis-danger);} .ds-btn-danger:hover{border-color:var(--aegis-danger);background:var(--aegis-redline-wash);} .ds-btn-danger:focus-visible{outline:2px solid var(--aegis-info);outline-offset:2px;}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Label above, raised white field, 2px corners.",
+      "html": "<label class=\"ds-label\">GitHub HTTPS URL<input class=\"ds-input\" placeholder=\"https://github.com/org/repository.git\"></label>",
+      "css": ".ds-label{display:grid;gap:5px;color:var(--aegis-muted);font:600 13px var(--aegis-sans);} .ds-input{width:100%;min-height:38px;padding:7px 10px;border:1px solid var(--aegis-line-strong);border-radius:2px;background:var(--aegis-panel-raised);color:var(--aegis-ink);font:400 15px var(--aegis-sans);} .ds-input::placeholder{color:var(--aegis-faint);} .ds-input:focus-visible{outline:2px solid var(--aegis-info);outline-offset:2px;}"
+    },
+    {
+      "name": "Badges",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Label-lettered outlined chips; severity high takes the redline.",
+      "html": "<span class=\"ds-badge\">main</span> <span class=\"ds-badge ds-badge-high\">high</span> <span class=\"ds-badge ds-badge-low\">low</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;min-height:22px;padding:0 7px;border:1px solid var(--aegis-line-strong);color:var(--aegis-muted);font-family:var(--aegis-label);font-size:11px;font-weight:600;letter-spacing:0.08em;line-height:1.3;text-transform:uppercase;} .ds-badge-high{border-color:var(--aegis-redline);background:var(--aegis-redline-wash);color:var(--aegis-redline);} .ds-badge-low{border-color:var(--aegis-info);color:var(--aegis-info);}"
+    },
+    {
+      "name": "Rail Navigation",
+      "kind": "nav",
+      "refersTo": "nav-rail",
+      "description": "Graphite-teal rail with square markers; active item gets a left bar.",
+      "html": "<nav class=\"ds-rail\"><span class=\"ds-rail-label\">Workspace</span><a class=\"ds-rail-link active\" href=\"#\">Projects</a><a class=\"ds-rail-link\" href=\"#\">Account security</a><a class=\"ds-rail-link\" href=\"#\">Operations</a></nav>",
+      "css": ".ds-rail{display:grid;gap:2px;width:224px;padding:14px;background:var(--aegis-rail);} .ds-rail-label{margin:4px 10px 8px;color:var(--aegis-rail-muted);font-family:var(--aegis-label);font-size:11px;font-weight:600;letter-spacing:0.08em;line-height:1.3;text-transform:uppercase;} .ds-rail-link{display:flex;min-height:40px;align-items:center;gap:10px;padding:0 10px;border-left:2px solid transparent;color:var(--aegis-rail-muted);font:13px var(--aegis-sans);text-decoration:none;} .ds-rail-link::before{content:'';width:7px;height:7px;border:1px solid currentColor;} .ds-rail-link:hover{color:var(--aegis-rail-ink);background:rgba(255,255,255,0.06);} .ds-rail-link.active{border-left-color:var(--aegis-rail-ink);background:rgba(255,255,255,0.09);color:var(--aegis-rail-ink);} .ds-rail-link.active::before{background:currentColor;} .ds-rail-link:focus-visible{outline:2px solid var(--aegis-rail-ink);outline-offset:2px;}"
+    },
+    {
+      "name": "Workspace Tabs",
+      "kind": "nav",
+      "refersTo": "tab-selected",
+      "description": "Borderless tabs on an ink baseline; selected gets a 3px teal underline.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab\" role=\"tab\" aria-selected=\"true\">Overview</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Findings</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Policy</button></div>",
+      "css": ".ds-tabs{display:flex;border-bottom:1px solid var(--aegis-ink);} .ds-tab{min-height:40px;padding:0 12px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--aegis-muted);font:600 13px var(--aegis-sans);cursor:pointer;} .ds-tab:hover{color:var(--aegis-ink);} .ds-tab[aria-selected=true]{border-bottom-color:var(--aegis-accent);color:var(--aegis-ink);} .ds-tab:focus-visible{outline:2px solid var(--aegis-info);outline-offset:2px;}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Flat sheet with a hairline-strong border; no shadow.",
+      "html": "<section class=\"ds-panel\"><h2>Scan history</h2><p>Every decision remains bound to its evidence and policy version.</p></section>",
+      "css": ".ds-panel{padding:18px 20px;border:1px solid var(--aegis-line-strong);border-radius:2px;background:var(--aegis-panel);font:15px/1.55 var(--aegis-sans);} .ds-panel h2{margin:0;color:var(--aegis-ink);font-size:18px;letter-spacing:-0.015em;} .ds-panel p{margin:3px 0 0;color:var(--aegis-muted);font-size:13px;}"
+    },
+    {
+      "name": "Title Block Verdict",
+      "kind": "custom",
+      "refersTo": "title-block",
+      "description": "Display verdict, reason and redline list inside the 1.5px ink sheet.",
+      "html": "<div class=\"ds-tb\"><div class=\"ds-tb-decision\"><strong>Blocked</strong><p>3 blocking findings under policy v4 (high and critical).</p><h3 class=\"ds-redlines-h\">Blocking this release</h3><ul class=\"ds-redlines\"><li><button><span class=\"ds-mark\"></span><span>SQL injection: get_user</span><span class=\"ds-where\">api/db.py:17</span></button></li><li><button><span class=\"ds-mark\"></span><span>Hard-coded password in settings</span><span class=\"ds-where\">config/settings.py:9</span></button></li></ul></div></div>",
+      "css": ".ds-tb{border:1.5px solid var(--aegis-ink);background:var(--aegis-panel-raised);font:15px/1.55 var(--aegis-sans);font-variant-numeric:tabular-nums;} .ds-tb-decision{padding:18px 20px 20px;} .ds-tb-decision strong{display:block;margin:4px 0 6px;color:var(--aegis-redline);font:700 clamp(38px,5vw,60px)/1 var(--aegis-label);letter-spacing:0.01em;text-transform:uppercase;} .ds-tb-decision p{margin:0;color:var(--aegis-muted);font-size:13px;} .ds-redlines-h{margin:18px 0 6px;color:var(--aegis-redline);font-family:var(--aegis-label);font-size:11px;font-weight:600;letter-spacing:0.08em;line-height:1.3;text-transform:uppercase;} .ds-redlines{margin:0;padding:0;list-style:none;border-top:1px solid var(--aegis-redline);} .ds-redlines li{border-bottom:1px solid #efc3cb;} .ds-redlines button{display:grid;width:100%;grid-template-columns:16px minmax(0,1fr) auto;gap:10px;padding:8px 4px;border:0;background:transparent;color:var(--aegis-ink);font:500 13px var(--aegis-sans);text-align:left;cursor:pointer;} .ds-redlines button:hover{background:var(--aegis-redline-wash);} .ds-redlines button:focus-visible{outline:2px solid var(--aegis-info);outline-offset:2px;} .ds-mark{width:9px;height:9px;margin-top:5px;background:var(--aegis-redline);} .ds-where{color:var(--aegis-muted);font:12px/1.5 var(--aegis-mono);}"
+    },
+    {
+      "name": "Source-to-Sink Flow",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Leader chain from request source (circle) to the red sink square.",
+      "html": "<ol class=\"ds-flow\"><li data-role=\"source\"><span class=\"ds-role\">Source</span><code>user_id = request.args[\"id\"]</code></li><li><span class=\"ds-role\">Step</span><code>query = f\"SELECT * FROM users WHERE id={user_id}\"</code></li><li data-role=\"sink\"><span class=\"ds-role\">Sink</span><code>cursor.execute(query)</code><span class=\"ds-note\">api/db.py:17</span></li></ol>",
+      "css": ".ds-flow{display:grid;margin:0;padding:0;list-style:none;background:var(--aegis-panel);} .ds-flow li{position:relative;display:grid;gap:2px;padding:0 0 14px 26px;} .ds-flow li::before{content:'';position:absolute;top:6px;left:4px;width:9px;height:9px;border:1.5px solid var(--aegis-ink);background:var(--aegis-panel);} .ds-flow li::after{content:'';position:absolute;top:17px;bottom:0;left:8.5px;border-left:1px solid var(--aegis-ink);} .ds-flow li:last-child::after{display:none;} .ds-flow li[data-role=source]::before{border-radius:50%;} .ds-flow li[data-role=sink]::before{border-color:var(--aegis-redline);background:var(--aegis-redline);} .ds-role{color:var(--aegis-faint);font-family:var(--aegis-label);font-size:11px;font-weight:600;letter-spacing:0.08em;line-height:1.3;text-transform:uppercase;} .ds-flow li[data-role=sink] .ds-role{color:var(--aegis-redline);} .ds-flow code{padding:4px 6px;border:1px solid var(--aegis-line);background:var(--aegis-panel-raised);font:12px/1.5 var(--aegis-mono);white-space:pre;overflow-x:auto;} .ds-note{color:var(--aegis-muted);font:12px var(--aegis-sans);}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Drawing Under Review",
+    "overview": "**Creative North Star: \"The Drawing Under Review\"**\n\nEvery release is a sheet on the drafting table. The decision is its title block, blockers are redlines marked on the sheet, and scans are revisions listed in a table. The ground is a cool drafting film; ink is graphite; structure comes from 1px hairlines and a 1.5px border around the sheet that matters, never from shadows or colored panels. A deep graphite-teal rail holds navigation the way a drawing's border strip holds its index.\n\nDensity is a working desk's: 15px body, 13px controls, tight tables with right-aligned tabular numerals, and a single display-scale word (the verdict) carrying the whole hierarchy by size contrast alone. Color is almost absent until it means something. Red is a redline, green is approval, amber is coverage that could not be evaluated, and none of the three decorate.\n\nThe world rejects the near-black-plus-neon security dashboard: no dark ground, no glow, no gradient, no threat-level color wash. It is a light, exact, quiet sheet that tells a team in seconds whether it can ship.",
+    "keyCharacteristics": [
+      "Cool drafting-film ground with white and near-white sheets bordered by graphite hairlines.",
+      "Square 2px corners everywhere; nothing is pill-shaped.",
+      "Condensed uppercase technical lettering (Barlow Semi Condensed) for labels, column heads, badges and the verdict.",
+      "Tabular numerals on by default across the app.",
+      "State shown as a small square mark in a fixed cell, not as filled color blocks.",
+      "One color per meaning: redline, approval green, coverage amber."
+    ],
+    "rules": [
+      {
+        "name": "The One Redline Rule",
+        "body": "A filled red mark, a red rule or a red verdict means \"this blocks the release\". Nothing else gets a red fill or a red line.",
+        "section": "colors"
+      },
+      {
+        "name": "The Evidence Before Green Rule",
+        "body": "Approval green appears only where evidence shows an allowed decision or a confirmed fix. Missing evidence is faint graphite with a dashed mark, never green.",
+        "section": "colors"
+      },
+      {
+        "name": "The Scale Contrast Rule",
+        "body": "Hierarchy comes from the jump between the 60px verdict and 11–15px everything else, not from color or weight variety.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Numerals are tabular app-wide (`font-variant-numeric: tabular-nums`); numeric table columns align right.",
+        "section": "typography"
+      },
+      {
+        "name": "The Drawn Depth Rule",
+        "body": "Panels, cards and rows never cast shadows. If something needs to stand out, give it a stronger rule, not a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep the ground drafting-film (#e7ecea) and let sheets step up to #f7f9f8 and #ffffff.",
+      "**Do** show state as a 7–9px square mark in a fixed cell: filled for decided, outlined for warning, dashed for pending.",
+      "**Do** set labels, column heads and badges in Barlow Semi Condensed 600, 11px, 0.08em, uppercase.",
+      "**Do** keep corners at 2px (3px for dialogs) and separate regions with 1px hairlines.",
+      "**Do** put file paths, repositories, dates and code in mono at 12px.",
+      "**Do** keep numerals tabular and right-align numeric columns.",
+      "**Do** give every interactive element the 2px focus-blue ring with 2px offset."
+    ],
+    "donts": [
+      "**Don't** use a dark ground, neon accents, glows or gradients; this is not a near-black security dashboard.",
+      "**Don't** use redline for anything that does not block a release; it is not a generic accent or alert color.",
+      "**Don't** show approval green when evidence is missing or a scan is incomplete; use faint graphite or coverage amber.",
+      "**Don't** add shadows to panels, cards or rows; the overlay shadow is for dialogs, the drawer and toasts only.",
+      "**Don't** round corners beyond 3px or use pill shapes.",
+      "**Don't** load fonts, scripts or styles from external hosts; the strict CSP allows self-hosted assets only."
+    ]
+  }
+}

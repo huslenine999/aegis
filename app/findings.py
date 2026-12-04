@@ -602,6 +602,13 @@ def get_finding(project_id: int, finding_id: int) -> dict | None:
             (finding_id,),
         ).fetchall()
         research_case = None
+        taint_raw = None
+        if finding["tool"] == "Taint":
+            occurrence = connection.execute(
+                "SELECT raw_json FROM finding_occurrences WHERE finding_id = ? AND scan_run_id = ?",
+                (finding_id, finding["last_seen_run_id"]),
+            ).fetchone()
+            taint_raw = json.loads(occurrence[0]) if occurrence else {}
         if finding["tool"] == "BAC":
             occurrence = connection.execute(
                 """SELECT o.scan_run_id, o.raw_json FROM finding_occurrences o
@@ -624,6 +631,7 @@ def get_finding(project_id: int, finding_id: int) -> dict | None:
             "created_at": row[5], "actor": row[6],
         } for row in events],
         **({"research_case": research_case} if finding["tool"] == "BAC" else {}),
+        **({"flow": taint_raw.get("flow") or [], "fix_hint": taint_raw.get("fix_hint")} if taint_raw is not None else {}),
     }
 
 

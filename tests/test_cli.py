@@ -1,4 +1,3 @@
-import base64
 import os
 import sys
 import json
@@ -13,6 +12,7 @@ sys.path.append(str(Path(__file__).resolve().parent.parent / "app"))
 
 from app.cli import install_hook, uninstall_hook, execute_scan, main, run_demo, run_doctor, run_report
 import app.cli as cli
+from tests.conftest import TEST_EVIDENCE_SEED
 
 
 def fake_scanner_command(
@@ -120,8 +120,8 @@ def test_execute_scan_safe_target(tmp_path, monkeypatch):
     # Run scan on safe.py
     # Since there are no vulnerability issues in safe.py, it should exit with 0 (ALLOWED)
     # We mock query_osv_vulnerabilities and other docker checks to be fast and deterministic
-    with patch("app.cli.query_osv_vulnerabilities", return_value=[]), \
-         patch("app.cli.run_scanner_command", side_effect=fake_scanner_command):
+    with patch("app.cli_runner.query_osv_vulnerabilities", return_value=[]), \
+         patch("app.cli_runner.run_scanner_command", side_effect=fake_scanner_command):
         assert execute_scan(str(target_file), tool_timeout=5) == 0
 
 def test_execute_scan_unsafe_target(tmp_path, monkeypatch):
@@ -133,8 +133,8 @@ def test_execute_scan_unsafe_target(tmp_path, monkeypatch):
     
     # Run scan on unsafe.py
     # Since there are vulnerabilities in unsafe.py, it should exit with 1 (BLOCKED)
-    with patch("app.cli.query_osv_vulnerabilities", return_value=[]), \
-         patch("app.cli.run_scanner_command", side_effect=fake_scanner_command):
+    with patch("app.cli_runner.query_osv_vulnerabilities", return_value=[]), \
+         patch("app.cli_runner.run_scanner_command", side_effect=fake_scanner_command):
         assert execute_scan(str(target_file), tool_timeout=5) == 1
 
 def test_execute_scan_custom_output_summary(tmp_path, monkeypatch):
@@ -144,8 +144,8 @@ def test_execute_scan_custom_output_summary(tmp_path, monkeypatch):
 
     monkeypatch.chdir(tmp_path)
 
-    with patch("app.cli.query_osv_vulnerabilities", return_value=[]), \
-         patch("app.cli.run_scanner_command", side_effect=fake_scanner_command):
+    with patch("app.cli_runner.query_osv_vulnerabilities", return_value=[]), \
+         patch("app.cli_runner.run_scanner_command", side_effect=fake_scanner_command):
         summary = execute_scan(
             str(target_file),
             tool_timeout=5,
@@ -200,8 +200,8 @@ def test_execute_scan_ignores_target_local_execution_and_output_config(tmp_path,
 
     monkeypatch.chdir(tmp_path)
 
-    with patch("app.cli.query_osv_vulnerabilities", return_value=[]), \
-         patch("app.cli.run_scanner_command", side_effect=fake_scanner_command):
+    with patch("app.cli_runner.query_osv_vulnerabilities", return_value=[]), \
+         patch("app.cli_runner.run_scanner_command", side_effect=fake_scanner_command):
         summary = execute_scan(
             str(target_file),
             tool_timeout=5,
@@ -255,8 +255,8 @@ def test_execute_scan_uses_config_for_sarif_and_excludes(tmp_path, monkeypatch):
             accepted_return_codes=accepted_return_codes,
         )
 
-    with patch("app.cli.query_osv_vulnerabilities", return_value=[]), \
-         patch("app.cli.run_scanner_command", side_effect=record_scanner_command):
+    with patch("app.cli_runner.query_osv_vulnerabilities", return_value=[]), \
+         patch("app.cli_runner.run_scanner_command", side_effect=record_scanner_command):
         summary = execute_scan(
             str(target_file),
             tool_timeout=None,
@@ -336,8 +336,8 @@ def test_execute_scan_applies_config_suppressions(tmp_path, monkeypatch):
 
     monkeypatch.chdir(tmp_path)
 
-    with patch("app.cli.query_osv_vulnerabilities", return_value=[]), \
-         patch("app.cli.run_scanner_command", side_effect=fake_scanner_command):
+    with patch("app.cli_runner.query_osv_vulnerabilities", return_value=[]), \
+         patch("app.cli_runner.run_scanner_command", side_effect=fake_scanner_command):
         summary = execute_scan(
             str(target_file),
             tool_timeout=5,
@@ -441,6 +441,18 @@ def test_malformed_fingerprint_suppression_is_invalid(tmp_path):
     }]}}, tmp_path)
 
     assert suppressions[0]["status"] == "invalid"
+
+
+def test_suppression_needs_a_selector_and_an_exact_tool(tmp_path):
+    approval = {"reason": "Reviewed maintenance command.", "approved_by": "security-reviewer",
+                "ticket": "SEC-104", "expires_at": "2099-01-01"}
+    typo, partial, short = cli.normalize_suppressions({"scan": {"suppressions": [
+        {**approval, "rules": "S307"}, {**approval, "tool": "s"}, {**approval, "tool": "OSV"},
+    ]}}, tmp_path)
+
+    assert typo["status"] == "invalid"
+    assert not cli.suppression_matches(partial, tool="Ruff", rule="S307")
+    assert cli.suppression_matches(short, tool="OSV Dependency Audit", rule="GHSA-1")
 
 
 def test_expired_suppression_is_reported_and_does_not_hide_finding(tmp_path):
@@ -561,8 +573,8 @@ def test_execute_scan_fast_mode_skips_slow_scanners(tmp_path, monkeypatch):
             accepted_return_codes=accepted_return_codes,
         )
 
-    with patch("app.cli.query_osv_vulnerabilities") as osv_query, \
-         patch("app.cli.run_scanner_command", side_effect=record_scanner_command):
+    with patch("app.cli_runner.query_osv_vulnerabilities") as osv_query, \
+         patch("app.cli_runner.run_scanner_command", side_effect=record_scanner_command):
         summary = execute_scan(
             str(target_file),
             tool_timeout=5,
@@ -585,8 +597,8 @@ def test_standard_scan_has_no_retired_scanner_artifacts(tmp_path, monkeypatch):
         (output_dir / name).write_text("stale")
 
     monkeypatch.chdir(tmp_path)
-    with patch("app.cli.query_osv_vulnerabilities", return_value=[]), \
-         patch("app.cli.run_scanner_command", side_effect=fake_scanner_command):
+    with patch("app.cli_runner.query_osv_vulnerabilities", return_value=[]), \
+         patch("app.cli_runner.run_scanner_command", side_effect=fake_scanner_command):
         summary = execute_scan(
             str(target_file),
             tool_timeout=5,
@@ -614,8 +626,8 @@ def test_main_json_scan_outputs_machine_readable_summary(tmp_path, monkeypatch, 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(sys, "argv", ["aegis", "scan", str(target_file), "--preset", "quick", "--json"])
 
-    with patch("app.cli.query_osv_vulnerabilities", return_value=[]), \
-         patch("app.cli.run_scanner_command", side_effect=fake_scanner_command):
+    with patch("app.cli_runner.query_osv_vulnerabilities", return_value=[]), \
+         patch("app.cli_runner.run_scanner_command", side_effect=fake_scanner_command):
         assert main() == 0
 
     payload = json.loads(capsys.readouterr().out)
@@ -648,7 +660,7 @@ def test_strict_scan_returns_operational_error_for_invalid_scanner_output(tmp_pa
         return 127 if label == "Ruff" else 0
 
     monkeypatch.chdir(tmp_path)
-    with patch("app.cli.run_scanner_command", side_effect=failing_ruff):
+    with patch("app.cli_runner.run_scanner_command", side_effect=failing_ruff):
         summary = execute_scan(
             str(target_file),
             tool_timeout=5,
@@ -697,8 +709,8 @@ def test_non_strict_scan_surfaces_operational_failures(tmp_path, monkeypatch):
             accepted_return_codes=accepted_return_codes,
         )
 
-    with patch("app.cli.query_osv_vulnerabilities", return_value=[]), \
-         patch("app.cli.run_scanner_command", side_effect=invalid_ruff):
+    with patch("app.cli_runner.query_osv_vulnerabilities", return_value=[]), \
+         patch("app.cli_runner.run_scanner_command", side_effect=invalid_ruff):
         summary = execute_scan(
             str(target_file),
             tool_timeout=5,
@@ -865,17 +877,11 @@ def test_hook_commands_leave_foreign_pre_push_hooks_alone(tmp_path, monkeypatch)
     assert foreign.read_text() == "#!/bin/sh\nmake lint\n"
 
 
-# The deterministic development evidence seed, as `aegis start` would store it.
-DEVELOPMENT_SEED = base64.urlsafe_b64encode(
-    hashlib.sha256(b"aegis-development-evidence-key").digest()
-).decode().rstrip("=")
-
-
 def _stack_stub(tmp_path):
     from types import SimpleNamespace
 
     env_file = tmp_path / ".env.aegis"
-    env_file.write_text(f"AEGIS_EVIDENCE_SIGNING_KEY={DEVELOPMENT_SEED}\n")
+    env_file.write_text(f"AEGIS_EVIDENCE_SIGNING_KEY={TEST_EVIDENCE_SEED}\n")
     calls = []
 
     def run(command, **kwargs):
@@ -904,9 +910,12 @@ def test_restore_stops_on_sql_errors_and_reports_failed_report_copy(tmp_path):
 
     from app.cli_stack import EXIT_OPERATIONAL_ERROR, run_restore
 
+    from app.evidence import sign_manifest
+
     archive = tmp_path / "backup.zip"
     with zipfile.ZipFile(archive, "w") as bundle:
         bundle.writestr("database.sql", "SELECT 1;\n")
+        bundle.writestr("manifest.json", json.dumps(sign_manifest({"database_sha256": hashlib.sha256(b"SELECT 1;\n").hexdigest()})))
         bundle.writestr("scans/report.html", "<p>report</p>")
     scans_source = None
     env_file, calls, subprocess_stub, shutil_stub = _stack_stub(tmp_path)
@@ -955,3 +964,28 @@ def test_cli_secrets_scan_ignores_commit_sha_pins_but_not_tokens(tmp_path, monke
     main()
     secrets = json.loads((output / "secrets-report.json").read_text())
     assert [item["line_number"] for item in secrets["results"]["ci.yml"]] == [5]
+
+
+def test_findings_output_drops_terminal_control_characters(capsys):
+    from app.cli_output import print_findings
+
+    print_findings([{"tool": "Semgrep", "status": "FAIL", "findings": [{
+        "filename": "evil\x1b[2K\x1b[1A.py", "test_id": "rule\x07", "issue_text": "fake\x1b]0;title\x07 PASS",
+    }]}])
+
+    out = capsys.readouterr().out
+    assert "evil[2K[1A.py" in out and "\x07" not in out and "\x1b[2K" not in out
+
+
+def test_fail_on_is_per_scan_not_global(tmp_path, monkeypatch):
+    import policy_engine
+
+    target = tmp_path / "app.py"
+    target.write_text("def add(a, b):\n    return a + b\n")
+    monkeypatch.chdir(tmp_path)
+    with patch("app.cli_runner.query_osv_vulnerabilities", return_value=[]), \
+         patch("app.cli_runner.run_scanner_command", side_effect=fake_scanner_command):
+        execute_scan(str(target), fail_on="critical", quiet=True, return_summary=True, output_dir=str(tmp_path / "out"))
+
+    assert policy_engine.FAIL_ON_SEVERITIES == {"MEDIUM", "HIGH", "CRITICAL"}
+    assert "FAIL_ON" not in os.environ

@@ -52,7 +52,7 @@ def test_parse_all_runs_and_preserve_paths(tmp_path: Path) -> None:
         sarif_run(language="python", results=[sarif_result("src/other.py")]),
     ]}), encoding="utf-8")
 
-    findings = codeql_scanner.parse_codeql_sarif(report, source, language="python")
+    findings = codeql_scanner._read_codeql_sarif(report, source, language="python")[1]
 
     assert len(findings) == 2
     assert findings[0]["rule_id"] == "py/sql-injection"
@@ -89,51 +89,7 @@ def test_parse_rejects_incomplete_or_hostile_sarif(tmp_path: Path, mutate) -> No
     report.write_text(json.dumps(doc), encoding="utf-8")
 
     with pytest.raises(codeql_scanner.CodeQLScanError):
-        codeql_scanner.parse_codeql_sarif(report, source, language="python")
-
-
-@pytest.mark.parametrize("report_content, message", [(None, "missing SARIF"), ("{", "malformed")])
-def test_run_requires_trusted_runtime_and_rejects_missing_or_malformed_sarif(tmp_path: Path, monkeypatch, report_content, message) -> None:
-    source = tmp_path / "source"
-    source.mkdir()
-    output = tmp_path / "output"
-    codeql = tmp_path / "operator" / "codeql"
-    codeql.parent.mkdir()
-    codeql.write_text("#!/bin/sh\n", encoding="utf-8")
-    codeql.chmod(0o755)
-    suite = tmp_path / "operator" / "python-code-scanning.qls"
-    suite.write_text("- include: test\n", encoding="utf-8")
-
-    def fake_run(command, **kwargs):
-        if command[1] == "version":
-            kwargs["stdout_sink"].write(b"CodeQL command-line toolchain release 2.20.0\n")
-        if command[1:3] == ["database", "analyze"] and report_content is not None:
-            kwargs["output_path"].write_text(report_content)
-        return SimpleNamespace(returncode=0)
-
-    monkeypatch.setattr(codeql_scanner, "run_bounded_subprocess", fake_run)
-    monkeypatch.setattr(codeql_scanner, "run_bounded_subprocess_to_file", fake_run)
-
-    with pytest.raises(codeql_scanner.CodeQLScanError, match=message):
-        codeql_scanner.run_codeql_scan(
-            source, output, codeql_path=codeql,
-            query_suites={"python": suite}, languages=["python"],
-        )
-    assert not (output / "codeql-report.json").exists()
-
-
-def test_run_rejects_suite_inside_target_and_unsupported_language(tmp_path: Path) -> None:
-    source = tmp_path / "source"
-    source.mkdir()
-    codeql = source / "codeql"
-    codeql.write_text("#!/bin/sh\n", encoding="utf-8")
-    codeql.chmod(0o755)
-    suite = source / "suite.qls"
-    suite.write_text("[]\n", encoding="utf-8")
-    with pytest.raises(codeql_scanner.CodeQLScanError):
-        codeql_scanner.run_codeql_scan(source, tmp_path / "output", codeql_path=codeql, query_suites={"python": suite}, languages=["python"])
-    with pytest.raises(codeql_scanner.CodeQLScanError):
-        codeql_scanner.run_codeql_scan(source, tmp_path / "output", codeql_path=codeql, query_suites={"python": suite}, languages=["java"])
+        codeql_scanner._read_codeql_sarif(report, source, language="python")
 
 
 def test_isolated_runner_uses_bounded_offline_container_and_preserves_evidence(tmp_path, monkeypatch):
@@ -224,61 +180,13 @@ def test_isolated_runner_uses_bounded_offline_container_and_preserves_evidence(t
     assert (tmp_path / "output" / "codeql.sarif").exists()
 
 
-def test_run_preserves_all_languages_and_never_claims_isolation(tmp_path: Path, monkeypatch) -> None:
-    source = tmp_path / "source"
-    source.mkdir()
-    (source / "app.py").write_text("pass\n", encoding="utf-8")
-    (source / "index.js").write_text("const x = 1;\n", encoding="utf-8")
-    operator = tmp_path / "operator"
-    operator.mkdir()
-    codeql = operator / "codeql"
-    codeql.write_text("#!/bin/sh\n", encoding="utf-8")
-    codeql.chmod(0o755)
-    suites = {language: operator / f"{language}.qls" for language in ("python", "javascript-typescript")}
-    for suite in suites.values():
-        suite.write_text("- include: test\n", encoding="utf-8")
-    commands = []
-    decoded = []
-    load_json = codeql_scanner.load_bounded_json
-
-    def counted_decode(path):
-        decoded.append(path.name)
-        return load_json(path)
-
-    def fake_run(command, **kwargs):
-        commands.append(command)
-        if command[1] == "version":
-            kwargs["stdout_sink"].write(b"CodeQL command-line toolchain release 2.20.0\n")
-        if command[1:3] == ["database", "analyze"]:
-            language = next(item.split("=", 1)[1] for item in command if item.startswith("--sarif-category="))
-            kwargs["output_path"].write_text(json.dumps({"version": "2.1.0", "runs": [
-                sarif_run(language=language, results=[sarif_result("app.py" if language == "python" else "index.js")]),
-            ]}), encoding="utf-8")
-        assert "AEGIS_EVIDENCE_SIGNING_KEY" not in kwargs["env"]
-        return SimpleNamespace(returncode=0)
-
-    monkeypatch.setattr(codeql_scanner, "run_bounded_subprocess", fake_run)
-    monkeypatch.setattr(codeql_scanner, "run_bounded_subprocess_to_file", fake_run)
-    monkeypatch.setattr(codeql_scanner, "load_bounded_json", counted_decode)
-    output = tmp_path / "output"
-    report = codeql_scanner.run_codeql_scan(source, output, codeql_path=codeql, query_suites=suites)
-
-    assert report["coverage"] == {"complete": True, "languages": ["javascript-typescript", "python"], "source_scope": "repository", "isolation": "unverified"}
-    assert len(report["findings"]) == 2
-    assert sorted(decoded) == ["javascript-typescript.sarif", "python.sarif"]
-    assert len(json.loads((output / "codeql.sarif").read_text())["runs"]) == 2
-    assert json.loads((output / "codeql-report.json").read_text())["findings"] == report["findings"]
-    assert all("--build-mode=none" in command for command in commands if command[1:3] == ["database", "create"])
-    assert all(not any(part.startswith("--command") for part in command) for command in commands)
-
-
 def test_parse_rejects_malformed_shapes(tmp_path: Path) -> None:
     source = tmp_path / "source"
     source.mkdir()
     report = tmp_path / "raw.sarif"
     report.write_text(json.dumps({"version": "2.1.0", "runs": [{"tool": [], "invocations": [{"executionSuccessful": True}]}]}), encoding="utf-8")
     with pytest.raises(codeql_scanner.CodeQLScanError):
-        codeql_scanner.parse_codeql_sarif(report, source, language="python")
+        codeql_scanner._read_codeql_sarif(report, source, language="python")
 
 
 def test_parse_accepts_cli_sarif_without_optional_invocations(tmp_path: Path) -> None:
@@ -288,18 +196,16 @@ def test_parse_accepts_cli_sarif_without_optional_invocations(tmp_path: Path) ->
     run.pop("invocations")
     report = tmp_path / "raw.sarif"
     report.write_text(json.dumps({"version": "2.1.0", "runs": [run]}), encoding="utf-8")
-    assert len(codeql_scanner.parse_codeql_sarif(report, source, language="python")) == 1
+    assert len(codeql_scanner._read_codeql_sarif(report, source, language="python")[1]) == 1
 
 
-@pytest.mark.parametrize("case", ["missing", "oversized", "unsupported"])
-def test_public_parser_translates_file_errors_and_rejects_unsupported_languages(tmp_path, monkeypatch, case):
+@pytest.mark.parametrize("case", ["oversized", "unsupported"])
+def test_parser_rejects_oversized_input_and_unsupported_languages(tmp_path, monkeypatch, case):
     report = tmp_path / "raw.sarif"
-    if case != "missing":
-        report.write_bytes(b"x" * 33)
+    report.write_bytes(b"x" * 33)
     monkeypatch.setenv("AEGIS_MAX_PARSER_INPUT_BYTES", "32")
     with pytest.raises(codeql_scanner.CodeQLScanError):
-        codeql_scanner.parse_codeql_sarif(
-            report, tmp_path, language="java" if case == "unsupported" else "python"
+        codeql_scanner._read_codeql_sarif(report, tmp_path, language="java" if case == "unsupported" else "python"
         )
 
 

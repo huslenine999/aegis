@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0a0d0b">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#14302c">
+  <meta name="color-scheme" content="light">
   <title>Sign in | Aegis</title>
-  <link rel="stylesheet" href="/static/aegis-app.css?v=3.0.1">
+  <link rel="stylesheet" href="/static/aegis-app.css?v=4.1.0">
 </head>
 <body class="auth-page">
   <main class="auth-layout">
@@ -15,7 +15,6 @@
       <div class="auth-proof"><span>Self-hosted</span><span>Policy-bound</span><span>Auditable evidence</span></div>
     </section>
     <section class="auth-card">
-      <span class="eyebrow">Secure workspace</span>
       <h1>Welcome back.</h1>
       <p>Sign in to review release decisions and remediation work.</p>
       {% if oidc_enabled %}<a class="button subtle" href="/api/auth/oidc/start">Continue with your organization</a>{% endif %}

@@ -69,7 +69,12 @@ def _admin_token(client: httpx.Client) -> str:
 def _wait_for_ready(client: httpx.Client) -> None:
     last_status = "unknown"
     for _ in range(60):
-        response = client.get("/ready")
+        try:
+            response = client.get("/ready")
+        except httpx.TransportError as exc:  # the dashboard may still be restarting
+            last_status = repr(exc)
+            time.sleep(1)
+            continue
         last_status = f"{response.status_code}: {response.text[:300]}"
         if response.is_success:
             return
@@ -90,6 +95,8 @@ def _collect_websocket_events(base_url: str, token: str, job_id: str) -> list[di
         additional_headers={"Authorization": f"Bearer {token}"},
         proxy=None,
         open_timeout=15,
+        # The result event carries the full scan result; browsers accept any frame size.
+        max_size=None,
     ) as socket:
         while time.monotonic() < deadline:
             try:

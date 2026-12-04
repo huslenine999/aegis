@@ -9,6 +9,8 @@ WIDTH = 74  # inner width of the boxes
 MAX_LISTED_FINDINGS = 20
 MAX_PER_FILE = 5
 SEVERITY_ORDER = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
+# Paths and messages come from the scanned repo: drop control characters so they cannot drive the terminal.
+_CONTROL = dict.fromkeys([*range(0x20), *range(0x7F, 0xA0)])
 
 _BANNER = (
     "   █████╗ ███████╗ ██████╗ ██╗███████╗",
@@ -78,24 +80,24 @@ def _display_path(finding: dict, base: Path | None) -> str:
     raw = str(finding.get("filename") or finding.get("path") or finding.get("package_name") or "?")
     if base is not None:
         try:
-            return str(Path(raw).resolve().relative_to(base.resolve()))
+            raw = str(Path(raw).resolve().relative_to(base.resolve()))
         except (ValueError, OSError):
             pass
-    return raw
+    return raw.translate(_CONTROL)
 
 
 def _finding_label(finding: dict) -> str:
     return str(
         finding.get("test_id") or finding.get("rule") or finding.get("type")
         or finding.get("id") or finding.get("vulnerability_id") or "finding"
-    )
+    ).translate(_CONTROL)
 
 
 def _finding_message(finding: dict) -> str:
     return " ".join(str(
         finding.get("issue_text") or finding.get("description") or finding.get("summary")
         or finding.get("display_title") or ""
-    ).split())
+    ).split()).translate(_CONTROL)
 
 
 def print_findings(results: list, base: Path | None = None) -> None:

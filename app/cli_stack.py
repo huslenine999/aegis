@@ -1,4 +1,6 @@
 import base64
+import hashlib
+import hmac
 import http.client
 import json
 import os
@@ -69,23 +71,32 @@ def write_environment_file(path: Path, values: dict[str, str]) -> None:
         *(f"{key}={value}" for key, value in values.items()),
         "",
     ]
-    path.write_text("\n".join(lines))
-    os.chmod(path, 0o600)
+    # Private before any secret is written, even if the file already existed.
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    os.fchmod(descriptor, 0o600)
+    with os.fdopen(descriptor, "w") as handle:
+        handle.write("\n".join(lines))
 
 
-def evidence_public_key_from_env(env_file: Path) -> str | None:
-    """Derive the evidence public key from a local stack's signing seed."""
+def _stack_signing_key(env_file: Path):
+    """The local stack's evidence signing key, or None."""
     seed = read_environment_file(env_file).get("AEGIS_EVIDENCE_SIGNING_KEY", "") if env_file.exists() else ""
     if not seed:
         return None
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
     try:
-        raw = base64.urlsafe_b64decode(seed + "=" * (-len(seed) % 4))
-        public = Ed25519PrivateKey.from_private_bytes(raw).public_key().public_bytes_raw()
+        return Ed25519PrivateKey.from_private_bytes(base64.urlsafe_b64decode(seed + "=" * (-len(seed) % 4)))
     except ValueError:
         return None
-    return base64.urlsafe_b64encode(public).decode().rstrip("=")
+
+
+def evidence_public_key_from_env(env_file: Path) -> str | None:
+    """Derive the evidence public key from a local stack's signing seed."""
+    key = _stack_signing_key(env_file)
+    if key is None:
+        return None
+    return base64.urlsafe_b64encode(key.public_key().public_bytes_raw()).decode().rstrip("=")
 
 
 def _empty_inventory() -> dict:
@@ -341,6 +352,10 @@ def run_backup(
     if not public_key:
         print("Backup needs the evidence public key: pass --public-key.", file=sys.stderr)
         return EXIT_OPERATIONAL_ERROR
+    signing_key = _stack_signing_key(local_env_file)
+    if signing_key is None:
+        print(f"Backup needs AEGIS_EVIDENCE_SIGNING_KEY in {local_env_file} to sign the database dump.", file=sys.stderr)
+        return EXIT_OPERATIONAL_ERROR
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     destination = Path(output or f"aegis-backup-{timestamp}.zip").expanduser().resolve()
     with tempfile.TemporaryDirectory(prefix="aegis-backup-") as temporary:
@@ -390,18 +405,22 @@ def run_backup(
         scans = root / "scans"
         inventory = verify_evidence_tree(scans, public_key) if scans.is_dir() else _empty_inventory()
         (root / "evidence-inventory.json").write_text(json.dumps(inventory, indent=2))
+        from .evidence import sign_manifest
+
         (root / "manifest.json").write_text(
             json.dumps(
-                {
+                sign_manifest({
                     "created_at": datetime.now(timezone.utc).isoformat(),
                     "version": package_version,
                     "database_format": "plain-sql",
+                    # Restore runs this dump as the database superuser, so it must be the one signed here.
+                    "database_sha256": hashlib.sha256(dump.stdout).hexdigest(),
                     "evidence": {
                         "verified_runs": inventory["verified"],
                         "failed_runs": inventory["failed"],
                         "unsigned_runs": len(inventory["unsigned"]),
                     },
-                },
+                }, signing_key),
                 indent=2,
             )
         )
@@ -449,6 +468,21 @@ def _restored_evidence_is_trustworthy(
         )
     else:
         print("This backup predates evidence inventories; checking its signed runs now.")
+    from .evidence import verify_manifest
+
+    try:
+        manifest = json.loads((root / "manifest.json").read_text())
+    except (OSError, ValueError):
+        manifest = None
+    if not (
+        isinstance(manifest, dict)
+        and verify_manifest(manifest, public_key)
+        and hmac.compare_digest(
+            str(manifest.get("database_sha256", "")),
+            hashlib.sha256((root / "database.sql").read_bytes()).hexdigest(),
+        )
+    ):
+        problems.append("database.sql: not signed by the pinned key, or changed since backup")
     print(
         f"Evidence check: {current['verified']} signed runs verified, "
         f"{current['failed']} failed, {len(current['unsigned'])} unsigned."

@@ -22,7 +22,7 @@ STREAM_GRACE_SECONDS = 300
 @router.websocket("/ws/scan/{job_id}")
 async def websocket_scan(websocket: WebSocket, job_id: str):
     """Stream an authorized project scan."""
-    principal = websocket_principal(websocket, "viewer")
+    principal = await asyncio.to_thread(websocket_principal, websocket, "viewer")
     if not principal:
         await websocket.close(code=4401, reason="Authentication required")
         return
@@ -41,7 +41,8 @@ async def websocket_scan(websocket: WebSocket, job_id: str):
             project_value.decode() if isinstance(project_value, bytes) else project_value
         )
         try:
-            require_project_role(
+            await asyncio.to_thread(
+                require_project_role,
                 project_id,
                 principal.user_id,
                 principal.role,

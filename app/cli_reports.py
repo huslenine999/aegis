@@ -18,6 +18,7 @@ from .cli_config import (
 )
 from .evidence import (
     classify_source_attestation,
+    is_development_key,
     verify_manifest,
     verify_source_descriptor,
 )
@@ -319,10 +320,6 @@ def run_demo(*, execute_scan_fn, open_report: bool = False, output_dir: str | No
     return 0
 
 
-def hmac_compare_digest(first: str, second: str) -> bool:
-    return hmac.compare_digest(first, second)
-
-
 def verify_evidence_manifest(
     manifest_path: str | Path,
     public_key: str | None = None,
@@ -343,6 +340,11 @@ def verify_evidence_manifest(
             "--public-key is required. "
             "Use --trust-embedded-key only for non-authoritative local checks."
         )
+    if public_key and is_development_key(public_key):
+        return False, (
+            "the pinned key is the published development key, so anyone can forge this manifest. "
+            "Scan with AEGIS_EVIDENCE_SIGNING_KEY set and pin its public key."
+        )
     if not isinstance(manifest, dict) or not verify_manifest(
         manifest, public_key, allow_embedded_key=trust_embedded_key
     ):
@@ -352,18 +354,17 @@ def verify_evidence_manifest(
         if Path(name).name != name:
             return False, "unsafe artifact name."
         artifact_path = path.parent / name
+        digest, size = hashlib.sha256(), 0
         try:
-            content = b"".join(
-                iter_file_bytes(
-                    artifact_path,
-                    max_bytes=artifact_limits()["per_artifact"],
-                    chunk_size=1024 * 1024,
-                )
-            )
+            for chunk in iter_file_bytes(
+                artifact_path, max_bytes=artifact_limits()["per_artifact"], chunk_size=1024 * 1024
+            ):
+                digest.update(chunk)
+                size += len(chunk)
         except (OSError, ResourceLimitError):
             return False, f"missing artifact {name}."
-        if len(content) != int(artifact.get("size", -1)) or not hmac_compare_digest(
-            hashlib.sha256(content).hexdigest(), str(artifact.get("sha256", ""))
+        if size != int(artifact.get("size", -1)) or not hmac.compare_digest(
+            digest.hexdigest(), str(artifact.get("sha256", ""))
         ):
             return False, f"artifact mismatch for {name}."
     source_status = classify_source_attestation(manifest)

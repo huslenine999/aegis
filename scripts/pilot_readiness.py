@@ -90,8 +90,10 @@ def production_environment_values() -> dict[str, str]:
 
 
 def write_environment_file(path: Path, values: dict[str, str]) -> None:
-    path.write_text("".join(f"{key}={value}\n" for key, value in values.items()))
-    os.chmod(path, 0o600)
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    os.fchmod(descriptor, 0o600)  # private before any secret is written
+    with os.fdopen(descriptor, "w") as handle:
+        handle.write("".join(f"{key}={value}\n" for key, value in values.items()))
 
 
 def concise_output(completed: subprocess.CompletedProcess, limit: int = 2000) -> str:

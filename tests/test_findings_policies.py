@@ -188,6 +188,22 @@ def test_out_of_order_scan_cannot_reopen_newer_finding(tmp_path, monkeypatch):
     assert findings.list_findings(project_id)[0]["occurrence_count"] == finding["occurrence_count"]
 
 
+def test_taint_finding_detail_carries_its_source_to_sink_flow(tmp_path, monkeypatch):
+    project_id = configure_database(tmp_path, monkeypatch)
+    run_id = create_run(project_id, "taint-run")
+    flow = [
+        {"role": "source", "file": "app.py", "line": 7, "col": 4, "code": "request.args['x']", "note": "", "assumed": False},
+        {"role": "sink", "file": "app.py", "line": 8, "col": 4, "code": "os.system(cmd)", "note": "shell", "assumed": False},
+    ]
+    findings.sync_findings(run_id, {"taint": {"findings": [{
+        "rule_id": "injection.cmd", "label": "Command injection", "function": "run", "severity": "HIGH",
+        "path": "app.py", "line": 8, "fingerprint": "abc123", "flow": flow, "fix_hint": "Pass an argument list.",
+    }]}})
+    (finding,) = findings.list_findings(project_id)
+    detail = findings.get_finding(project_id, finding["id"])
+    assert detail["flow"] == flow and detail["fix_hint"] == "Pass an argument list."
+
+
 def test_findings_pagination_counts_and_filters_cover_the_whole_project(tmp_path, monkeypatch):
     project_id = configure_database(tmp_path, monkeypatch)
     run_id = create_run(project_id, "many-findings")

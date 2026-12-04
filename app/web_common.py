@@ -61,6 +61,7 @@ RUN_ARTIFACTS = {
     "iac-report.json": "application/json",
     "sandbox-status.json": "application/json",
     "source-descriptor.json": "application/json",
+    "taint-report.json": "application/json",
     "scan-manifest.json": "application/json",
 }
 

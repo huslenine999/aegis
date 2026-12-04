@@ -98,3 +98,9 @@ def test_notifier_starts_only_fixed_notification_handlers(monkeypatch):
         "project_notification": notifications.dispatch_project_notification,
         "test_channel": notifications.dispatch_test_channel,
     })]
+
+
+def test_missing_encryption_key_is_a_clear_error(monkeypatch):
+    monkeypatch.delenv("AEGIS_ENCRYPTION_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="AEGIS_ENCRYPTION_KEY must be set"):
+        notifications._encrypt({"url": "https://example.com/hook"})

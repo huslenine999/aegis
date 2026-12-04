@@ -273,19 +273,6 @@ def delete_project(project_id: int) -> list[str]:
                 "SELECT job_id FROM scan_runs WHERE project_id = ?", (project_id,)
             ).fetchall()
         ]
-        channel_ids = [
-            row[0]
-            for row in connection.execute(
-                "SELECT id FROM notification_channels WHERE project_id = ?", (project_id,)
-            ).fetchall()
-        ]
-        for channel_id in channel_ids:
-            connection.execute(
-                "DELETE FROM notification_deliveries WHERE channel_id = ?", (channel_id,)
-            )
-        connection.execute("DELETE FROM notification_channels WHERE project_id = ?", (project_id,))
-        connection.execute("DELETE FROM scan_runs WHERE project_id = ?", (project_id,))
-        connection.execute("DELETE FROM project_members WHERE project_id = ?", (project_id,))
         cursor = connection.execute("DELETE FROM projects WHERE id = ?", (project_id,))
         if not getattr(cursor, "rowcount", 0):
             raise ValueError("Project not found.")
@@ -406,6 +393,14 @@ def scan_result_summary(result: dict | None) -> dict:
         value = result.get(section)
         if isinstance(value, dict):
             summary[section] = {field: value[field] for field in fields if field in value}
+    results = (result.get("policy") or {}).get("results") if isinstance(result.get("policy"), dict) else None
+    if isinstance(results, list):
+        summary["blockers"] = sum(int(item.get("blocking_issues") or 0) for item in results if isinstance(item, dict))
+    if isinstance(result.get("finding_sync"), dict):
+        summary["fixed"] = int(result["finding_sync"].get("resolved") or 0)
+    for key in ("blockers", "fixed"):  # re-reading a stored summary
+        if isinstance(result.get(key), int):
+            summary[key] = result[key]
     return summary
 
 
@@ -558,6 +553,8 @@ def list_scan_runs(project_id: int, limit: int = 50, *, source_only: bool = Fals
                 if row[6] == "completed" else None
             ),
             "has_report": bool(row[12]),
+            "blockers": result.get("blockers"),
+            "fixed": result.get("fixed"),
             "research_status": (result.get("bac_report") or {}).get("status") if row[4] == "bac-research" else None,
             "research_exit_code": (result.get("bac_report") or {}).get("exit_code") if row[4] == "bac-research" else None,
             "research_mode": (result.get("bac_report") or {}).get("mode") if row[4] == "bac-research" else None,

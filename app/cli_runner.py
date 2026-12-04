@@ -1,6 +1,5 @@
 import contextlib
 import hashlib
-import os
 import re
 import subprocess
 import sys
@@ -86,23 +85,6 @@ def timed_step(timings: list[dict], name: str, status: str = "completed"):
         yield
     finally:
         record_timing(timings, name, start, status)
-
-
-def set_fail_on_env(severities: str):
-    severity_set = {
-        severity.strip().upper()
-        for severity in severities.split(",")
-        if severity.strip()
-    }
-    normalized = ",".join(sorted(severity_set))
-    if normalized:
-        os.environ["FAIL_ON"] = normalized
-        os.environ["FAIL_ON_RUFF"] = normalized
-        os.environ["FAIL_ON_SEMGREP"] = normalized
-        import policy_engine
-        policy_engine.FAIL_ON_SEVERITIES = severity_set
-        policy_engine.FAIL_ON_RUFF_SEVERITIES = severity_set
-        policy_engine.FAIL_ON_SEMGREP_SEVERITIES = severity_set
 
 
 def build_scan_summary(target_path: Path, scan_dir: Path, exit_code: int, policy_summary: dict, timings: list[dict] | None = None) -> dict:
@@ -300,13 +282,6 @@ def execute_scan(
             snapshot.cleanup()
 
 
-def _cli_func(name: str, default):
-    cli_mod = sys.modules.get("app.cli")
-    if cli_mod and hasattr(cli_mod, name):
-        return getattr(cli_mod, name)
-    return default
-
-
 def _execute_scan(
     target_path_str: str,
     *,
@@ -397,8 +372,6 @@ def _execute_scan(
         preset = "quick"
     fast = preset == "quick"
     fail_on = validate_fail_on(fail_on)
-    if fail_on:
-        set_fail_on_env(str(fail_on))
 
     configured_excluded_paths = resolve_exclude_paths(config, source_path)
     excluded_paths = (
@@ -447,7 +420,7 @@ def _execute_scan(
             step("OSV", f"auditing dependencies ({manifest_names})")
             osv_report_path = safe_output.file("osv-report.json")
             try:
-                osv_findings = _cli_func("query_osv_vulnerabilities", query_osv_vulnerabilities)(dependency_manifests, raise_on_error=strict)
+                osv_findings = query_osv_vulnerabilities(dependency_manifests, raise_on_error=strict)
                 write_json(osv_report_path, osv_findings, safe_output=safe_output)
                 mark_tool("OSV", "completed")
             except Exception as e:
@@ -469,7 +442,7 @@ def _execute_scan(
         ruff_excludes = sorted(IGNORED_DIRS | excluded_paths)
         ruff_cmd = build_ruff_command("python" if sandbox else sys.executable, str(target_path), ruff_excludes)
         ruff_report_path.unlink(missing_ok=True)
-        ruff_return_code = _cli_func("run_scanner_command", run_scanner_command)(
+        ruff_return_code = run_scanner_command(
             ruff_cmd,
             stdout_output_path=ruff_report_path,
             accepted_return_codes={0, 1},
@@ -521,7 +494,7 @@ def _execute_scan(
                 semgrep_cmd.extend(["--exclude", excluded_path])
             semgrep_cmd.append(str(target_path))
             semgrep_report_path.unlink(missing_ok=True)
-            semgrep_return_code = _cli_func("run_scanner_command", run_scanner_command)(
+            semgrep_return_code = run_scanner_command(
                 semgrep_cmd,
                 stdout_output_path=semgrep_report_path,
                 timeout=tool_timeout,
@@ -580,7 +553,7 @@ def _execute_scan(
         secrets_raw_path = safe_output.file("secrets-report.raw.json")
         try:
             if sandbox:
-                secrets_return_code = _cli_func("run_scanner_command", run_scanner_command)(
+                secrets_return_code = run_scanner_command(
                     secrets_cmd,
                     stdout_output_path=secrets_raw_path,
                     timeout=tool_timeout,
@@ -589,7 +562,7 @@ def _execute_scan(
                 )
             else:
                 with secrets_raw_path.open("w") as f:
-                    secrets_return_code = _cli_func("run_scanner_command", run_scanner_command)(
+                    secrets_return_code = run_scanner_command(
                         secrets_cmd,
                         stdout=f,
                         timeout=tool_timeout,
@@ -671,10 +644,17 @@ def _execute_scan(
                     tool_timeout, changed=changed, push_refs=push_refs,
                 )
                 safe_output.write_text("taint-report.json", taint_json(taint_report))
-                limited = taint_report.stats.get("changed_limits", 0)
+                # Unanalysed code must not pass a strict gate: padding a file past the size cap would hide it.
+                if "changed_limits" in taint_report.stats:
+                    gap = f"analysis limit hit in {taint_report.stats['changed_limits']} changed function(s)"
+                    limited = taint_report.stats["changed_limits"]
+                else:
+                    limited = len(taint_report.limits) + len(taint_report.skipped_large) + len(taint_report.parse_errors)
+                    gap = (f"{len(taint_report.skipped_large)} file(s) too large, {len(taint_report.parse_errors)} "
+                           f"unparsable, analysis limit hit in {len(taint_report.limits)} function(s)")
                 if strict and limited:
-                    step("Taint", f"analysis limit hit in {limited} changed function(s)", "error")
-                    mark_tool("Taint", "failed", detail=f"analysis limit hit in {limited} changed function(s)")
+                    step("Taint", gap, "error")
+                    mark_tool("Taint", "failed", detail=gap)
                 else:
                     mark_tool("Taint", "completed")
             except Exception as exc:
@@ -716,6 +696,7 @@ def _execute_scan(
             operational_failures=pre_policy_failures if strict else None,
             tool_states=tool_statuses.states(),
             fail_on_scanner_errors=strict,
+            fail_on_severities={severity.strip().upper() for severity in fail_on.split(",")} if fail_on else None,
             output_root=safe_output,
             taint_block_on=taint_block_on,
         )

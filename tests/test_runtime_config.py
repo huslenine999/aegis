@@ -166,29 +166,6 @@ print(json.dumps({
     assert paths["scans_dir"] == str(tmp_path / "scans")
 
 
-def test_policy_engine_uses_persistent_data_directory(tmp_path):
-    code = """
-import json
-from policy_engine import SCAN_DIR
-print(json.dumps({"scan_dir": str(SCAN_DIR)}))
-"""
-    environment = {
-        **os.environ,
-        "AEGIS_DATA_DIR": str(tmp_path),
-    }
-    environment.pop("SCANS_DIR", None)
-    result = subprocess.run(
-        [sys.executable, "-c", code],
-        cwd=PROJECT_ROOT,
-        env=environment,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-
-    assert json.loads(result.stdout)["scan_dir"] == str(tmp_path / "scans")
-
-
 def test_application_factory_returns_route_bearing_app(tmp_path, monkeypatch):
     from app.main import create_app
     from fastapi.testclient import TestClient

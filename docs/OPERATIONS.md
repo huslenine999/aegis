@@ -55,7 +55,11 @@ hash) and writes `evidence-inventory.json` into the archive:
 
 `aegis restore` repeats the check on the archive before it touches the
 database. It refuses to restore if any signed run fails, or if a run that
-verified at backup time is now missing or invalid. Pass the deployment's pinned
+verified at backup time is now missing or invalid. It also refuses a
+`database.sql` whose SHA-256 does not match the backup's `manifest.json`, which
+the backup signs with the stack's evidence key; restore runs that dump as the
+database superuser. Backups made before this check have no signature and need
+the override below. Pass the deployment's pinned
 public key with `--public-key`; for a local stack it defaults to the key in
 `.env.aegis`. `--allow-evidence-failures` restores anyway and lists what failed.
 

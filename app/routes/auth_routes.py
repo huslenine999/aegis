@@ -29,7 +29,7 @@ from ..auth import (
     revoke_session,
     revoke_user_sessions,
 )
-from ..database import get_application_state, get_connection
+from ..database import USING_POSTGRES, get_application_state, get_connection
 from ..github_lifecycle import revoke_github_capabilities
 from ..oidc import (
     OIDC_BINDING_COOKIE,
@@ -49,6 +49,18 @@ from ..web_common import (
 )
 
 router = APIRouter()
+
+
+def _set_session_cookie(response, token: str) -> None:
+    response.set_cookie(
+        SESSION_COOKIE,
+        token,
+        httponly=True,
+        secure=os.environ.get("AEGIS_ENV", "development").lower() == "production",
+        samesite="strict",
+        max_age=int(os.environ.get("AEGIS_SESSION_TTL_SECONDS", "28800")),
+        path="/",
+    )
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -121,15 +133,7 @@ async def oidc_callback(request: Request, code: str = "", state: str = ""):
     record_audit(principal.user_id, "auth.oidc_login_succeeded", "session")
     response = RedirectResponse(return_to, status_code=303)
     response.delete_cookie(OIDC_BINDING_COOKIE, path="/")
-    response.set_cookie(
-        SESSION_COOKIE,
-        await asyncio.to_thread(create_session, principal),
-        httponly=True,
-        secure=os.environ.get("AEGIS_ENV", "development").lower() == "production",
-        samesite="strict",
-        max_age=int(os.environ.get("AEGIS_SESSION_TTL_SECONDS", "28800")),
-        path="/",
-    )
+    _set_session_cookie(response, await asyncio.to_thread(create_session, principal))
     return response
 
 
@@ -216,15 +220,7 @@ async def complete_setup(request: Request):
             "next_url": "/projects?welcome=1" if project_id else "/projects?welcome=1&create=1",
         }
     )
-    response.set_cookie(
-        SESSION_COOKIE,
-        await asyncio.to_thread(create_session, principal),
-        httponly=True,
-        secure=os.environ.get("AEGIS_ENV", "development").lower() == "production",
-        samesite="strict",
-        max_age=int(os.environ.get("AEGIS_SESSION_TTL_SECONDS", "28800")),
-        path="/",
-    )
+    _set_session_cookie(response, await asyncio.to_thread(create_session, principal))
     return response
 
 
@@ -254,15 +250,7 @@ async def login(request: Request):
             "tenant_id": principal.tenant_id,
         }
     )
-    response.set_cookie(
-        SESSION_COOKIE,
-        await asyncio.to_thread(create_session, principal),
-        httponly=True,
-        secure=os.environ.get("AEGIS_ENV", "development").lower() == "production",
-        samesite="strict",
-        max_age=int(os.environ.get("AEGIS_SESSION_TTL_SECONDS", "28800")),
-        path="/",
-    )
+    _set_session_cookie(response, await asyncio.to_thread(create_session, principal))
     return response
 
 
@@ -476,11 +464,15 @@ async def update_user(
             active is False or (role is not None and role != "admin")
         )
         if removing_admin:
-            admin_count = connection.execute(
-                """SELECT COUNT(*) FROM auth_users
-                   WHERE role = 'admin' AND active = 1 AND tenant_id = ?""",
+            # Lock the admin rows so two concurrent demotions cannot both pass the count.
+            if not USING_POSTGRES:
+                connection.execute("BEGIN IMMEDIATE")
+            admin_count = len(connection.execute(
+                """SELECT id FROM auth_users
+                   WHERE role = 'admin' AND active = 1 AND tenant_id = ?"""
+                + (" FOR UPDATE" if USING_POSTGRES else ""),
                 (principal.tenant_id,),
-            ).fetchone()[0]
+            ).fetchall())
             if admin_count <= 1:
                 raise HTTPException(status_code=409, detail="At least one active administrator is required.")
         if role is not None:

@@ -11,15 +11,11 @@ from typing import Mapping
 from .artifact_storage import publish_artifacts
 from .bac_imports import BAC_ARTIFACTS, validate_bac_bundle
 from .database import SCANS_DIR, get_connection
-from .evidence import canonical_json
+from .evidence import canonical_json, is_development_key
 from .findings import sync_findings
 from .projects import claim_bac_import_run, record_scan_artifacts, update_scan_run
 from .resource_budgets import iter_file_bytes
 from .safe_output import SafeOutputRoot
-
-
-# Public development identity: its signing seed is published in evidence.py.
-_DEVELOPMENT_PUBLIC_KEY = "EK0UYtjq56IlHo4z3xlLpBJE5hT9MMJ-C5nzNSNwv8Y"
 
 
 def configured_import_public_key() -> str:
@@ -30,7 +26,7 @@ def configured_import_public_key() -> str:
             raise ValueError("Invalid key length")
     except (ValueError, UnicodeError) as exc:
         raise RuntimeError("Set AEGIS_BAC_IMPORT_PUBLIC_KEY to the research signer's Ed25519 public key before importing.") from exc
-    if os.environ.get("AEGIS_ENV", "development").strip().lower() == "production" and decoded == base64.urlsafe_b64decode(_DEVELOPMENT_PUBLIC_KEY + "="):
+    if os.environ.get("AEGIS_ENV", "development").strip().lower() == "production" and is_development_key(key):
         raise RuntimeError("Production BAC imports cannot trust the published development signing key.")
     return key
 

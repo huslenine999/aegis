@@ -79,7 +79,8 @@ def fuse(static: dict[str, Any], dynamic: dict[str, Any]) -> dict[str, Any]:
         findings.append({
             **finding, "verdict": verdict, "proof": "proven" if proven else "not_proven" if cases else "untested",
             "dynamic_cases": sorted(r["id"] for r in cases),
-            "static_confidence": finding["confidence"], "confidence": _CONFIDENCE[verdict],
+            # No dynamic case ran: absence of proof must not lower the static confidence.
+            "static_confidence": finding["confidence"], "confidence": _CONFIDENCE[verdict] if cases else finding["confidence"],
         })
     unmatched: dict[str, list[str]] = {}
     for r in attacks:

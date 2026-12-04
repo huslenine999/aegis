@@ -65,6 +65,8 @@ from .notifications import queue_project_notification
 from .observability import record_scan_queue_age, record_worker_failure
 from .process_hardening import deny_same_user_inspection
 from .reporting import load_json_report
+from .taint import TaintConfig, analyze_project
+from .taint.report import to_json as taint_json
 from .resource_budgets import (
     ResourceLimitError,
     iter_bounded,
@@ -93,6 +95,7 @@ RECORDED_ARTIFACT_NAMES = {
     "codeql.sarif",
     "codeql-report.json",
     "source-descriptor.json",
+    "taint-report.json",
     "scan-manifest.json",
 }
 logger = logging.getLogger("aegis.worker")
@@ -394,7 +397,13 @@ def _clone_github_project(
     )
     if result.returncode != 0:
         shutil.rmtree(destination, ignore_errors=True)
-        raise RuntimeError("Repository clone failed.")
+        # git's stderr is discarded, so name the likeliest cause when a credential was sent.
+        raise RuntimeError(
+            "Repository clone failed. GitHub may have rejected the stored credential: "
+            "reconnect GitHub or reinstall the GitHub App, then retry."
+            if token
+            else "Repository clone failed."
+        )
     if revision:
         fetch = run_bounded_subprocess(
             [git_executable, "-C", str(destination), "fetch", "--depth", "1", "origin", revision],
@@ -941,6 +950,15 @@ def async_scan_task(payload: ScanJobPayload):
         else:
             mark_tool("CodeQL", "skipped", detail="scan preset")
 
+        if Path(target_path).is_dir():
+            try:
+                safe_output.write_text("taint-report.json", taint_json(analyze_project(Path(target_path), TaintConfig())))
+                mark_tool("Taint", "completed")
+            except Exception as exc:
+                mark_tool("Taint", "failed", detail=str(exc))
+        else:
+            mark_tool("Taint", "skipped", detail="directory targets only")
+
         safe_output.write_json("source-descriptor.json", source_snapshot.descriptor)
         normalize_scan_report_paths(report_dir, source_snapshot, safe_output)
 
@@ -1031,6 +1049,7 @@ def async_scan_task(payload: ScanJobPayload):
             "secrets": load_json_report(report_dir / "secrets-report.json"),
             "yara": load_json_report(report_dir / "yara-report.json"),
             "codeql": load_json_report(report_dir / "codeql-report.json"),
+            "taint": load_json_report(report_dir / "taint-report.json"),
         }
         final_status = policy_summary.get("status", "ERROR")
         blocking_tools = list(dict.fromkeys([
@@ -1232,7 +1251,7 @@ def async_scan_task(payload: ScanJobPayload):
         record_worker_failure()
         if scan_run_id:
             update_scan_run(scan_run_id, state="failed", progress=100, result=exc.result)
-        _complete_github_scan_check(scan_run_id, project, "failure", f"Scanner evidence was incomplete: {str(exc)[:500]}")
+        _complete_github_scan_check(scan_run_id, project, "failure", "Scanner evidence was incomplete. Check the Aegis scan log for details.")
         publish_job_event(job_id, "result", {"result": exc.result})
         runner.transition("failed", 100)
         publish_job_event(job_id, "log", {"text": f"[ERROR] Security evidence is incomplete: {exc}", "color": "var(--danger)"})
@@ -1248,12 +1267,12 @@ def async_scan_task(payload: ScanJobPayload):
     except Exception as e:
         record_worker_failure()
         failed_now = True
+        public_error = (
+            str(e.__cause__)
+            if isinstance(e.__cause__, GitHubLifecycleError)
+            else "Scan failed. Check worker logs for details."
+        )
         if scan_run_id:
-            public_error = (
-                str(e.__cause__)
-                if isinstance(e.__cause__, GitHubLifecycleError)
-                else "Scan failed. Check worker logs for details."
-            )
             # False when the run had already completed: a later error (for
             # example a notification) must not turn a finished verdict into a
             # failure or report one to GitHub.
@@ -1264,7 +1283,7 @@ def async_scan_task(payload: ScanJobPayload):
         if not failed_now:
             publish_job_event(job_id, "log", {"text": f"[WARN] Post-completion step failed: {e}", "color": "var(--warning)"})
             raise
-        _complete_github_scan_check(scan_run_id, project, "failure", f"Scan execution failed: {str(e)[:500]}")
+        _complete_github_scan_check(scan_run_id, project, "failure", public_error)
         runner.transition("failed", 100)
         publish_job_event(job_id, "log", {"text": f"[FATAL] Scan job execution failed: {e}", "color": "var(--danger)"})
         redis_client.hset(f"job:{job_id}", "error", str(e))

@@ -123,6 +123,9 @@ def test_finished_runs_cannot_be_reopened(in_flight):
     with pytest.raises(Exception, match="finished scan runs are immutable"):
         with database.get_connection() as connection:
             connection.execute("UPDATE scan_runs SET result_json = '{}' WHERE id = ?", (in_flight.run_id,))
+    with pytest.raises(Exception, match="finished scan runs are immutable"):
+        with database.get_connection() as connection:
+            connection.execute("UPDATE scan_runs SET summary_json = ? WHERE id = ?", ('{"policy": {"status": "ALLOWED"}}', in_flight.run_id))
     with pytest.raises(SigningRefused, match="still in progress"):
         validate_signing_request(in_flight.payload)
 

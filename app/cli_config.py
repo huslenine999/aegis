@@ -24,10 +24,6 @@ OCCURRENCE_KEY = "aegis_occurrence"
 LOCAL_ENV_FILE = PROJECT_ROOT / ".env.aegis"
 
 
-def should_skip_path(path: Path) -> bool:
-    return any(part in IGNORED_DIRS for part in path.parts)
-
-
 def get_config_section(config: dict) -> dict:
     section = config.get("scan", {})
     return section if isinstance(section, dict) else {}
@@ -124,6 +120,8 @@ def normalize_suppressions(config: dict, target_path: Path) -> list[dict]:
             except ValueError:
                 validation_errors.append("expires_at must be an ISO-8601 date or timestamp")
         path_value = item.get("path")
+        if not any(str(item.get(key) or "").strip() for key in ("tool", "rule", "path", "fingerprint")):
+            validation_errors.append("set at least one of tool, rule, path or fingerprint")
         resolved_path = None
         if path_value:
             path_obj = Path(str(path_value))
@@ -132,7 +130,7 @@ def normalize_suppressions(config: dict, target_path: Path) -> list[dict]:
         if expires_at_utc and expires_at_utc <= datetime.now(timezone.utc):
             status = "expired"
         normalized.append({
-            "tool": str(item.get("tool", "")).lower(),
+            "tool": str(item.get("tool", "")).strip().lower(),
             "rule": str(item.get("rule", "")).lower(),
             "path": str(path_value) if path_value else "",
             "resolved_path": resolved_path,
@@ -168,7 +166,8 @@ def suppression_matches(
     path_value = str(path or "")
     resolved_path = str(Path(path_value).resolve()) if path_value else ""
 
-    if suppression["tool"] and suppression["tool"] not in tool_value:
+    # "OSV" names "OSV Dependency Audit"; a bare substring such as "s" names nothing.
+    if suppression["tool"] and suppression["tool"] not in (tool_value, tool_value.split()[0]):
         return False
     if suppression["rule"] and suppression["rule"] != rule_value:
         return False
