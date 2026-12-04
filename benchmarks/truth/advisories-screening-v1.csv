@@ -1,21 +1,21 @@
 class,rank,ghsa_id,cwes,repo,summary,changed_functions,outside_functions,web_app (y/n),cwe_match (y/n),note
-authz,1,GHSA-r2h2-g46h-8mx8,CWE-639,pretix/pretix,pretix has Broken Access Control Allowing Cross-User File Access via UUID,7,3,,,
-authz,2,GHSA-wvm9-9g5j-623f,CWE-863,open-webui/open-webui,Open WebUI: Users denied by the OAuth role policy can still sign in via token exchange,3,1,,,
-authz,3,GHSA-4xqm-4p72-87h6,CWE-697 CWE-863 CWE-942,getsentry/sentry,Sentry CORS misconfiguration,1,0,,,
-authz,4,GHSA-4744-96p5-mp2j,CWE-502 CWE-863,pyload/pyload,pyLoad: Unprotected storage_folder enables arbitrary file write to Flask session store and code execution (Incomplete fix for CVE-2026-33509),1,0,,,
-authz,5,GHSA-w5xq-c4pf-ghq7,CWE-284,mlflow/mlflow,MLflow authenticated users can enumerate any registered model versions due to lack of per-model permissions checks,1,5,,,
-authz,6,GHSA-c78w-2q4r-68r7,CWE-862 CWE-863,MervinPraison/PraisonAI,PraisonAI: Platform member PATCH routes allow owner resource rewrites and project lead reassignment delete bypass,4,2,,,
-authz,7,GHSA-g8gc-6c4h-jg86,CWE-639,wger-project/wger,wger: IDOR in nutritional_values endpoints exposes private dietary data via direct ORM lookup,3,0,,,
-authz,8,GHSA-35fc-9hrj-3585,CWE-285 CWE-863,apache/superset,Apache Superset: Lower privilege users are able to create Role when FAB_ADD_SECURITY_API is enabled,0,1,,,
-authz,9,GHSA-5j53-63w8-8625,CWE-285 CWE-352,fastapi-users/fastapi-users,FastAPI Users Vulnerable to 1-click Account Takeover in Apps Using FastAPI SSO,6,5,,,
-authz,10,GHSA-2h84-3crq-vgfj,CWE-863,apache/airflow,Apache Airflow Incorrect Authorization vulnerability,1,0,,,
-injection,1,GHSA-4w8f-hjm9-xwgf,CWE-22 CWE-96,codingjoe/django-s3file,Path Traversal in django-s3file,3,7,,,
-injection,2,GHSA-655w-fm8m-m478,CWE-918,langchain-ai/langchain,LangChain Server Side Request Forgery vulnerability,1,1,,,
-injection,3,GHSA-h65g-jfqg-2w6m,CWE-918,janeczku/calibre-web,Server-Side Request Forgery in calibreweb,1,0,,,
-injection,4,GHSA-hxp3-63hc-5366,CWE-22,zauberzeug/nicegui,NiceGUI has a path traversal in app.add_media_files() allows arbitrary file read,1,0,,,
-injection,5,GHSA-527m-2xhr-j27g,CWE-22 CWE-918,hiyouga/LLaMAFactory,LLaMA Factory's Chat API Contains Critical SSRF and LFI Vulnerabilities,1,6,,,
-injection,6,GHSA-xv5p-fjw5-vrj6,CWE-502 CWE-78,fugue-project/fugue,Fugue is Vulnerable to Remote Code Execution by Pickle Deserialization via FlaskRPCServer,2,0,,,
-injection,7,GHSA-hwv5-w8gm-fq9f,CWE-22,horazont/xmpp-http-upload,Directory Traversal vulnerability in GET/PUT allows attackers to Disclose Information or Write Files via a crafted GET/PUT request,6,3,,,
-injection,8,GHSA-95px-34x5-p37h,CWE-918,MobSF/Mobile-Security-Framework-MobSF,MobSF has SSRF port restriction bypass in assetlinks_check,15,70,,,
-injection,9,GHSA-6w67-hwm5-92mq,CWE-918,InternLM/lmdeploy,LMDeploy has Server-Side Request Forgery (SSRF) via Vision-Language Image Loading,3,4,,,
-injection,10,GHSA-xc3p-ff3m-f46v,CWE-22,corydolphin/flask-cors,Flask-Cors Directory Traversal vulnerability,2,2,,,
+authz,1,GHSA-r2h2-g46h-8mx8,CWE-639,pretix/pretix,pretix has Broken Access Control Allowing Cross-User File Access via UUID,7,3,y,y,DROP rule b: fix changes 7 functions (>5)
+authz,2,GHSA-wvm9-9g5j-623f,CWE-863,open-webui/open-webui,Open WebUI: Users denied by the OAuth role policy can still sign in via token exchange,3,1,y,y,KEEP: FastAPI server; token_exchange lacked the OAuth role-policy check
+authz,3,GHSA-4xqm-4p72-87h6,CWE-697 CWE-863 CWE-942,getsentry/sentry,Sentry CORS misconfiguration,1,0,y,n,"DROP rule c: fix changes CORS origin handling, not an authorization check"
+authz,4,GHSA-4744-96p5-mp2j,CWE-502 CWE-863,pyload/pyload,pyLoad: Unprotected storage_folder enables arbitrary file write to Flask session store and code execution (Incomplete fix for CVE-2026-33509),1,0,y,y,KEEP: fix adds an admin-role check to Api.set_config_value (verified in fix diff)
+authz,5,GHSA-w5xq-c4pf-ghq7,CWE-284,mlflow/mlflow,MLflow authenticated users can enumerate any registered model versions due to lack of per-model permissions checks,1,5,y,y,KEEP: MLflow server GraphQL authorization middleware lacked per-model checks
+authz,6,GHSA-c78w-2q4r-68r7,CWE-862 CWE-863,MervinPraison/PraisonAI,PraisonAI: Platform member PATCH routes allow owner resource rewrites and project lead reassignment delete bypass,4,2,y,y,KEEP: platform PATCH routes allowed owner-resource rewrites
+authz,7,GHSA-g8gc-6c4h-jg86,CWE-639,wger-project/wger,wger: IDOR in nutritional_values endpoints exposes private dietary data via direct ORM lookup,3,0,y,y,KEEP: Django app IDOR via direct ORM lookup
+authz,8,GHSA-35fc-9hrj-3585,CWE-285 CWE-863,apache/superset,Apache Superset: Lower privilege users are able to create Role when FAB_ADD_SECURITY_API is enabled,0,1,y,y,DROP rule b: fix changes 0 functions (module-level only)
+authz,9,GHSA-5j53-63w8-8625,CWE-285 CWE-352,fastapi-users/fastapi-users,FastAPI Users Vulnerable to 1-click Account Takeover in Apps Using FastAPI SSO,6,5,n,n,"DROP rule a: auth library whose routers run inside other apps; rule b: 6 functions; OAuth CSRF, not an authorization check"
+authz,10,GHSA-2h84-3crq-vgfj,CWE-863,apache/airflow,Apache Airflow Incorrect Authorization vulnerability,1,0,y,y,KEEP: webserver access decorator authorization fix
+injection,1,GHSA-4w8f-hjm9-xwgf,CWE-22 CWE-96,codingjoe/django-s3file,Path Traversal in django-s3file,3,7,n,y,DROP rule a: Django middleware library that runs inside other apps (no server of its own)
+injection,2,GHSA-655w-fm8m-m478,CWE-918,langchain-ai/langchain,LangChain Server Side Request Forgery vulnerability,1,1,n,y,DROP rule a: library using HTTP only as a client
+injection,3,GHSA-h65g-jfqg-2w6m,CWE-918,janeczku/calibre-web,Server-Side Request Forgery in calibreweb,1,0,y,y,"KEEP: Flask app, cover download from user URL"
+injection,4,GHSA-hxp3-63hc-5366,CWE-22,zauberzeug/nicegui,NiceGUI has a path traversal in app.add_media_files() allows arbitrary file read,1,0,y,y,KEEP: project ships its own HTTP server; vulnerable code is a route handler
+injection,5,GHSA-527m-2xhr-j27g,CWE-22 CWE-918,hiyouga/LLaMAFactory,LLaMA Factory's Chat API Contains Critical SSRF and LFI Vulnerabilities,1,6,y,y,KEEP: project ships an API server; chat request processing
+injection,6,GHSA-xv5p-fjw5-vrj6,CWE-502 CWE-78,fugue-project/fugue,Fugue is Vulnerable to Remote Code Execution by Pickle Deserialization via FlaskRPCServer,2,0,y,y,"KEEP: project ships a Flask RPC server; note: fix changes server setup, the pickle sink may sit outside the truth functions"
+injection,7,GHSA-hwv5-w8gm-fq9f,CWE-22,horazont/xmpp-http-upload,Directory Traversal vulnerability in GET/PUT allows attackers to Disclose Information or Write Files via a crafted GET/PUT request,6,3,y,y,DROP rule b: fix changes 6 functions (>5)
+injection,8,GHSA-95px-34x5-p37h,CWE-918,MobSF/Mobile-Security-Framework-MobSF,MobSF has SSRF port restriction bypass in assetlinks_check,15,70,y,y,DROP rule b: fix changes 15 functions (>5)
+injection,9,GHSA-6w67-hwm5-92mq,CWE-918,InternLM/lmdeploy,LMDeploy has Server-Side Request Forgery (SSRF) via Vision-Language Image Loading,3,4,y,y,KEEP: project ships an API server; note: two changed config functions are unrelated to the SSRF
+injection,10,GHSA-xc3p-ff3m-f46v,CWE-22,corydolphin/flask-cors,Flask-Cors Directory Traversal vulnerability,2,2,n,y,DROP rule a: Flask extension that runs inside other apps

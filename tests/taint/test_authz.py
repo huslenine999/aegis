@@ -73,7 +73,7 @@ def test_lab_findings_carry_leaky_disjunct_policy_and_flow(lab_reports):
     assert admin.rule_id == "authz.bfla.authn_only"
     export = next(f for f in report.findings if f.function.endswith(".export_document"))
     assert export.line == 201
-    assert all(f.confidence == "MEDIUM" for f in report.findings if f.rule_id.startswith("authz."))  # policy not approved
+    assert all(f.confidence == "HIGH" for f in report.findings if f.rule_id.startswith("authz."))  # policy approved
     assert report.assumptions == {"mode": "vulnerable"}
 
 
@@ -146,7 +146,7 @@ def test_cli_policy_check_and_scan_with_policy(monkeypatch, tmp_path, capsys):
     bad.write_text("schema_version: 9\n")
     assert _run(monkeypatch, "policy", "check", "--policy", str(bad), "--cases", str(MATRIX), "--seed", "lab") == 2
     shutil.copy(LAB, tmp_path / "bac_lab.py")
-    assert _run(monkeypatch, "scan", str(tmp_path), "--policy", str(LAB_POLICY), "--assume", "mode=vulnerable", "--json") == 0
+    assert _run(monkeypatch, "scan", str(tmp_path), "--policy", str(LAB_POLICY), "--assume", "mode=vulnerable", "--json") == 1
     data = json.loads(capsys.readouterr().out)
     assert {f["label"] for f in data["findings"] if f["rule_id"].startswith("authz.")} == {"AUTHN_ONLY", "LATE"}
 

@@ -637,3 +637,30 @@ VAmPI `vuln` switch lines.
 - **Draft policies** `rules/taint/policies/{vampi,dvpwa,fastapi-template}.authz.yml` (`approved_by: null`), each
   header names its doc sources. No `principal.sources` drafted (the docs do not name the identity expression);
   `roles.admin` from the ORM admin column.
+
+
+## 2026-12-04 · Team review step done by Claude (owner's request, time-cut plan)
+
+The owner asked Claude (claude.ai session, not the Claude Code engine sessions) to do the team review step because of the
+deadline. Recorded here so the thesis can disclose it.
+
+- **Advisory screening** (`benchmarks/truth/advisories-screening-v1.csv`), one rule for all 20 pairs, fixed before
+  screening: drop a pair if (a) the vulnerable code does not run in an HTTP server the project itself ships (a
+  library, extension or middleware that runs inside other apps, or HTTP used only as a client), (b) the fix changes
+  0 or more than 5 functions, or (c) the fix does not change an authorization check (authz class) or the named sink /
+  its sanitization (injection class). Kept 11 (authz: open-webui, pyload, mlflow, PraisonAI, wger, airflow;
+  injection: calibre-web, nicegui, LLaMA-Factory, fugue, lmdeploy). Dropped: pretix (b, 7 functions), sentry (c,
+  CORS), superset (b, 0), fastapi-users (a, b), django-s3file (a), langchain (a), xmpp-http-upload (b, 6), MobSF (b,
+  15), flask-cors (a). pyload's cwe_match was checked against the fix diff (adds an admin-role check to
+  `Api.set_config_value`). Known truth noise: fugue's fix changes server setup, so its pickle sink may sit outside the
+  truth functions; lmdeploy's fix also changes two unrelated config functions.
+- **Truth check** (`benchmarks/truth/{vampi,dvpwa,fastapi-template}-authz-v1.json`): every quote matches the pinned
+  README (VAmPI `f16052d`, dvpwa `a1d8f89`); every VAmPI switch line matches the code (books.py:50, users.py:60,
+  users.py:186, user_model.py:71). Calls confirmed: VAmPI `_debug` is a function-level authorization violation in both
+  modes; Mass Assignment is write-side property-level (out of scope, plan §2.2). dvpwa documents no authorization
+  vulnerability (its SQLi, stored XSS and session fixation are non-authz).
+- **VAmPI target** `benchmarks/taint/targets/vampi-v1.json` reviewed against the README and set `reviewed: true`. The
+  five cases match VAmPI's intended behaviour. Note: no case covers `GET /users/v1/_debug`, so E6 can prove at most
+  the two other VAmPI violations; `_debug` is covered statically only.
+- **Approved** `bac-lab.authz.yml` and `microblog.authz.yml` (owner's name, review by Claude). The three held-out
+  policies wait for their principal sections.

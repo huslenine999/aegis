@@ -2,7 +2,7 @@
   "schema_version": 2,
   "target_id": "vampi-v1",
   "base_url": "http://127.0.0.1:5002",
-  "reviewed": false,
+  "reviewed": true,
   "actors": {
     "alice": {"header": "Authorization", "value_env": "AEGIS_VAMPI_ALICE"},
     "bob": {"header": "Authorization", "value_env": "AEGIS_VAMPI_BOB"},

@@ -2,8 +2,8 @@
 # `case` names the rules/bac-matrix-v2.json operation that exercises the endpoint (policy check).
 schema_version: 1
 target: aegis-bac-lab
-approved_by: null            # a team member approves; until then authz findings stay MEDIUM
-approved_at: null
+approved_by: Khuslen Gan-Ochir   # review done by Claude at the owner's request, 2026-12-04 (TAINT_DECISIONS.md)
+approved_at: "2026-12-04"
 principal:
   sources:
     - expr: "actor_for(request, required=True)"

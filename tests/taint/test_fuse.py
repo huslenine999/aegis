@@ -145,14 +145,14 @@ def test_cli_emits_cases_and_fuses(lab_root, lab_reports, tmp_path, monkeypatch,
     dynamic.write_text(json.dumps({"target_id": "t", "status": "allowed", "results": []}))
     monkeypatch.setattr(sys, "argv", ["aegis", "taint", "fuse", "--static", str(tmp_path / "static" / "taint-report.json"),
                                       "--dynamic", str(dynamic), "--output", str(tmp_path / "fused")])
-    assert main() == 0  # lab policy unapproved: static MEDIUM, nothing proven → SUSPECT warnings
+    assert main() == 0  # nothing proven → SUSPECT (MEDIUM) warnings
     assert "SUSPECT" in capsys.readouterr().out
     assert (tmp_path / "fused" / "scan-manifest.json").is_file()
 
 
-def test_vampi_target_is_valid_and_unreviewed():
+def test_vampi_target_is_valid_and_reviewed():
     target = json.loads(VAMPI_TARGET.read_text())
-    assert target["reviewed"] is False
+    assert target["reviewed"] is True
     validate_target(target)
 
 
