@@ -19,22 +19,22 @@
       </div>
     </aside>
     <div class="app-main">
-      <header class="app-topbar"><div class="topbar-context"><small>Identity protection</small><strong>Account security</strong></div><a class="button subtle" href="/projects">Back to projects</a></header>
+      <header class="app-topbar"><div class="topbar-context"><small>Identity protection</small><h1>Account security</h1></div><a class="button subtle" href="/projects">Back to projects</a></header>
       <main class="app-content" style="max-width:760px">
-        <header class="page-heading"><div><span class="eyebrow">Account security</span><h1>Protect sensitive actions.</h1><p id="status">Loading security status…</p></div></header>
+        <p id="status" class="muted">Loading security status…</p>
         <p id="message" role="status" aria-live="polite"></p>
 
     <section class="panel section-card">
       <h2>Refresh sensitive access</h2>
       <p class="muted">Identity, token, integration, project deletion, and policy changes require authentication within the last ten minutes.</p>
-      <form id="reauth-form"><label>Current password<input id="reauth-password" type="password" autocomplete="current-password" required></label><label>Authenticator or recovery code (when MFA is enabled)<input id="reauth-code" autocomplete="one-time-code"></label><button>Reauthenticate</button></form>
+      <form id="reauth-form" class="stack"><label>Current password<input id="reauth-password" type="password" autocomplete="current-password" required></label><label>Authenticator or recovery code (when MFA is enabled)<input id="reauth-code" autocomplete="one-time-code"></label><button>Reauthenticate</button></form>
     </section>
 
     <section id="enable-section" class="panel section-card" style="margin-top:18px">
       <h2>Enable authenticator MFA</h2>
       <p class="muted">Use any RFC 6238-compatible authenticator. Enabling MFA signs out every existing session.</p>
-      <form id="setup-form"><label>Current password<input id="setup-password" type="password" autocomplete="current-password" required></label><button>Start MFA setup</button></form>
-      <div id="confirmation" hidden><p>Add this secret or URI to your authenticator:</p><pre id="setup-secret"></pre><form id="confirm-form"><label>Six-digit authenticator code<input id="confirm-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label><button>Confirm and enable MFA</button></form></div>
+      <form id="setup-form" class="stack"><label>Current password<input id="setup-password" type="password" autocomplete="current-password" required></label><button>Start MFA setup</button></form>
+      <div id="confirmation" hidden><p>Add this secret or URI to your authenticator:</p><pre id="setup-secret"></pre><form id="confirm-form" class="stack"><label>Six-digit authenticator code<input id="confirm-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label><button>Confirm and enable MFA</button></form></div>
       <div id="recovery" hidden><h2>Save these recovery codes now</h2><p class="muted">Each code works once and will not be shown again.</p><pre id="recovery-codes"></pre></div>
     </section>
 

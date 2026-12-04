@@ -28,18 +28,14 @@
 
     <div class="app-main">
       <header class="app-topbar">
-        <div class="topbar-context"><small>Private release security</small><strong id="workspace-context">Choose a project to begin</strong></div>
+        <div class="topbar-context"><small>Private release security</small><h1 id="workspace-context">Choose a project to begin</h1></div>
         <div class="row">
-          <a id="github-connect" class="button subtle" href="/api/github/connect">Connect GitHub</a>
+          <a id="github-connect" class="button subtle" href="/api/github/connect" hidden>Connect GitHub</a>
           <button id="new-project" class="primary" type="button">New project</button>
         </div>
       </header>
 
       <main id="workspace-content" class="app-content" tabindex="-1">
-        <header class="page-heading">
-          <div><span class="eyebrow">Project workbench</span><h1>Release security, in context.</h1><p>Scan approved repositories, make the deployment decision obvious, and move every finding toward an owner and outcome.</p></div>
-        </header>
-
         <div class="notice-region"><p id="notice" role="status" aria-live="polite"></p><p id="error" role="alert" aria-live="assertive"></p></div>
 
         <section id="onboarding" class="panel onboarding" hidden>
@@ -74,13 +70,6 @@
                 </article>
               </div>
 
-              <section class="panel summary-grid" aria-label="Project security summary">
-                <div class="summary-metric"><span>Open findings</span><strong id="summary-open">0</strong><small>Requires triage</small></div>
-                <div class="summary-metric"><span>Blockers</span><strong id="summary-blockers">0</strong><small>High and critical</small></div>
-                <div class="summary-metric"><span>New findings</span><strong id="summary-new">0</strong><small>Latest scan delta</small></div>
-                <div class="summary-metric"><span>Last scan</span><strong id="summary-last">—</strong><small id="summary-last-note">No evidence yet</small></div>
-              </section>
-
               <nav class="workspace-tabs" role="tablist" aria-label="Project sections">
                 <button type="button" role="tab" aria-selected="true" aria-controls="panel-overview" data-workspace-tab="overview">Overview</button>
                 <button type="button" role="tab" aria-selected="false" aria-controls="panel-findings" data-workspace-tab="findings">Findings</button>
@@ -90,6 +79,12 @@
               </nav>
 
               <div id="panel-overview" class="workspace-section" role="tabpanel" data-workspace-panel="overview">
+                <section class="panel summary-grid" aria-label="Project security summary">
+                  <div class="summary-metric"><span>Open findings</span><strong id="summary-open">0</strong><small>Requires triage</small></div>
+                  <div class="summary-metric"><span>Blockers</span><strong id="summary-blockers">0</strong><small>High and critical</small></div>
+                  <div class="summary-metric"><span>New findings</span><strong id="summary-new">0</strong><small>Latest scan delta</small></div>
+                  <div class="summary-metric"><span>Last scan</span><strong id="summary-last">—</strong><small id="summary-last-note">No evidence yet</small></div>
+                </section>
                 <section class="panel section-card">
                   <div class="section-heading"><div><h2>Scan history</h2><p>Every decision remains bound to its evidence and policy version.</p></div><button id="start-scan" class="primary" type="button">Run scan</button></div>
                   <div id="scan-history"><div class="empty-state"><strong>No scans yet</strong>Run a scan to create the first release decision.</div></div>
@@ -387,7 +382,7 @@
           <div class="row">
             ${research ? `<button type="button" data-bac-review="${Number(scan.id)}">Review cases</button>` : ""}
             ${canOperate && !research && !["completed","failed","cancelled"].includes(scan.state) ? `<button class="danger" data-cancel="${scan.id}">Cancel</button>` : ""}
-            ${canOperate && !research && ["completed","failed","cancelled"].includes(scan.state) ? `<button data-retry="${scan.id}">Retry</button>` : ""}
+            ${canOperate && !research && ["failed","cancelled"].includes(scan.state) ? `<button data-retry="${scan.id}">Retry</button>` : ""}
             ${scan.has_report ? `<a class="button subtle" href="/api/projects/${selected.id}/scans/${scan.id}/artifacts/report.html" target="_blank" rel="noopener">Open report</a><a class="button subtle" href="/api/projects/${selected.id}/scans/${scan.id}/artifacts/report-bundle.zip">Download evidence</a>` : ""}
           </div>
         </article>`;
@@ -408,6 +403,9 @@
       byId("summary-new").textContent = Number(latest?.new_findings || 0);
       byId("summary-last").textContent = latest ? formatDate(latest.completed_at || latest.created_at, true) : "—";
       byId("summary-last-note").textContent = latest ? `${latest.preset} · ${latest.state}` : "No evidence yet";
+      const decisionCard = byId("release-decision").parentElement;
+      decisionCard.dataset.state = !latest || !["completed", "failed", "cancelled"].includes(latest.state) ? "pending"
+        : latest.state !== "completed" || !["ALLOWED", "BLOCKED"].includes(latest.decision) ? "warning" : latest.decision.toLowerCase();
       if (!latest) {
         byId("release-decision").textContent = "Not evaluated";
         byId("release-reason").textContent = "Run a scan to bind evidence to the current policy.";
@@ -495,7 +493,7 @@
           ${finding.tool !== "BAC" && evidenceUrl(finding.last_seen_run_id) ? `<a class="button subtle" href="${evidenceUrl(finding.last_seen_run_id)}" target="_blank" rel="noopener">Latest evidence</a>` : ""}
         </div>
         <details class="finding-history" data-finding-history="${Number(finding.id)}"><summary>History · first seen ${escapeHtml(formatDate(finding.first_seen_at, true))}, last seen ${escapeHtml(formatDate(finding.last_seen_at, true))}</summary><ol></ol></details>
-        ${canOperate ? `<div class="row"><select data-finding-owner="${finding.id}" aria-label="Owner for ${escapeHtml(finding.title)}"><option value="">Unassigned</option>${currentMembers.map(member => `<option value="${Number(member.user_id)}" ${Number(finding.owner_id) === Number(member.user_id) ? "selected" : ""}>${escapeHtml(member.username)}</option>`).join("")}</select><input data-finding-due="${finding.id}" type="date" aria-label="Due date for ${escapeHtml(finding.title)}" value="${finding.due_at ? escapeHtml(finding.due_at.slice(0, 10)) : ""}"><button data-save-assignment="${finding.id}">Save owner & due date</button></div>` : ""}
+        ${canOperate ? `<details class="finding-assign"><summary>Owner & due date</summary><div class="row"><select data-finding-owner="${finding.id}" aria-label="Owner for ${escapeHtml(finding.title)}"><option value="">Unassigned</option>${currentMembers.map(member => `<option value="${Number(member.user_id)}" ${Number(finding.owner_id) === Number(member.user_id) ? "selected" : ""}>${escapeHtml(member.username)}</option>`).join("")}</select><input data-finding-due="${finding.id}" type="date" aria-label="Due date for ${escapeHtml(finding.title)}" value="${finding.due_at ? escapeHtml(finding.due_at.slice(0, 10)) : ""}"><button data-save-assignment="${finding.id}">Save owner & due date</button></div></details>` : ""}
       </article>`).join("") || '<div class="empty-state"><strong>No findings match</strong>Adjust the filters or run a scan to populate the queue.</div>';
       document.querySelectorAll("[data-finding-history]").forEach(details => details.ontoggle = async () => {
         if (!details.open || details.dataset.loaded) return;
@@ -558,7 +556,7 @@
       const canAdmin = selected.role === "admin";
       byId("policy-form").hidden = !canAdmin;
       byId("policies").innerHTML = (data.policies || []).map(policy => `<div class="scan row spread">
-        <span><strong>v${policy.version} · ${escapeHtml(policy.name)}</strong><br><small class="muted">Blocks ${escapeHtml(policy.definition.fail_on_severities.join(", ") || "nothing")} · ${escapeHtml(policy.state)}</small></span>
+        <span><strong>v${policy.version} · ${escapeHtml(policy.name)}</strong><br><small class="muted">Blocks ${escapeHtml(policy.definition.fail_on_severities.join(", ") || "nothing")}</small></span>
         ${canAdmin && policy.state === "draft" ? `<button data-approve-policy="${policy.id}">Approve</button>` : `<span class="badge">${escapeHtml(policy.state)}</span>`}
       </div>`).join("") || "<p class='muted'>The default version will be created when the first scan starts.</p>";
       document.querySelectorAll("[data-approve-policy]").forEach(button => button.onclick = async () => {
@@ -579,7 +577,7 @@
       currentMembers = members;
       const canAdmin = selected.role === "admin";
       byId("member-form").hidden = !canAdmin;
-      byId("members").innerHTML = members.map(member => `<div class="scan row spread"><span>${escapeHtml(member.username)} <small>${escapeHtml(member.role)}</small></span>${canAdmin ? `<button class="danger" data-remove-member="${member.user_id}">Remove</button>` : ""}</div>`).join("") || "<p class='muted'>No members.</p>";
+      byId("members").innerHTML = members.map(member => `<div class="scan row spread"><span>${escapeHtml(member.username)} <small>${escapeHtml(member.role)}</small></span>${canAdmin && !(member.role === "admin" && members.filter(item => item.role === "admin").length === 1) ? `<button class="danger" data-remove-member="${member.user_id}">Remove</button>` : ""}</div>`).join("") || "<p class='muted'>No members.</p>";
       document.querySelectorAll("[data-remove-member]").forEach(button => button.onclick = () => removeMember(button.dataset.removeMember));
       renderFindings();
     }
@@ -614,12 +612,8 @@
     }
     async function loadGitHub() {
       const status = await (await api("/api/github/status")).json();
-      if (!status.enabled) {
-        byId("github-connect").textContent = "Configure GitHub OAuth";
-        byId("github-connect").setAttribute("aria-disabled", "true");
-        byId("github-connect").onclick = (event) => { event.preventDefault(); message("Set the GitHub OAuth environment variables first.", true); };
-        return;
-      }
+      if (!status.enabled) return;
+      byId("github-connect").hidden = false;
       if (!status.connection) return;
       byId("github-connect").textContent = `GitHub: ${status.connection.login}`;
       const response = await api("/api/github/repositories");

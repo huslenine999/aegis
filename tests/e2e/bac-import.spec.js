@@ -156,7 +156,7 @@ test("BAC outcomes and findings stay separate from source release evidence and a
   await expect(researchRows.nth(1).locator(".badge")).toHaveText("incomplete");
   await expect(researchRows.nth(2).locator(".badge")).toHaveText("complete");
   await expect(researchRows.locator("[data-retry], [data-cancel]")).toHaveCount(0);
-  await expect(page.locator("[data-retry='11']")).toBeVisible();
+  await expect(page.locator("[data-retry='11']")).toHaveCount(0);
   await expect(researchRows.nth(0).getByRole("link", { name: "Open report" })).toHaveAttribute("href", "/api/projects/7/scans/21/artifacts/report.html");
   await expect(researchRows.nth(0).getByRole("link", { name: "Download evidence" })).toHaveAttribute("href", "/api/projects/7/scans/21/artifacts/report-bundle.zip");
   expect(observed.detailRequests()).toEqual([]);

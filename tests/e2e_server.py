@@ -32,7 +32,9 @@ def main() -> None:
     def clone_fixture(project, *args, **kwargs):
         if project["repository_url"] != FIXTURE_REPOSITORY:
             return clone_repository(project, *args, **kwargs)
-        source = Path(tempfile.mkdtemp(prefix="aegis-e2e-source-"))
+        workspaces = worker.SCANS_DIR / "workspaces"
+        workspaces.mkdir(parents=True, exist_ok=True)
+        source = Path(tempfile.mkdtemp(prefix="aegis-e2e-source-", dir=workspaces))
         (source / "fixture.py").write_text(FIXTURE_SOURCE, encoding="utf-8")
         return str(source), source
 

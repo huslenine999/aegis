@@ -278,7 +278,7 @@ test("operations console issues and revokes API tokens accessibly", async ({ pag
   })).status()).toBe(200);
 
   await page.goto("/admin");
-  await expect(page.getByRole("heading", { name: "Administration and audit." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Operations", exact: true })).toBeVisible();
   const accessibility = await new AxeBuilder({ page }).analyze();
   expect(accessibility.violations.filter((item) => ["serious", "critical"].includes(item.impact))).toEqual([]);
 });
