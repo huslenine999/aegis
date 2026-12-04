@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Aegis project security workbench for release decisions, findings, policy, and evidence.">
-  <meta name="theme-color" content="#14302c">
-  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#0a0d0b">
+  <meta name="color-scheme" content="dark">
   <title>Security workbench | Aegis</title>
-  <link rel="stylesheet" href="/static/aegis-app.css?v=4.1.0">
+  <link rel="stylesheet" href="/static/aegis-app.css?v=3.0.1">
 </head>
 <body class="app-page">
   <a class="skip-link" href="#workspace-content">Skip to workspace</a>
@@ -28,7 +28,7 @@
 
     <div class="app-main">
       <header class="app-topbar">
-        <div class="topbar-context"><h1 id="workspace-context">Choose a project to begin</h1></div>
+        <div class="topbar-context"><small>Private release security</small><h1 id="workspace-context">Choose a project to begin</h1></div>
         <div class="row">
           <a id="github-connect" class="button subtle" href="/api/github/connect" hidden>Connect GitHub</a>
           <button id="new-project" class="primary" type="button">New project</button>
@@ -39,15 +39,14 @@
         <div class="notice-region"><p id="notice" role="status" aria-live="polite"></p><p id="error" role="alert" aria-live="assertive"></p></div>
 
         <section id="onboarding" class="panel onboarding" hidden>
-          <div><h2>Generate your first release decision</h2><p id="onboarding-copy">Create or import a project, then start a quick scan.</p></div>
+          <div><span class="eyebrow">Start here</span><h2>Generate your first release decision</h2><p id="onboarding-copy">Create or import a project, then start a quick scan.</p></div>
           <div class="row"><button id="onboarding-create" type="button">Create project</button><button id="onboarding-scan" class="primary" type="button" disabled>Start quick scan</button></div>
         </section>
 
         <div class="workspace-layout">
           <aside class="panel project-rail" aria-label="Projects">
             <div class="section-heading"><div><h2>Your projects</h2><p>Repository boundaries stay separate.</p></div><span id="project-count" class="badge">0</span></div>
-            <input id="project-search" class="project-search" type="search" aria-label="Filter projects" placeholder="Filter projects by name or repository" hidden>
-            <div id="projects" class="project-list stack"><div class="empty-state"><strong>No projects yet</strong>Each project binds one repository to its own policy, evidence, and findings.</div></div>
+            <div id="projects" class="project-list stack"><div class="empty-state"><strong>No projects yet</strong>Create one or connect GitHub.</div></div>
             <section id="github-repositories" hidden>
               <div class="section-heading" style="margin-top:20px"><div><h3>Import from GitHub</h3></div></div>
               <div id="repositories" class="stack"></div>
@@ -57,26 +56,18 @@
           <section class="project-workspace" aria-live="polite">
             <div id="empty-project" class="panel empty-state"><strong>Select a project</strong>Choose a repository to review its release decision, findings, and evidence.</div>
             <div id="project-detail" hidden>
-              <div class="title-block">
-                <article class="project-intro">
+              <div class="project-hero">
+                <article class="panel project-intro">
+                  <span class="eyebrow">Active project</span>
                   <h2 id="project-name"></h2>
                   <p id="project-repository"></p>
                   <div class="project-meta"><span id="project-branch" class="badge">main</span><span id="project-role" class="badge"></span><span id="project-preset" class="badge">standard</span></div>
                 </article>
-                <article class="release-decision" aria-labelledby="decision-title">
-                  <span id="decision-title" class="sr-only">Latest release decision</span>
+                <article class="panel release-decision" aria-labelledby="decision-title">
+                  <small id="decision-title">Latest release decision</small>
                   <strong id="release-decision">Not evaluated</strong>
                   <p id="release-reason">Run a scan to bind evidence to the current policy.</p>
-                  <div id="redlines-panel" hidden>
-                    <h3 class="redlines-heading">Blocking this release</h3>
-                    <ul id="redlines" class="redlines"></ul>
-                    <p id="redlines-more" class="redlines-more muted"></p>
-                  </div>
                 </article>
-                <section class="revisions" aria-labelledby="revisions-title">
-                  <table><caption id="revisions-title" class="sr-only">Recent scans and what changed</caption><thead><tr><th scope="col">Decision</th><th scope="col">Scan</th><th scope="col">Blockers</th><th scope="col">New / fixed</th></tr></thead><tbody id="revisions"></tbody></table>
-                  <div id="trend-wrap" hidden><svg id="trend" class="trend" viewBox="0 0 300 56" preserveAspectRatio="none" role="img"></svg><p class="trend-legend"><span>Blockers per scan, oldest to newest</span><span>Allowed</span></p></div>
-                </section>
               </div>
 
               <nav class="workspace-tabs" role="tablist" aria-label="Project sections">
@@ -88,15 +79,15 @@
               </nav>
 
               <div id="panel-overview" class="workspace-section" role="tabpanel" data-workspace-panel="overview">
-                <p class="summary-line" aria-label="Project security summary">
-                  <button type="button" class="link-button" data-jump="active"><strong id="summary-open">0</strong> open findings</button>
-                  <button type="button" class="link-button" data-jump="active"><strong id="summary-blockers">0</strong> blockers</button>
-                  <button type="button" class="link-button" data-jump="open"><strong id="summary-new">0</strong> new since the previous scan</button>
-                  <span>Last scan <strong id="summary-last">—</strong> · <span id="summary-last-note">No evidence yet</span></span>
-                </p>
+                <section class="panel summary-grid" aria-label="Project security summary">
+                  <div class="summary-metric"><span>Open findings</span><strong id="summary-open">0</strong><small>Requires triage</small></div>
+                  <div class="summary-metric"><span>Blockers</span><strong id="summary-blockers">0</strong><small>High and critical</small></div>
+                  <div class="summary-metric"><span>New findings</span><strong id="summary-new">0</strong><small>Latest scan delta</small></div>
+                  <div class="summary-metric"><span>Last scan</span><strong id="summary-last">—</strong><small id="summary-last-note">No evidence yet</small></div>
+                </section>
                 <section class="panel section-card">
                   <div class="section-heading"><div><h2>Scan history</h2><p>Every decision remains bound to its evidence and policy version.</p></div><button id="start-scan" class="primary" type="button">Run scan</button></div>
-                  <div id="scan-history"><div class="empty-state"><strong>No scans yet</strong>A scan records the first release decision for this repository.</div></div>
+                  <div id="scan-history"><div class="empty-state"><strong>No scans yet</strong>Run a scan to create the first release decision.</div></div>
                 </section>
                 <section id="bac-import" class="panel section-card" aria-labelledby="bac-import-title" hidden>
                   <div class="section-heading"><div><h2 id="bac-import-title">Import BAC research</h2><p id="bac-import-help">Select all eight original exported files from one BAC run. Benchmark summaries are not supported. Synthetic lab evidence stays separate from release decisions and source coverage.</p></div></div>
@@ -111,8 +102,6 @@
                 <section class="panel section-card">
                   <div class="section-heading"><div><h2>Actionable findings</h2><p>Prioritize release blockers, assign ownership, and record the outcome.</p></div></div>
                   <div class="toolbar"><input id="findings-search" type="search" aria-label="Search findings" placeholder="Search rule, file, scanner, or title"><select id="findings-severity" aria-label="Filter by severity"><option value="all">All severities</option><option value="CRITICAL">Critical</option><option value="HIGH">High</option><option value="MEDIUM">Medium</option><option value="LOW">Low</option></select><select id="findings-status" aria-label="Filter by status"><option value="active">Open and acknowledged</option><option value="all">All statuses</option><option value="open">Open</option><option value="acknowledged">Acknowledged</option><option value="accepted">Accepted risk</option><option value="false_positive">False positive</option><option value="resolved">Resolved</option></select></div>
-                  <div id="bulk-bar" class="bulk-bar" role="region" aria-label="Bulk actions" hidden><strong id="bulk-count"></strong><button type="button" data-bulk="acknowledged">Acknowledge</button><button type="button" data-bulk="resolved">Resolve…</button><button type="button" data-bulk="accepted">Accept risk…</button><button type="button" data-bulk="false_positive">False positive…</button><button id="bulk-clear" type="button" class="subtle">Clear selection</button></div>
-                  <p class="shortcut-hint"><kbd>j</kbd> <kbd>k</kbd> move · <kbd>x</kbd> select · <kbd>Enter</kbd> open · <kbd>a</kbd> acknowledge · <kbd>r</kbd> resolve</p>
                   <div id="findings"><div class="empty-state"><strong>No durable findings yet</strong>Complete a scan to populate the remediation queue.</div></div>
                   <nav class="row spread" aria-label="Findings pages">
                     <button id="findings-previous" type="button" aria-label="Previous findings page" disabled>Previous</button>
@@ -162,31 +151,12 @@
 
   <dialog id="project-dialog" aria-labelledby="project-dialog-title">
     <form id="project-form" class="dialog-content stack">
-      <div><h2 id="project-dialog-title">Create project</h2><p class="muted">Connect one repository to its own policy, evidence, and remediation queue.</p></div>
+      <div><span class="eyebrow">New boundary</span><h2 id="project-dialog-title">Create project</h2><p class="muted">Connect one repository to its own policy, evidence, and remediation queue.</p></div>
       <label>Project name<input id="create-name" maxlength="128" required></label>
       <label>GitHub HTTPS URL<input id="create-repository" type="url" placeholder="https://github.com/org/repository.git"></label>
       <label>Default branch<input id="create-branch" value="main" required></label>
       <label>Scan preset<select id="create-preset"><option value="quick">Quick — local/dev feedback</option><option value="standard" selected>Standard — PR gate</option><option value="deep">Deep — CodeQL runtime required</option></select></label>
       <div class="row"><button class="primary" type="submit">Create</button><button id="close-dialog" type="button">Cancel</button></div>
-    </form>
-  </dialog>
-
-  <dialog id="triage-dialog" class="drawer" aria-labelledby="triage-title">
-    <form id="triage-form" class="dialog-content stack">
-      <div class="row spread"><h2 id="triage-title">Triage finding</h2><button id="triage-close" type="button">Close</button></div>
-      <p id="triage-meta" class="finding-meta"></p>
-      <section id="triage-flow-section" class="stack" aria-labelledby="triage-flow-title" hidden>
-        <h3 id="triage-flow-title" class="label muted">Source to sink</h3>
-        <ol id="triage-flow" class="flow"></ol>
-        <p id="triage-fix" class="fix-hint" hidden></p>
-      </section>
-      <div id="triage-fields" class="stack">
-        <label>Outcome<select id="triage-status"><option value="">Keep current status</option><option value="open">Open</option><option value="acknowledged">Acknowledged</option><option value="resolved">Resolved</option><option value="accepted">Accepted risk</option><option value="false_positive">False positive</option></select></label>
-        <label id="triage-note-label">Rationale<textarea id="triage-note" maxlength="2000" placeholder="What was done or why the risk is acceptable"></textarea></label>
-        <label id="triage-until-label">Accepted until<input id="triage-until" type="date"></label>
-        <div id="triage-assignment" class="form-grid"><label>Owner<select id="triage-owner"></select></label><label>Due date<input id="triage-due" type="date"></label></div>
-        <div class="row drawer-actions"><button class="primary" type="submit">Save</button></div>
-      </div>
     </form>
   </dialog>
 
@@ -219,8 +189,6 @@
     let findingsTotal = 0;
     let findingsSummary = null;
     let findingsSearchTimer = null;
-    let selectedFindings = new Set();
-    let triageIds = [];
     const findingsPageSize = 200;
     const presetNotes = {
       quick: "Quick runs Ruff security rules for Python and checks for possible secrets.",
@@ -254,8 +222,6 @@
         ? {month:"short", day:"numeric"}
         : {dateStyle:"medium", timeStyle:"short"}).format(date);
     }
-    const isBlocker = (finding) => finding.tool !== "BAC" && ["HIGH", "CRITICAL"].includes(finding.severity) && ["open", "acknowledged"].includes(finding.status);
-    const findingWhere = (finding) => `${finding.path || "no path"}${finding.line_number ? `:${Number(finding.line_number)}` : ""}`;
     function evidenceUrl(runId) {
       const scan = cachedScans.find((item) => Number(item.id) === Number(runId));
       return runId && scan?.has_report !== false ? `/api/projects/${selected.id}/scans/${Number(runId)}/artifacts/report.html` : "";
@@ -265,8 +231,7 @@
       if (!Number.isFinite(started)) return "";
       const ended = scan.completed_at ? new Date(scan.completed_at).getTime() : Date.now();
       const seconds = Math.max(0, Math.floor((ended - started) / 1000));
-      if (seconds < 1) return "under 1s";
-      return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, "0")}s`;
+      return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, "0")}s`;
     }
     function scanStage(scan) {
       if (scan.state === "analyzing" && scan.preset === "deep") return "Analyzing source with CodeQL (this stage can take several minutes)";
@@ -336,10 +301,8 @@
         <button class="project ${selected?.id === project.id ? "active" : ""}" data-project="${project.id}">
           <strong>${escapeHtml(project.name)}</strong>
           <small>${escapeHtml(project.github_full_name || project.repository_url || "Repository not configured")} · ${escapeHtml(project.scan_preset)}</small>
-        </button>`).join("") : '<div class="empty-state"><strong>No projects yet</strong>Each project binds one repository to its own policy, evidence, and findings.</div>';
+        </button>`).join("") : '<div class="empty-state"><strong>No projects yet</strong>Create one or connect GitHub.</div>';
       document.querySelectorAll("[data-project]").forEach((button) => button.onclick = () => selectProject(Number(button.dataset.project)));
-      byId("project-search").hidden = projects.length < 6;
-      filterProjects();
       if (!selected && projects.length) {
         const requested = Number(new URLSearchParams(location.search).get("project"));
         await selectProject(projects.some((project) => project.id === requested) ? requested : projects[0].id);
@@ -347,11 +310,6 @@
       }
       updateOnboarding();
     }
-    function filterProjects() {
-      const query = byId("project-search").value.trim().toLowerCase();
-      document.querySelectorAll("[data-project]").forEach((button) => button.hidden = Boolean(query) && !button.textContent.toLowerCase().includes(query));
-    }
-    byId("project-search").addEventListener("input", filterProjects);
     async function selectProject(id) {
       selected = projects.find((project) => project.id === id);
       if (!selected) return;
@@ -366,7 +324,6 @@
       findingsOffset = 0;
       findingsTotal = 0;
       findingsSummary = null;
-      selectedFindings.clear();
       ["scan-history", "findings", "members", "policies", "notifications"].forEach((name) => byId(name).textContent = "Loading…");
       byId("findings-page-status").textContent = "";
       byId("findings-previous").disabled = true;
@@ -415,79 +372,34 @@
         ? cachedScans.find((scan) => !isResearchScan(scan)) || null
         : data.latest_source_scan;
       const canOperate = ["operator", "admin"].includes(selected.role);
-      byId("scan-history").innerHTML = cachedScans.length ? `<table class="scan-table"><thead><tr><th scope="col">Decision</th><th scope="col">Scan</th><th scope="col">New / fixed</th><th scope="col">Duration</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${cachedScans.map((scan) => {
+      byId("scan-history").innerHTML = cachedScans.length ? cachedScans.map((scan) => {
         const research = isResearchScan(scan);
-        const done = ["completed", "failed", "cancelled"].includes(scan.state);
-        const label = scan.state === "failed" ? "Failed" : scan.state === "cancelled" ? "Cancelled" : scanLabels[scanState(scan)];
-        const note = research ? "Research only · synthetic lab evidence · excluded from release decisions and source coverage."
-          : scan.state === "failed" ? scan.failure_reason || "Scan failed before a report was generated. Check worker logs."
-          : scan.state === "completed" && scan.decision === "ERROR" ? "Coverage incomplete; no release approval should be inferred."
-          : done ? "" : `${scanStage(scan)} · refreshing every 3s`;
-        return `<tr class="scan">
-          <td>${research ? `<span class="badge">${escapeHtml(researchOutcome(scan))}</span>` : `<span class="decision-mark ${scanState(scan)}" aria-hidden="true"></span>${escapeHtml(label)}`}</td>
-          <td><strong>${research ? "BAC research" : `#${Number(scan.id)} · ${escapeHtml(scan.preset)}`}</strong> <small class="muted mono">${escapeHtml(formatDate(scan.created_at))}</small>${note ? `<br><small class="muted">${escapeHtml(note)}</small>` : ""}${research || done ? "" : `<div class="progress"><span style="width:${Number(scan.progress)}%"></span></div>`}</td>
-          <td>${research ? "—" : scanDelta(scan)}</td>
-          <td>${escapeHtml(scanElapsed(scan))}</td>
-          <td><div class="row">
+        return `
+        <article class="scan">
+          <div class="row spread"><span><strong>${research ? "BAC research" : `${escapeHtml(scan.preset)} scan`}</strong><br><small class="muted mono">${escapeHtml(formatDate(scan.created_at))}</small></span><span class="badge">${escapeHtml(research ? researchOutcome(scan) : scan.state === "completed" && scan.decision ? (scan.decision === "ERROR" ? "incomplete" : scan.decision.toLowerCase()) : scan.state)}</span></div>
+          ${research ? "" : `<div class="progress"><span style="width:${Number(scan.progress)}%"></span></div>`}
+          <small class="muted">${research ? "Research only · synthetic lab evidence · excluded from release decisions and source coverage." : scan.state === "failed" ? escapeHtml(scan.failure_reason || "Scan failed before a report was generated. Check worker logs.") : scan.state === "completed" && scan.decision === "ERROR" ? `Coverage incomplete · ${escapeHtml(scanElapsed(scan))}` : ["completed", "cancelled"].includes(scan.state) ? `${Number(scan.new_findings || 0)} new finding${Number(scan.new_findings || 0) === 1 ? "" : "s"} · ${escapeHtml(scanElapsed(scan))}` : `${escapeHtml(scanStage(scan))} · ${escapeHtml(scanElapsed(scan))} elapsed · refreshing every 3s`}</small>
+          <div class="row">
             ${research ? `<button type="button" data-bac-review="${Number(scan.id)}">Review cases</button>` : ""}
-            ${canOperate && !research && !done ? `<button class="danger" data-cancel="${scan.id}">Cancel</button>` : ""}
+            ${canOperate && !research && !["completed","failed","cancelled"].includes(scan.state) ? `<button class="danger" data-cancel="${scan.id}">Cancel</button>` : ""}
             ${canOperate && !research && ["failed","cancelled"].includes(scan.state) ? `<button data-retry="${scan.id}">Retry</button>` : ""}
             ${scan.has_report ? `<a class="button subtle" href="/api/projects/${selected.id}/scans/${scan.id}/artifacts/report.html" target="_blank" rel="noopener">Open report</a><a class="button subtle" href="/api/projects/${selected.id}/scans/${scan.id}/artifacts/report-bundle.zip">Download evidence</a>` : ""}
-          </div></td>
-        </tr>`;
-      }).join("")}</tbody></table>` : `<div class="empty-state"><strong>No scans yet</strong>${selected.repository_url ? "A scan records the first release decision for this repository." : "Add a GitHub repository in Settings, then run a scan."}</div>`;
+          </div>
+        </article>`;
+      }).join("") : '<div class="empty-state"><strong>No scans yet</strong>Run a scan to create the first release decision.</div>';
       document.querySelectorAll("[data-cancel]").forEach((button) => button.onclick = () => scanAction(button.dataset.cancel, "cancel"));
       document.querySelectorAll("[data-retry]").forEach((button) => button.onclick = () => scanAction(button.dataset.retry, "retry"));
       updateOnboarding();
       updateProjectSummary();
       scheduleScanRefresh();
     }
-    const scanLabels = {pending:"Running", allowed:"Allowed", blocked:"Blocked", warning:"Incomplete"};
-    const scanState = (scan) => !["completed", "failed", "cancelled"].includes(scan.state) ? "pending"
-      : scan.state === "completed" && ["ALLOWED", "BLOCKED"].includes(scan.decision) ? scan.decision.toLowerCase() : "warning";
-    const scanDelta = (scan) => `<span class="delta-new">+${Number(scan.new_findings || 0)}</span>${typeof scan.fixed === "number" ? ` <span class="delta-fixed">−${scan.fixed}</span>` : ""}`;
-    function renderRevisions() {
-      const scans = cachedScans.filter((scan) => !isResearchScan(scan));
-      byId("revisions").innerHTML = scans.slice(0, 5).map((scan) => `<tr>
-        <td><span class="decision-mark ${scanState(scan)}" aria-hidden="true"></span>${scanLabels[scanState(scan)]}</td>
-        <td>#${Number(scan.id)}<span class="date"> · ${escapeHtml(formatDate(scan.created_at, true))}</span></td>
-        <td>${typeof scan.blockers === "number" ? scan.blockers : "—"}</td>
-        <td>${scanDelta(scan)}</td>
-      </tr>`).join("") || '<tr><td colspan="4" class="muted">Each scan adds a row with its decision and what changed.</td></tr>';
-      const points = scans.filter((scan) => typeof scan.blockers === "number").slice(0, 12).reverse();
-      byId("trend-wrap").hidden = points.length < 2;
-      if (points.length < 2) return;
-      const max = Math.max(1, ...points.map((scan) => scan.blockers));
-      const width = byId("trend").clientWidth || 300;
-      byId("trend").setAttribute("viewBox", `0 0 ${width} 64`);
-      const xy = points.map((scan, index) => [10 + (index / (points.length - 1)) * (width - 20), 54 - (scan.blockers / max) * 38]);
-      const label = (index, anchor) => `<text x="${xy[index][0]}" y="${xy[index][1] - 7}" text-anchor="${anchor}">${points[index].blockers}</text>`;
-      byId("trend").innerHTML = `<line class="axis" x1="0" y1="58" x2="${width}" y2="58"/><polyline class="line" points="${xy.map((point) => point.join(",")).join(" ")}"/>`
-        + xy.map(([x, y], index) => `<rect class="point ${scanState(points[index])}" x="${x - 3.5}" y="${y - 3.5}" width="7" height="7"/>`).join("")
-        + label(0, "start") + label(points.length - 1, "end");
-      byId("trend").setAttribute("aria-label", `Blockers across the last ${points.length} scans, oldest first: ${points.map((scan) => scan.blockers).join(", ")}`);
-    }
-    function renderRedlines() {
-      const latest = cachedLatestSourceScan;
-      const blocked = latest?.state === "completed" && latest.decision === "BLOCKED";
-      byId("redlines-panel").hidden = !blocked;
-      const unfiltered = byId("findings-status").value === "active" && byId("findings-severity").value === "all" && !byId("findings-search").value.trim() && findingsOffset === 0;
-      if (!blocked || !unfiltered) return;
-      const redlines = cachedFindings.filter(isBlocker);
-      byId("redlines").innerHTML = redlines.slice(0, 6).map((finding) => `<li><button type="button" data-open-finding="${Number(finding.id)}"><span class="mark" aria-hidden="true"></span><span class="title">${escapeHtml(finding.title)}</span><span class="where">${escapeHtml(findingWhere(finding))}</span></button></li>`).join("");
-      byId("redlines-more").textContent = redlines.length > 6 ? `${redlines.length - 6} more in Findings.`
-        : redlines.length ? "" : "No open high or critical finding is recorded; the block comes from policy or tool coverage described above.";
-    }
     function updateProjectSummary() {
       if (!selected) return;
-      renderRevisions();
-      renderRedlines();
       const active = cachedFindings.filter((finding) => !["resolved", "false_positive"].includes(finding.status));
       const blockers = findingsSummary?.blockers ?? active.filter((finding) => finding.tool !== "BAC" && ["HIGH", "CRITICAL"].includes(finding.severity)).length;
       const latest = cachedLatestSourceScan;
       byId("summary-open").textContent = findingsSummary?.open ?? active.length;
       byId("summary-blockers").textContent = blockers;
-      byId("summary-blockers").toggleAttribute("data-zero", !blockers);
       byId("summary-new").textContent = Number(latest?.new_findings || 0);
       byId("summary-last").textContent = latest ? formatDate(latest.completed_at || latest.created_at, true) : "—";
       byId("summary-last-note").textContent = latest ? `${latest.preset} · ${latest.state}` : "No evidence yet";
@@ -566,38 +478,23 @@
       byId("findings-page-status").textContent = findingsTotal ? `${findingsOffset + 1}–${findingsOffset + findings.length} of ${findingsTotal} findings` : "0 findings";
       byId("findings-previous").disabled = loading || findingsOffset === 0;
       byId("findings-next").disabled = loading || findingsOffset + findingsPageSize >= findingsTotal;
-      const visible = new Set(findings.map((finding) => Number(finding.id)));
-      selectedFindings = new Set([...selectedFindings].filter((id) => visible.has(id)));
-      const filtered = byId("findings-status").value !== "active" || byId("findings-severity").value !== "all" || byId("findings-search").value.trim();
-      byId("findings").innerHTML = findings.map(finding => `<article class="finding-row ${selectedFindings.has(Number(finding.id)) ? "selected" : ""}" data-finding="${Number(finding.id)}" tabindex="-1" ${isBlocker(finding) ? "data-blocker" : ""}>
-        ${canOperate ? `<input class="finding-select" type="checkbox" data-select-finding="${Number(finding.id)}" aria-label="Select ${escapeHtml(finding.title)}" ${selectedFindings.has(Number(finding.id)) ? "checked" : ""}>` : ""}
-        <div class="finding-head"><div><h3 class="finding-title">${escapeHtml(finding.title)}</h3><div class="finding-meta">${escapeHtml(finding.tool)} · ${escapeHtml(finding.rule_id || "unclassified")} · ${escapeHtml(findingWhere(finding))}</div></div><div class="finding-context">${finding.tool === "BAC" ? '<span class="badge">BAC research · synthetic lab</span>' : ""}<span class="badge severity-${escapeHtml(finding.severity.toLowerCase())}">${escapeHtml(finding.severity)}</span><span class="badge">${escapeHtml(finding.status.replaceAll("_", " "))}</span></div></div>
+      byId("findings").innerHTML = findings.map(finding => `<article class="finding-row" data-finding="${Number(finding.id)}">
+        <div class="finding-head"><div><h3 class="finding-title">${escapeHtml(finding.title)}</h3><div class="finding-meta">${escapeHtml(finding.tool)} · ${escapeHtml(finding.rule_id || "unclassified")} · ${escapeHtml(finding.path || "no path")}${finding.line_number ? `:${Number(finding.line_number)}` : ""}</div></div><div class="finding-context">${finding.tool === "BAC" ? '<span class="badge">BAC research · synthetic lab</span>' : ""}<span class="badge severity-${escapeHtml(finding.severity.toLowerCase())}">${escapeHtml(finding.severity)}</span><span class="badge">${escapeHtml(finding.status.replaceAll("_", " "))}</span></div></div>
         <div class="finding-context"><span class="badge">Owner: ${escapeHtml(finding.owner || "unassigned")}</span><span class="badge">Due: ${escapeHtml(finding.due_at ? formatDate(finding.due_at, true) : "not set")}</span><span class="badge">Seen ${Number(finding.occurrence_count)}×</span>${finding.accepted_until ? `<span class="badge">Risk expires ${escapeHtml(formatDate(finding.accepted_until, true))}</span>` : ""}</div>
         ${finding.resolution_note ? `<p class="muted">${escapeHtml(finding.resolution_note)}</p>` : ""}
         <div class="row finding-actions">
           ${finding.tool === "BAC" ? '<button type="button" data-bac-finding>Review BAC case</button>' : ""}
-          <button type="button" data-open-finding="${Number(finding.id)}">${canOperate ? "Triage" : "Details"}${finding.tool === "Taint" ? " · source to sink" : ""}</button>
-          ${canOperate && finding.status === "open" ? `<button type="button" data-finding-status="${finding.id}:acknowledged">Acknowledge</button>` : ""}
-          ${canOperate && finding.tool !== "BAC" && selected.github_full_name && !finding.ticket_url ? `<button type="button" data-finding-ticket="${finding.id}">Create GitHub issue</button>` : ""}
+          ${canOperate && finding.status === "open" ? `<button data-finding-status="${finding.id}:acknowledged">Acknowledge</button>` : ""}
+          ${canOperate && !["resolved", "false_positive"].includes(finding.status) ? `<button data-finding-status="${finding.id}:resolved">Resolve</button>` : ""}
+          ${canOperate && ["open", "acknowledged"].includes(finding.status) ? `<button data-finding-status="${finding.id}:accepted">Accept risk</button><button data-finding-status="${finding.id}:false_positive">False positive</button>` : ""}
+          ${canOperate && ["resolved", "accepted", "false_positive"].includes(finding.status) ? `<button data-finding-status="${finding.id}:open">Reopen</button>` : ""}
+          ${canOperate && finding.tool !== "BAC" && selected.github_full_name && !finding.ticket_url ? `<button data-finding-ticket="${finding.id}">Create GitHub issue</button>` : ""}
           ${finding.ticket_url ? `<a class="button subtle" href="${escapeHtml(finding.ticket_url)}" target="_blank" rel="noopener">Remediation ticket</a>` : ""}
           ${finding.tool !== "BAC" && evidenceUrl(finding.last_seen_run_id) ? `<a class="button subtle" href="${evidenceUrl(finding.last_seen_run_id)}" target="_blank" rel="noopener">Latest evidence</a>` : ""}
         </div>
         <details class="finding-history" data-finding-history="${Number(finding.id)}"><summary>History · first seen ${escapeHtml(formatDate(finding.first_seen_at, true))}, last seen ${escapeHtml(formatDate(finding.last_seen_at, true))}</summary><ol></ol></details>
-      </article>`).join("") || (loading ? "" : filtered
-        ? '<div class="empty-state"><strong>No findings match these filters</strong>Nothing in this queue fits the current search, severity, and status.<div class="row"><button type="button" data-clear-filters>Clear filters</button></div></div>'
-        : cachedLatestSourceScan
-          ? '<div class="empty-state"><strong>Nothing to triage</strong>The latest scan left no open or acknowledged findings.</div>'
-          : '<div class="empty-state"><strong>No findings yet</strong>Findings appear here after the first scan completes.</div>');
-      updateBulkBar();
-      document.querySelectorAll("[data-select-finding]").forEach((input) => input.onchange = () => {
-        const id = Number(input.dataset.selectFinding);
-        input.checked ? selectedFindings.add(id) : selectedFindings.delete(id);
-        input.closest(".finding-row").classList.toggle("selected", input.checked);
-        updateBulkBar();
-      });
-      document.querySelectorAll("[data-clear-filters]").forEach((button) => button.onclick = () => {
-        byId("findings-search").value = ""; byId("findings-severity").value = "all"; byId("findings-status").value = "active"; loadFindings();
-      });
+        ${canOperate ? `<details class="finding-assign"><summary>Owner & due date</summary><div class="row"><select data-finding-owner="${finding.id}" aria-label="Owner for ${escapeHtml(finding.title)}"><option value="">Unassigned</option>${currentMembers.map(member => `<option value="${Number(member.user_id)}" ${Number(finding.owner_id) === Number(member.user_id) ? "selected" : ""}>${escapeHtml(member.username)}</option>`).join("")}</select><input data-finding-due="${finding.id}" type="date" aria-label="Due date for ${escapeHtml(finding.title)}" value="${finding.due_at ? escapeHtml(finding.due_at.slice(0, 10)) : ""}"><button data-save-assignment="${finding.id}">Save owner & due date</button></div></details>` : ""}
+      </article>`).join("") || '<div class="empty-state"><strong>No findings match</strong>Adjust the filters or run a scan to populate the queue.</div>';
       document.querySelectorAll("[data-finding-history]").forEach(details => details.ontoggle = async () => {
         if (!details.open || details.dataset.loaded) return;
         details.dataset.loaded = "true";
@@ -614,9 +511,32 @@
       });
       document.querySelectorAll("[data-finding-status]").forEach(button => button.onclick = async () => {
         const [id, status] = button.dataset.findingStatus.split(":");
-        const failures = await updateFindings([Number(id)], {status});
-        if (failures.length) return message(failures[0], true);
-        message("Finding updated."); await loadFindings(findingsOffset);
+        const changes = {status};
+        if (["resolved", "accepted", "false_positive"].includes(status)) {
+          const note = prompt(status === "resolved" ? "Resolution note" : "Document the rationale (at least 12 characters)");
+          if (note === null) return;
+          changes.resolution_note = note;
+        }
+        if (status === "accepted") {
+          const expiry = new Date();
+          expiry.setDate(expiry.getDate() + 30);
+          const acceptedUntil = prompt("Accepted-risk expiration (ISO date)", expiry.toISOString().slice(0, 10));
+          if (!acceptedUntil) return;
+          changes.accepted_until = `${acceptedUntil}T23:59:59Z`;
+        }
+        const response = await api(`/api/projects/${selected.id}/findings/${id}`, {method:"PATCH", body:JSON.stringify(changes)});
+        const data = await response.json();
+        if (!response.ok) return message(data.detail || "Finding update failed.", true);
+        message("Finding updated."); await loadFindings();
+      });
+      document.querySelectorAll("[data-save-assignment]").forEach(button => button.onclick = async () => {
+        const id = button.dataset.saveAssignment;
+        const ownerValue = document.querySelector(`[data-finding-owner="${id}"]`).value;
+        const dueValue = document.querySelector(`[data-finding-due="${id}"]`).value;
+        const response = await api(`/api/projects/${selected.id}/findings/${id}`, {method:"PATCH", body:JSON.stringify({owner_id: ownerValue ? Number(ownerValue) : null, due_at: dueValue ? `${dueValue}T23:59:59Z` : null})});
+        const data = await response.json();
+        if (!response.ok) return message(data.detail || "Assignment update failed.", true);
+        message("Finding owner and due date saved."); await loadFindings();
       });
       document.querySelectorAll("[data-finding-ticket]").forEach(button => button.onclick = async () => {
         const response = await api(`/api/projects/${selected.id}/findings/${button.dataset.findingTicket}/github-issue`, {method:"POST", body:"{}"});
@@ -625,126 +545,6 @@
         message(`GitHub issue #${data.issue.number} created.`); await loadFindings();
       });
     }
-    function updateBulkBar() {
-      byId("bulk-bar").hidden = !selectedFindings.size;
-      byId("bulk-count").textContent = `${selectedFindings.size} selected`;
-    }
-    async function updateFindings(ids, changes) {
-      const failures = await Promise.all(ids.map(async (id) => {
-        const response = await api(`/api/projects/${selected.id}/findings/${id}`, {method:"PATCH", body:JSON.stringify(changes)});
-        if (response.ok) return null;
-        const detail = (await response.json().catch(() => ({}))).detail;
-        return typeof detail === "string" ? detail : "Finding update failed.";
-      }));
-      return failures.filter(Boolean);
-    }
-    function updateTriageFields() {
-      const status = byId("triage-status").value;
-      const note = byId("triage-note");
-      byId("triage-note-label").hidden = !["resolved", "accepted", "false_positive"].includes(status);
-      note.required = ["accepted", "false_positive"].includes(status);
-      note.minLength = note.required ? 12 : 0;
-      byId("triage-until-label").hidden = status !== "accepted";
-      byId("triage-until").required = status === "accepted";
-      if (status === "accepted" && !byId("triage-until").value) {
-        const expiry = new Date();
-        expiry.setDate(expiry.getDate() + 30);
-        byId("triage-until").value = expiry.toISOString().slice(0, 10);
-      }
-    }
-    async function openTriage(ids, status = "") {
-      if (!selected || !ids.length) return;
-      triageIds = ids;
-      const single = ids.length === 1;
-      byId("triage-form").reset();
-      byId("triage-status").value = status;
-      byId("triage-fields").hidden = selected.role === "viewer";
-      byId("triage-assignment").hidden = !single;
-      byId("triage-flow-section").hidden = true;
-      byId("triage-title").textContent = single ? "Loading finding…" : `Triage ${ids.length} findings`;
-      byId("triage-meta").textContent = single ? "" : "The outcome and rationale apply to every selected finding.";
-      byId("triage-owner").innerHTML = `<option value="">Unassigned</option>${currentMembers.map((member) => `<option value="${Number(member.user_id)}">${escapeHtml(member.username)}</option>`).join("")}`;
-      updateTriageFields();
-      byId("triage-dialog").showModal();
-      if (!single) return byId("triage-status").focus();
-      const response = await api(`/api/projects/${selected.id}/findings/${ids[0]}`);
-      if (triageIds !== ids) return;
-      if (!response.ok) { byId("triage-title").textContent = "Finding could not be loaded"; return; }
-      const finding = await response.json();
-      byId("triage-title").textContent = finding.title;
-      byId("triage-meta").textContent = `${finding.severity} · ${finding.tool} · ${finding.rule_id || "unclassified"} · ${findingWhere(finding)} · ${finding.status.replaceAll("_", " ")}`;
-      byId("triage-owner").value = byId("triage-owner").dataset.initial = finding.owner_id ? String(finding.owner_id) : "";
-      byId("triage-due").value = byId("triage-due").dataset.initial = finding.due_at ? finding.due_at.slice(0, 10) : "";
-      const flow = finding.flow || [];
-      byId("triage-flow-section").hidden = !flow.length;
-      byId("triage-flow").innerHTML = flow.map((step) => `<li data-role="${escapeHtml(step.role)}"><span class="role">${escapeHtml(step.role)}${step.assumed ? " · assumed" : ""}</span><span class="finding-meta">${escapeHtml(step.file)}:${Number(step.line)}</span><code>${escapeHtml(step.code)}</code>${step.note ? `<span class="note">${escapeHtml(step.note)}</span>` : ""}</li>`).join("");
-      byId("triage-fix").hidden = !finding.fix_hint;
-      byId("triage-fix").textContent = finding.fix_hint ? `Fix: ${finding.fix_hint}` : "";
-    }
-    byId("triage-status").onchange = updateTriageFields;
-    byId("triage-close").onclick = () => byId("triage-dialog").close();
-    byId("triage-form").onsubmit = async (event) => {
-      event.preventDefault();
-      const ids = triageIds;
-      const status = byId("triage-status").value;
-      const changes = status ? {status} : {};
-      if (["resolved", "accepted", "false_positive"].includes(status)) changes.resolution_note = byId("triage-note").value;
-      if (status === "accepted") changes.accepted_until = `${byId("triage-until").value}T23:59:59Z`;
-      if (ids.length === 1) {
-        const owner = byId("triage-owner").value;
-        const due = byId("triage-due").value;
-        if (owner !== byId("triage-owner").dataset.initial) changes.owner_id = owner ? Number(owner) : null;
-        if (due !== byId("triage-due").dataset.initial) changes.due_at = due ? `${due}T23:59:59Z` : null;
-      }
-      if (!Object.keys(changes).length) return byId("triage-dialog").close();
-      const failures = await updateFindings(ids, changes);
-      if (failures.length === ids.length) return message(failures[0], true);
-      byId("triage-dialog").close();
-      selectedFindings.clear();
-      if (failures.length) message(`${failures.length} of ${ids.length} findings were not updated: ${failures[0]}`, true);
-      else message(ids.length === 1 ? "Finding updated." : `${ids.length} findings updated.`);
-      await loadFindings(findingsOffset);
-    };
-    document.addEventListener("click", (event) => {
-      const opener = event.target.closest?.("[data-open-finding]");
-      if (opener) openTriage([Number(opener.dataset.openFinding)]);
-    });
-    document.querySelectorAll("[data-bulk]").forEach((button) => button.onclick = async () => {
-      const ids = [...selectedFindings];
-      if (button.dataset.bulk !== "acknowledged") return openTriage(ids, button.dataset.bulk);
-      const failures = await updateFindings(ids, {status:"acknowledged"});
-      selectedFindings.clear();
-      message(failures.length ? `${failures.length} of ${ids.length} findings were not acknowledged: ${failures[0]}` : `${ids.length} findings acknowledged.`, Boolean(failures.length));
-      await loadFindings(findingsOffset);
-    });
-    byId("bulk-clear").onclick = () => { selectedFindings.clear(); renderFindings(); };
-    document.querySelectorAll("[data-jump]").forEach((button) => button.onclick = () => {
-      byId("findings-status").value = button.dataset.jump;
-      byId("findings-severity").value = "all";
-      byId("findings-search").value = "";
-      activateWorkspaceTab("findings");
-      byId("panel-findings").scrollIntoView({block:"start"});
-      loadFindings();
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || !selected || byId("panel-findings").hidden || document.querySelector("dialog[open]")) return;
-      if (event.target.closest?.("input, select, textarea, [contenteditable]")) return;
-      const rows = [...document.querySelectorAll("#findings .finding-row")];
-      const current = document.activeElement?.closest?.(".finding-row");
-      if (event.key === "j" || event.key === "k") {
-        event.preventDefault();
-        const index = rows.indexOf(current) + (event.key === "j" ? 1 : -1);
-        rows[Math.min(rows.length - 1, Math.max(0, index))]?.focus();
-        return;
-      }
-      if (!current) return;
-      const id = Number(current.dataset.finding);
-      if (event.key === "Enter" && event.target === current) { event.preventDefault(); openTriage([id]); }
-      if (selected.role === "viewer") return;
-      if (event.key === "x") current.querySelector("[data-select-finding]")?.click();
-      if (event.key === "a") current.querySelector('[data-finding-status$=":acknowledged"]')?.click();
-      if (event.key === "r") openTriage([id], "resolved");
-    });
     async function loadPolicies() {
       const projectId = selected?.id;
       if (!projectId) return;
@@ -782,8 +582,6 @@
       renderFindings();
     }
     async function removeMember(userId) {
-      const member = currentMembers.find((item) => Number(item.user_id) === Number(userId));
-      if (!confirm(`Remove ${member?.username || "this member"} from ${selected.name}? They lose access to its findings and evidence immediately.`)) return;
       const response = await api(`/api/projects/${selected.id}/members/${userId}`, {method:"DELETE"});
       const data = await response.json();
       if (!response.ok) return message(data.detail || "Member removal failed.", true);
@@ -802,12 +600,11 @@
       if (!response.ok) return;
       const channels = (await response.json()).channels || [];
       if (projectGeneration !== generation || selected?.id !== projectId) return;
-      byId("notifications").innerHTML = channels.map(channel => `<div class="scan row spread"><span>${escapeHtml(channel.name)} <small>${escapeHtml(channel.channel_type)} · ${escapeHtml(channel.events.join(", "))}</small></span><span class="row"><button data-test-channel="${channel.id}">Test</button><button class="danger" data-delete-channel="${channel.id}">Delete</button></span></div>`).join("") || "<p class='muted'>No channels yet. Add one to send blocked and failed scans to your team.</p>";
+      byId("notifications").innerHTML = channels.map(channel => `<div class="scan row spread"><span>${escapeHtml(channel.name)} <small>${escapeHtml(channel.channel_type)} · ${escapeHtml(channel.events.join(", "))}</small></span><span class="row"><button data-test-channel="${channel.id}">Test</button><button class="danger" data-delete-channel="${channel.id}">Delete</button></span></div>`).join("") || "<p class='muted'>No channels configured.</p>";
       document.querySelectorAll("[data-test-channel]").forEach(button => button.onclick = () => channelAction(button.dataset.testChannel, "test"));
       document.querySelectorAll("[data-delete-channel]").forEach(button => button.onclick = () => channelAction(button.dataset.deleteChannel, "delete"));
     }
     async function channelAction(id, action) {
-      if (action === "delete" && !confirm("Delete this notification channel? Scan outcomes stop going to it.")) return;
       const response = await api(`/api/projects/${selected.id}/notifications/${id}${action === "test" ? "/test" : ""}`, {method: action === "test" ? "POST" : "DELETE"});
       if (!response.ok) return message((await response.json()).detail || "Notification action failed.", true);
       message(action === "test" ? "Test notification delivered." : "Notification deleted.");

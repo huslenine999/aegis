@@ -242,22 +242,6 @@ test("project scan opens its report and downloads verified evidence", async ({ p
   await finding.locator(".finding-history summary").click();
   await expect(finding.locator(".finding-history")).toContainText("created → open");
   await expect(finding.getByRole("link", { name: "scan evidence" })).toHaveAttribute("href", reportUrl);
-  expect(artifacts).toEqual(expect.arrayContaining([expect.objectContaining({ name: "taint-report.json" })]));
-  const scans = (await (await page.request.get(`/api/projects/${match[1]}/scans`)).json()).scans;
-  expect(scans[0]).toMatchObject({ decision: "BLOCKED", blockers: 2, fixed: 0 });
-  await page.getByRole("tab", { name: "Overview" }).click();
-  await expect(page.locator("#release-decision")).toHaveText("Blocked");
-  await expect(page.locator("#revisions")).toContainText("Blocked");
-  const redline = page.locator("#redlines [data-open-finding]").filter({ hasText: "Injection: fixture.users" });
-  await redline.click();
-  const drawer = page.locator("#triage-dialog");
-  await expect(drawer.locator("#triage-flow li")).toHaveCount(3);
-  await expect(drawer.locator("#triage-flow li[data-role='sink']")).toContainText("fixture.py:10");
-  await expect(drawer.locator("#triage-fix")).toContainText("query parameters");
-  await drawer.getByLabel("Outcome").selectOption("accepted");
-  await drawer.getByLabel("Rationale").fill("Fixture repository used only by browser tests.");
-  await drawer.getByRole("button", { name: "Save" }).click();
-  await expect(page.locator("#notice")).toContainText("Finding updated");
 });
 
 test("tablet navigation stays labelled and phones can sign out", async ({ page }) => {
