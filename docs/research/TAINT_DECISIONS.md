@@ -611,3 +611,29 @@ Supersedes the two-labeler truth for E2 / E3 and the previous entry's held-out p
   and CWE-mismatched pairs.
 - **Held-out policies** drafted only from each project's README / API docs and ORM models (no engine analysis on
   them), approved by a team member.
+
+## 2026-12-04 · Time-cut truth and draft policies (branch `taint-eval`)
+
+No engine run on any held-out target. Target checkouts were read only for README / API docs, ORM models and the
+VAmPI `vuln` switch lines.
+
+- **E2 truth** `benchmarks/truth/{vampi,dvpwa,fastapi-template}-authz-v1.json`: endpoints from the sheets; per mode
+  `VIOLATION` (an authz vulnerability the authors document there) or the new label `UNDOCUMENTED` (scored as not a
+  violation, like `BOUND`; an Aegis hit there lands in `false_alarms` and is what the team checks as "new true
+  finding" / "false alarm"). Each endpoint's `documented` list quotes the README line verbatim, with the `vuln`
+  switch line for VAmPI; non-endpoint items (rate limiting, weak JWT key, md5, CSRF) are under `global`. These files
+  carry no `allow` column; `validate_truth` checks `allow` only when present.
+  VAmPI authz: BOLA `GET /books/v1/{book_title}` (vuln=1), unauthorized password change
+  `PUT /users/v1/{username}/password` (vuln=1), debug data exposure `GET /users/v1/_debug` (both modes: no switch).
+  Mass assignment, enumeration, RegexDOS, SQLi recorded as non-authz. dvpwa: no documented authz vulnerability
+  (session fixation, SQLi, stored XSS recorded as non-authz). fastapi-template: none documented.
+  `authz-targets-v1.json` drops pygoat.
+- **E3 truth** `scripts/advisory_truth.py` → `benchmarks/truth/advisories-v1.json`: ranks 1-10 per class. The
+  seeded order is now stored as `rank` in `advisories-candidates-v1.json` (regenerated 2026-12-04: identical apart
+  from `rank`). Changed function = innermost `def` (decorators included) at vuln_sha whose lines the fix deletes or
+  replaces, inside which it inserts, or right above which it inserts only decorators (difflib over both files).
+  Other changes are listed as `outside_functions`. Screening sheet `benchmarks/truth/advisories-screening-v1.csv`
+  (written once).
+- **Draft policies** `rules/taint/policies/{vampi,dvpwa,fastapi-template}.authz.yml` (`approved_by: null`), each
+  header names its doc sources. No `principal.sources` drafted (the docs do not name the identity expression);
+  `roles.admin` from the ORM admin column.

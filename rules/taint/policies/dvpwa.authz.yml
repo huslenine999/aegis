@@ -1,0 +1,23 @@
+# Held-out intent policy for dvpwa (anxolerd/dvpwa @ a1d8f89), time-cut plan 2026-12-04. Drafted only from README.rst
+# and the data model (migrations/000-init-schema.sql, sqli/dao/*.py); no engine analysis was run on dvpwa.
+# No table has an owner column, so no object is declared. The README gives little intent: it logs in
+# ("superadmin:superadmin") before adding a student and posts a course review without logging in. The team decides.
+schema_version: 1
+target: dvpwa
+approved_by: null            # a team member approves; until then authz findings stay MEDIUM
+approved_at: null
+principal:
+  roles:
+    admin: {field: is_admin} # users.is_admin
+operations:
+  - {endpoint: "* /",                                            op: none}   # home page and login form
+  - {endpoint: "POST /logout/",                                  op: none}
+  - {endpoint: "GET /students/",                                 op: list,  allow: [public]}
+  - {endpoint: "GET /students/{id}",                             op: read,  allow: [public]}
+  - {endpoint: "POST /students/",                                op: write, allow: [authenticated]}
+  - {endpoint: "GET /courses/",                                  op: list,  allow: [public]}
+  - {endpoint: "GET /courses/{id}",                              op: read,  allow: [public]}
+  - {endpoint: "POST /courses/",                                 op: write, allow: [authenticated]}
+  - {endpoint: "GET /courses/{course_id}/review",                op: read,  allow: [public]}
+  - {endpoint: "POST /courses/{course_id}/review",               op: write, allow: [any]}
+  - {endpoint: "POST /students/{student_id}/evaluate/{course_id}", op: write, allow: [authenticated]}

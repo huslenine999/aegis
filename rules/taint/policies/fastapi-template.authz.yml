@@ -1,0 +1,39 @@
+# Held-out intent policy for full-stack-fastapi-template (fastapi/full-stack-fastapi-template @ b1125d8), time-cut
+# plan 2026-12-04. Drafted only from README.md ("Dashboard - Admin"), the API docs (route docstrings / OpenAPI
+# summaries) and the ORM models (backend/app/models.py); no engine analysis was run on the template.
+# The docs are thin: user management is read as the admin dashboard's job; a user's items as theirs. The team decides.
+schema_version: 1
+target: fastapi-template
+approved_by: null            # a team member approves; until then authz findings stay MEDIUM
+approved_at: null
+principal:
+  roles:
+    admin: {field: is_superuser}   # User.is_superuser
+objects:
+  user:
+    owner_fields: [id]
+    sensitive_fields: [hashed_password]
+  item:
+    owner_fields: [owner_id]       # Item.owner_id -> user.id
+operations:
+  - {endpoint: "GET /api/v1/items/",                      object: item, op: list,   allow: [owner, admin]}   # "Retrieve items."
+  - {endpoint: "GET /api/v1/items/{id}",                  object: item, op: read,   allow: [owner, admin]}   # "Get item by ID."
+  - {endpoint: "POST /api/v1/items/",                     op: none}                                          # "Create new item." (the caller's own)
+  - {endpoint: "PUT /api/v1/items/{id}",                  object: item, op: write,  allow: [owner, admin]}   # "Update an item."
+  - {endpoint: "DELETE /api/v1/items/{id}",               object: item, op: delete, allow: [owner, admin]}   # "Delete an item."
+  - {endpoint: "GET /api/v1/users/",                      op: function, allow: [admin]}                      # "Retrieve users."
+  - {endpoint: "POST /api/v1/users/",                     op: function, allow: [admin]}                      # "Create new user."
+  - {endpoint: "GET /api/v1/users/{user_id}",             object: user, op: read,   allow: [owner, admin]}   # "Get a specific user by id."
+  - {endpoint: "PATCH /api/v1/users/{user_id}",           op: function, allow: [admin]}                      # "Update a user."
+  - {endpoint: "DELETE /api/v1/users/{user_id}",          op: function, allow: [admin]}                      # "Delete a user."
+  - {endpoint: "* /api/v1/users/me",                      op: none}                                          # "own user"
+  - {endpoint: "PATCH /api/v1/users/me/password",         op: none}                                          # "Update own password."
+  - {endpoint: "POST /api/v1/users/signup",               op: none}                                          # "without the need to be logged in"
+  - {endpoint: "POST /api/v1/login/access-token",         op: none}
+  - {endpoint: "POST /api/v1/login/test-token",           op: none}
+  - {endpoint: "POST /api/v1/password-recovery/{email}",  op: none}
+  - {endpoint: "POST /api/v1/reset-password/",            op: none}
+  - {endpoint: "POST /api/v1/password-recovery-html-content/{email}", op: function, allow: [admin]}           # an admin tool
+  - {endpoint: "POST /api/v1/utils/test-email/",          op: function, allow: [admin]}                      # "Test emails."
+  - {endpoint: "GET /api/v1/utils/health-check/",         op: none}
+  - {endpoint: "POST /api/v1/private/users/",             internal: true}                                    # tag "private"

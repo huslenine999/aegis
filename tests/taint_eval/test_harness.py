@@ -304,6 +304,43 @@ def test_checked_in_sheets_are_blank():
         assert not any(e["reason"] or e["lines"] for e in sheet["endpoints"])
 
 
+REPOS = Path(os.environ.get("AEGIS_TAINT_REPOS", Path.home() / ".cache" / "aegis-taint-repos"))
+
+
+def test_undocumented_endpoints_are_not_violations():
+    endpoints = [{"endpoint": "GET /a", "labels": {"default": "UNDOCUMENTED"}}, {"endpoint": "GET /b", "labels": {"default": "VIOLATION"}}]
+    score = bench.score_authz(bench.validate_truth({"schema_version": 1, "endpoints": endpoints})["endpoints"], "default",
+                              [_authz("GET /a", "UNBOUND"), _authz("GET /b", "UNBOUND")])
+    assert score["all"]["found"] == ["GET /b"] and score["all"]["false_alarms"] == ["GET /a"]
+    assert score["all"]["exact_label_agreement"] == 1
+
+
+@pytest.mark.parametrize("target", ["vampi", "dvpwa", "fastapi-template"])
+def test_documented_truth_and_draft_policy(target):
+    from app.taint.policy import load_policy
+
+    spec = {t["name"]: t for t in json.loads(bench.AUTHZ_TARGETS.read_text())["targets"]}
+    assert set(spec) == {"vampi", "dvpwa", "fastapi-template"}
+    data = bench.validate_truth(json.loads((ROOT / spec[target]["truth"]).read_text()))
+    sheet = json.loads((ROOT / "benchmarks" / "truth" / "sheets" / f"{target}-A.json").read_text())
+    assert [e["endpoint"] for e in data["endpoints"]] == [e["endpoint"] for e in sheet["endpoints"]]
+    assert data["commit"] == sheet["commit"] and sorted(data["modes"]) == sorted(spec[target]["modes"])
+    for entry in data["endpoints"]:
+        for mode in data["modes"]:
+            documented = any(d["authz"] and mode in d["modes"] for d in entry["documented"])
+            assert entry["labels"][mode] == ("VIOLATION" if documented else "UNDOCUMENTED"), entry["endpoint"]
+    policy = load_policy(ROOT / spec[target]["policy"])
+    assert policy.approved_by is None
+    assert all(policy.match(*e["endpoint"].split(" ", 1)) for e in data["endpoints"])
+    checkout = REPOS / spec[target]["repo"]
+    if not (checkout / ".git").exists():
+        pytest.skip("target checkout not available; quotes not checked")
+    for item in data["global"] + [d for e in data["endpoints"] for d in e["documented"]]:
+        assert item["quote"] in (checkout / item["source"]).read_text(), item["quote"]
+        if "switch" in item:
+            line = (checkout / item["switch"]["file"]).read_text().splitlines()[item["switch"]["line"] - 1]
+            assert line.strip() == item["switch"]["text"] and "vuln" in line
+
 # --- speed (E5) ---------------------------------------------------------------------------------------------------
 
 def test_speed_replay_checks_incremental_equals_full(tmp_path):

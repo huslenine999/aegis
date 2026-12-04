@@ -1,11 +1,10 @@
 {
   "schema_version": 1,
-  "description": "Held-out authz targets (plan §13.2, E2). Policies are written from each app's docs and truth by two labelers before any engine run; both are frozen with tag taint-truth-v1.",
+  "description": "Held-out authz targets (plan §13.2, E2; time-cut plan 2026-12-04). Truth = vulnerabilities documented by each target's authors; policies drafted from README / API docs and ORM models and approved by a team member before any engine run; both frozen with tag taint-truth-v1. pygoat is speed / crash only.",
   "targets": [
     {"name": "vampi", "repo": "VAmPI", "policy": "rules/taint/policies/vampi.authz.yml", "truth": "benchmarks/truth/vampi-authz-v1.json",
      "modes": {"vuln=1": {"app.vuln": 1}, "vuln=0": {"app.vuln": 0}}},
     {"name": "fastapi-template", "repo": "full-stack-fastapi-template", "policy": "rules/taint/policies/fastapi-template.authz.yml", "truth": "benchmarks/truth/fastapi-template-authz-v1.json", "modes": {"default": {}}},
-    {"name": "pygoat", "repo": "pygoat", "policy": "rules/taint/policies/pygoat.authz.yml", "truth": "benchmarks/truth/pygoat-authz-v1.json", "modes": {"default": {}}},
     {"name": "dvpwa", "repo": "dvpwa", "policy": "rules/taint/policies/dvpwa.authz.yml", "truth": "benchmarks/truth/dvpwa-authz-v1.json", "modes": {"default": {}}}
   ]
 }

@@ -34,7 +34,7 @@
     "max_changed_py_files": 40,
     "one_per_repository": true
   },
-  "labels": "none; two labelers mark the vulnerable functions independently in benchmarks/truth/advisories-v1.json",
+  "labels": "none here; scripts/advisory_truth.py computes the E3 truth (functions changed by the fix) for the first 10 per class by rank",
   "funnel": {
     "found": 2209,
     "with_fix_commit": 1180,
@@ -73,7 +73,8 @@
       ],
       "changed_files": [
         "airflow/www/auth.py"
-      ]
+      ],
+      "rank": 10
     },
     {
       "ghsa_id": "GHSA-35fc-9hrj-3585",
@@ -96,7 +97,8 @@
       ],
       "changed_files": [
         "superset/security/manager.py"
-      ]
+      ],
+      "rank": 8
     },
     {
       "ghsa_id": "GHSA-3p7x-94q9-jq9x",
@@ -120,7 +122,8 @@
       "changed_files": [
         "web/pgadmin/tools/restore/__init__.py",
         "web/pgadmin/utils/constants.py"
-      ]
+      ],
+      "rank": 11
     },
     {
       "ghsa_id": "GHSA-4744-96p5-mp2j",
@@ -143,7 +146,8 @@
       ],
       "changed_files": [
         "src/pyload/core/api/__init__.py"
-      ]
+      ],
+      "rank": 4
     },
     {
       "ghsa_id": "GHSA-4w8f-hjm9-xwgf",
@@ -168,7 +172,8 @@
         "s3file/forms.py",
         "s3file/middleware.py",
         "s3file/views.py"
-      ]
+      ],
+      "rank": 1
     },
     {
       "ghsa_id": "GHSA-4xfr-4p46-gc6p",
@@ -191,7 +196,8 @@
       "changed_files": [
         "cms/admin/placeholderadmin.py",
         "cms/views.py"
-      ]
+      ],
+      "rank": 19
     },
     {
       "ghsa_id": "GHSA-4xqm-4p72-87h6",
@@ -215,7 +221,8 @@
       ],
       "changed_files": [
         "src/sentry/api/base.py"
-      ]
+      ],
+      "rank": 3
     },
     {
       "ghsa_id": "GHSA-527m-2xhr-j27g",
@@ -239,7 +246,8 @@
       "changed_files": [
         "src/llamafactory/api/chat.py",
         "src/llamafactory/api/common.py"
-      ]
+      ],
+      "rank": 5
     },
     {
       "ghsa_id": "GHSA-5j53-63w8-8625",
@@ -263,7 +271,8 @@
       "changed_files": [
         "fastapi_users/router/common.py",
         "fastapi_users/router/oauth.py"
-      ]
+      ],
+      "rank": 9
     },
     {
       "ghsa_id": "GHSA-655w-fm8m-m478",
@@ -285,7 +294,8 @@
       ],
       "changed_files": [
         "libs/langchain/langchain/document_loaders/recursive_url_loader.py"
-      ]
+      ],
+      "rank": 2
     },
     {
       "ghsa_id": "GHSA-6rmf-cv6p-4h27",
@@ -308,7 +318,8 @@
       "changed_files": [
         "termsandconditions/tests.py",
         "termsandconditions/views.py"
-      ]
+      ],
+      "rank": 17
     },
     {
       "ghsa_id": "GHSA-6w67-hwm5-92mq",
@@ -332,7 +343,8 @@
         "docs/en/conf.py",
         "lmdeploy/pytorch/config.py",
         "lmdeploy/vl/media/connection.py"
-      ]
+      ],
+      "rank": 9
     },
     {
       "ghsa_id": "GHSA-8cp3-qxj6-px34",
@@ -363,7 +375,8 @@
         "plugins/communication_protocols/websocket/src/utcp_websocket/_security.py",
         "plugins/communication_protocols/websocket/src/utcp_websocket/websocket_call_template.py",
         "plugins/communication_protocols/websocket/src/utcp_websocket/websocket_communication_protocol.py"
-      ]
+      ],
+      "rank": 14
     },
     {
       "ghsa_id": "GHSA-95px-34x5-p37h",
@@ -409,7 +422,8 @@
         "mobsf/StaticAnalyzer/views/common/shared_func.py",
         "mobsf/StaticAnalyzer/views/common/suppression.py",
         "mobsf/StaticAnalyzer/views/ios/views/view_source.py"
-      ]
+      ],
+      "rank": 8
     },
     {
       "ghsa_id": "GHSA-9gh4-xw24-9xh5",
@@ -431,7 +445,8 @@
       ],
       "changed_files": [
         "openwisp_controller/pki/api/views.py"
-      ]
+      ],
+      "rank": 14
     },
     {
       "ghsa_id": "GHSA-9x88-4jg8-4vf7",
@@ -466,7 +481,8 @@
         "src/zenml/zen_stores/migrations/versions/1a9a9d2a836d_admin_users.py",
         "src/zenml/zen_stores/schemas/user_schemas.py",
         "src/zenml/zen_stores/sql_zen_store.py"
-      ]
+      ],
+      "rank": 15
     },
     {
       "ghsa_id": "GHSA-c635-393c-hcx2",
@@ -488,7 +504,8 @@
       ],
       "changed_files": [
         "src/prefect/server/api/server.py"
-      ]
+      ],
+      "rank": 18
     },
     {
       "ghsa_id": "GHSA-c78w-2q4r-68r7",
@@ -514,7 +531,8 @@
         "src/praisonai-platform/praisonai_platform/api/routes/issues.py",
         "src/praisonai-platform/praisonai_platform/api/routes/projects.py",
         "src/praisonai-platform/praisonai_platform/services/project_service.py"
-      ]
+      ],
+      "rank": 6
     },
     {
       "ghsa_id": "GHSA-f2mf-q878-gh58",
@@ -536,7 +554,8 @@
       ],
       "changed_files": [
         "parsl/monitoring/visualization/views.py"
-      ]
+      ],
+      "rank": 11
     },
     {
       "ghsa_id": "GHSA-g8gc-6c4h-jg86",
@@ -558,7 +577,8 @@
       ],
       "changed_files": [
         "wger/nutrition/api/views.py"
-      ]
+      ],
+      "rank": 7
     },
     {
       "ghsa_id": "GHSA-gcwf-c25f-p9rv",
@@ -580,7 +600,8 @@
       ],
       "changed_files": [
         "tcms/kiwi_auth/views.py"
-      ]
+      ],
+      "rank": 19
     },
     {
       "ghsa_id": "GHSA-h454-rq3m-89rc",
@@ -602,7 +623,8 @@
       ],
       "changed_files": [
         "coderedcms/views.py"
-      ]
+      ],
+      "rank": 12
     },
     {
       "ghsa_id": "GHSA-h65g-jfqg-2w6m",
@@ -624,7 +646,8 @@
       ],
       "changed_files": [
         "cps/helper.py"
-      ]
+      ],
+      "rank": 3
     },
     {
       "ghsa_id": "GHSA-hwv5-w8gm-fq9f",
@@ -646,7 +669,8 @@
       ],
       "changed_files": [
         "xhu.py"
-      ]
+      ],
+      "rank": 7
     },
     {
       "ghsa_id": "GHSA-hxp3-63hc-5366",
@@ -668,7 +692,8 @@
       ],
       "changed_files": [
         "nicegui/app/app.py"
-      ]
+      ],
+      "rank": 4
     },
     {
       "ghsa_id": "GHSA-jqmf-mx4f-hfr6",
@@ -710,7 +735,8 @@
         "agent/src/tools/read_file_tool.py",
         "agent/src/tools/swarm_tool.py",
         "agent/src/tools/write_file_tool.py"
-      ]
+      ],
+      "rank": 20
     },
     {
       "ghsa_id": "GHSA-pxmc-2ffp-8j67",
@@ -732,7 +758,8 @@
       ],
       "changed_files": [
         "lemur/certificates/views.py"
-      ]
+      ],
+      "rank": 20
     },
     {
       "ghsa_id": "GHSA-qrc4-49gv-mv9m",
@@ -754,7 +781,8 @@
       ],
       "changed_files": [
         "litellm/proxy/management_endpoints/key_management_endpoints.py"
-      ]
+      ],
+      "rank": 17
     },
     {
       "ghsa_id": "GHSA-r25m-cr6v-p9hq",
@@ -777,7 +805,8 @@
       "changed_files": [
         "src/fides/api/common_exceptions.py",
         "src/fides/api/main.py"
-      ]
+      ],
+      "rank": 18
     },
     {
       "ghsa_id": "GHSA-r2h2-g46h-8mx8",
@@ -804,7 +833,8 @@
         "src/pretix/control/views/modelimport.py",
         "src/pretix/control/views/pdf.py",
         "src/pretix/control/views/shredder.py"
-      ]
+      ],
+      "rank": 1
     },
     {
       "ghsa_id": "GHSA-rf6x-r45m-xv3w",
@@ -828,7 +858,8 @@
         "src/backend/base/langflow/__main__.py",
         "src/backend/base/langflow/api/v1/api_key.py",
         "src/backend/base/langflow/services/database/models/api_key/crud.py"
-      ]
+      ],
+      "rank": 16
     },
     {
       "ghsa_id": "GHSA-rhq2-3vr9-6mcr",
@@ -850,7 +881,8 @@
       ],
       "changed_files": [
         "gradio/networking.py"
-      ]
+      ],
+      "rank": 13
     },
     {
       "ghsa_id": "GHSA-vj45-x3pj-f4w4",
@@ -875,7 +907,8 @@
         "weblate/api/views.py",
         "weblate/trans/models/component.py",
         "weblate/utils/celery.py"
-      ]
+      ],
+      "rank": 13
     },
     {
       "ghsa_id": "GHSA-w3fx-mc44-mf6j",
@@ -903,7 +936,8 @@
         "backend/chainlit/types.py",
         "backend/chainlit/version.py",
         "cypress/e2e/config_overrides/main.py"
-      ]
+      ],
+      "rank": 16
     },
     {
       "ghsa_id": "GHSA-w5xq-c4pf-ghq7",
@@ -926,7 +960,8 @@
       ],
       "changed_files": [
         "mlflow/server/auth/__init__.py"
-      ]
+      ],
+      "rank": 5
     },
     {
       "ghsa_id": "GHSA-wpxj-44w3-2j6x",
@@ -951,7 +986,8 @@
         "nautobot/dcim/api/serializers.py",
         "nautobot/extras/api/serializers.py",
         "nautobot/extras/models/models.py"
-      ]
+      ],
+      "rank": 12
     },
     {
       "ghsa_id": "GHSA-wvm9-9g5j-623f",
@@ -975,7 +1011,8 @@
       "changed_files": [
         "backend/open_webui/routers/auths.py",
         "backend/open_webui/utils/oauth.py"
-      ]
+      ],
+      "rank": 2
     },
     {
       "ghsa_id": "GHSA-x2pc-fqrw-hc7f",
@@ -1001,7 +1038,8 @@
         "opendiamond/dataretriever/mixer_store.py",
         "opendiamond/dataretriever/video_store.py",
         "opendiamond/dataretriever/yfcc100m_mysql_store.py"
-      ]
+      ],
+      "rank": 15
     },
     {
       "ghsa_id": "GHSA-xc3p-ff3m-f46v",
@@ -1025,7 +1063,8 @@
         "examples/app_based_example.py",
         "flask_cors/extension.py",
         "setup.py"
-      ]
+      ],
+      "rank": 10
     },
     {
       "ghsa_id": "GHSA-xv5p-fjw5-vrj6",
@@ -1048,7 +1087,8 @@
       ],
       "changed_files": [
         "fugue/rpc/flask.py"
-      ]
+      ],
+      "rank": 6
     }
   ],
   "parseable_not_included": [

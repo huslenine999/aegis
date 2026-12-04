@@ -54,7 +54,9 @@ RUFF_CWE = {
 }
 DEV_REPOS = frozenset({"microblog"})
 SPEED_REPOS = ("VAmPI", "dvpwa", "microblog", "full-stack-fastapi-template", "pygoat")
-TRUTH_LABELS = frozenset({"BOUND", "UNBOUND", "AUTHN_ONLY", "LATE", "VIOLATION"})
+# UNDOCUMENTED: no authorization vulnerability documented by the target's authors (E2 truth, time-cut plan).
+TRUTH_LABELS = frozenset({"BOUND", "UNBOUND", "AUTHN_ONLY", "LATE", "VIOLATION", "UNDOCUMENTED"})
+SAFE_LABELS = frozenset({"BOUND", "UNDOCUMENTED"})
 VIOLATION_LABELS = frozenset({"UNBOUND", "AUTHN_ONLY", "LATE"})
 AUTHZ_CWES = frozenset({639, 862, 863, 285, 284, 425})
 SHEETS = PROJECT_ROOT / "benchmarks" / "truth" / "sheets"
@@ -354,7 +356,10 @@ def validate_truth(truth: dict) -> dict:
             raise ValueError(f"endpoint {endpoint!r} must be a unique 'METHOD /path'")
         if not isinstance(labels, dict) or not labels or not set(labels.values()) <= TRUTH_LABELS:
             raise ValueError(f"{endpoint}: labels must map each mode to one of {sorted(TRUTH_LABELS)}")
-        allow = entry.get("allow")
+        if "allow" not in entry:  # documented-vulnerability truth has no allow column; policies come from the docs
+            seen.add(endpoint)
+            continue
+        allow = entry["allow"]
         if (not isinstance(allow, list) or not allow or not set(allow) <= ALLOW or len(set(allow)) != len(allow)
                 or (len(allow) > 1 and {"any", "none"} & set(allow))):
             raise ValueError(f"{endpoint}: allow must be a nonempty list of {sorted(ALLOW)}; any / none stand alone")
@@ -388,7 +393,7 @@ def score_authz(endpoints: list[dict], mode: str, findings: list[dict]) -> dict:
         for entry in endpoints:
             key, truth = _normalize(entry["endpoint"]), entry["labels"][mode]
             label = predicted.get(key, "BOUND")
-            violation, flagged = truth != "BOUND", label in VIOLATION_LABELS
+            violation, flagged = truth not in SAFE_LABELS, label in VIOLATION_LABELS
             if label == "OPAQUE":
                 opaque.append(key)
             if violation and flagged:
@@ -397,7 +402,7 @@ def score_authz(endpoints: list[dict], mode: str, findings: list[dict]) -> dict:
                 missed.append(key)
             elif flagged:
                 false_alarms.append(key)
-            exact += label == truth or (truth == "VIOLATION" and flagged)
+            exact += label == truth or (truth == "VIOLATION" and flagged) or (truth == "UNDOCUMENTED" and not flagged)
         result[tier] = {"endpoints": len(endpoints), "found": found, "missed": missed, "false_alarms": false_alarms,
                         "opaque": opaque, "exact_label_agreement": exact}
     return result
@@ -435,7 +440,7 @@ def score_baseline_authz(endpoints: list[dict], mode: str, flagged: dict[str, se
     authz = {_normalize(e) for e, cwes in flagged.items() if cwes & AUTHZ_CWES}
     found, missed, false_alarms = [], [], []
     for entry in endpoints:
-        key, violation = _normalize(entry["endpoint"]), entry["labels"][mode] != "BOUND"
+        key, violation = _normalize(entry["endpoint"]), entry["labels"][mode] not in SAFE_LABELS
         if violation:
             (found if key in authz else missed).append(key)
         elif key in authz:
