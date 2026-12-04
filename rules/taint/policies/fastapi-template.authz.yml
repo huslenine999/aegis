@@ -7,8 +7,8 @@
 # `get_current_active_superuser` (403 unless is_superuser). No handler authorization logic was read.
 schema_version: 1
 target: fastapi-template
-approved_by: null            # a team member approves; until then authz findings stay MEDIUM
-approved_at: null
+approved_by: Khuslen Gan-Ochir   # review done by Claude at the owner's request, 2026-12-04 (TAINT_DECISIONS.md)
+approved_at: "2026-12-04"
 principal:
   sources:
     - expr: "get_current_user(session, token)"

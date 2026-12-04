@@ -717,3 +717,10 @@ not committed). VAmPI / dvpwa / fastapi-template were read only in their authent
 - **Self-scan** (`aegis scan . --preset quick --config aegis.yml`): Taint passes (25 findings, 0 blocking); the gate
   blocks on Stream B files merged before this session: Secrets in `benchmarks/taint/advisories-candidates-v1.json`
   (commit SHAs) and Ruff S607 / S310 in `scripts/collect_advisories.py`. No suppression added (needs the owner).
+
+- **Held-out policies approved** (same delegated review, 2026-12-04): `vampi.authz.yml`, `fastapi-template.authz.yml`,
+  `dvpwa.authz.yml`. Checked against each project's README / API docs / models: VAmPI (JWT `sub` caller,
+  `User.admin`, `Book.user_id`; endpoint intents match the README actions table and OpenAPI summaries),
+  fastapi-template (superuser = admin, `Item.owner_id`, user management admin-only, `GET /users/{id}` owner or admin),
+  dvpwa (no owned objects; permissive reading of thin docs, so it cannot add false violations). Known gap at approval:
+  dvpwa's project decorator `@authorize` is not modeled as an entry check.

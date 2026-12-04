@@ -7,8 +7,8 @@
 # authorization logic was read. Gap: the project decorator `@authorize` is not an engine-modeled entry check.
 schema_version: 1
 target: dvpwa
-approved_by: null            # a team member approves; until then authz findings stay MEDIUM
-approved_at: null
+approved_by: Khuslen Gan-Ochir   # review done by Claude at the owner's request, 2026-12-04 (TAINT_DECISIONS.md)
+approved_at: "2026-12-04"
 principal:
   sources:
     - expr: "get_auth_user(request)"   # session user_id -> User, None when not logged in
