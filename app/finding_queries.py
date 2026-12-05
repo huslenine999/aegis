@@ -134,7 +134,21 @@ def query_findings_page(
                  AND severity IN ('HIGH', 'CRITICAL') AND tool != 'BAC'""",
         (project_id,),
     ).fetchone()[0]
+    categories = connection.execute(
+        """SELECT tool, COUNT(*) FROM security_findings
+           WHERE project_id = ? AND status NOT IN ('resolved', 'false_positive')
+           GROUP BY tool ORDER BY COUNT(*) DESC, tool""",
+        (project_id,),
+    ).fetchall()
+    active_where, active_parameters = _finding_filters(project_id, status="active")
+    top_blockers = _read_findings(
+        connection,
+        f"{active_where} AND f.severity IN ('HIGH', 'CRITICAL') AND f.tool != 'BAC'",
+        active_parameters, 5, 0,
+    )
     return {
         "findings": records, "total": int(total), "limit": limit, "offset": offset,
         "summary": {"open": int(open_count), "blockers": int(blockers)},
+        "categories": [{"tool": tool, "count": int(count)} for tool, count in categories],
+        "top_blockers": top_blockers,
     }

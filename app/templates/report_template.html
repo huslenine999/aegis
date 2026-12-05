@@ -4,40 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Aegis security assessment — deployment evidence, scanner findings, and remediation details.">
-    <meta name="theme-color" content="#0b0d0c">
+    <meta name="theme-color" content="#07090f">
     <meta name="color-scheme" content="dark">
     <title>Aegis | Security Assessment</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0d0c'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23c7ff3d' stroke-width='3'/%3E%3Cpath d='M18 32h28M32 18v28' stroke='%23c7ff3d' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23c7ff3d'/%3E%3C/svg%3E">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='40 28 176 204'%3E%3Cpath fill='%232563EB' d='M40 28H216V76H40ZM40 100H216V120C216 129.96 214.86 139.28 212.7 148H43.3C41.14 139.28 40 129.96 40 120V100ZM52.58 172H203.42C188.59 199.42 161.65 219.06 128 232C94.35 219.06 67.41 199.42 52.58 172Z'/%3E%3C/svg%3E">
     <style>
-        :root {
-            /* Retro Green Phosphor Theme */
-            --bg-base: #060a07;
-            --bg-surface: rgba(6, 15, 8, 0.6);
-            --bg-console: #030704;
-            
-            --primary: #3dfb57;       /* Bright Phosphor Green */
-            --primary-glow: rgba(61, 251, 87, 0.4);
-            
-            --secondary: #ffb81a;     /* Brighter Amber Warning */
-            --secondary-glow: rgba(255, 184, 26, 0.4);
-            
-            --danger: #ff3333;        /* Alarm Red */
-            --danger-glow: rgba(255, 51, 51, 0.4);
-            
-            --text-main: #b8fbb8;     /* Faded Phosphor Green */
-            --text-muted: #82c38d;    /* Brighter Greenish Slate for legibility */
-            
-            --border-primary: 1px solid var(--primary);
-
-            --canvas-opacity: 0.08;
-            --scanline-opacity: 0.3;
-        }
-
         body {
-            font-family: 'Share Tech Mono', monospace;
+            font-family: var(--report-mono);
             background-color: var(--bg-base);
             color: var(--text-main);
             margin: 0;
@@ -48,66 +21,9 @@
             transition: background-color 0.3s ease, color 0.3s ease;
         }
 
-        /* Fira Code selection for telemetry readouts, inputs, tables, and terminal widgets */
-        .finding-item, .mono, .explainer-box {
-            font-family: 'Fira Code', 'Share Tech Mono', monospace !important;
-        }
-
-        /* CRT Screen Simulation Overlays */
-        body::before {
-            content: " ";
-            display: block;
-            position: fixed;
-            top: 0; left: 0; bottom: 0; right: 0;
-            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, var(--scanline-opacity)) 50%);
-            z-index: 9999;
-            background-size: 100% 4px;
-            pointer-events: none;
-        }
-
-        body::after {
-            content: " ";
-            display: block;
-            position: fixed;
-            top: 0; left: 0; bottom: 0; right: 0;
-            background: radial-gradient(circle, transparent 60%, rgba(0, 0, 0, 0.75) 120%);
-            z-index: 9998;
-            pointer-events: none;
-        }
-
-        @keyframes crt-flicker {
-            0% { opacity: 0.992; }
-            50% { opacity: 1; }
-            100% { opacity: 0.992; }
-        }
-
-        /* Animated Vector Canvas */
-        #bg-canvas {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: -1;
-            pointer-events: none;
-        }
-
-        /* Typography */
-        h1, h2, h3, .navbar-brand {
-            font-family: 'VT323', monospace;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-        }
-
-        h2 {
-            font-size: 2.2rem;
-            color: var(--primary);
-            text-shadow: 0 0 6px var(--primary-glow);
-            margin-top: 0;
-        }
-
-        .mono {
-            font-family: 'Share Tech Mono', monospace;
+        /* Monospace for readouts, tables, and code */
+        .finding-item, .mono {
+            font-family: var(--report-mono) !important;
         }
 
         /* Layout */
@@ -121,7 +37,7 @@
             position: sticky;
             top: 0;
             z-index: 100;
-            box-shadow: 0 4px 20px rgba(61, 251, 87, 0.15);
+            box-shadow: 0 4px 20px rgba(76, 141, 255, 0.15);
         }
 
         .navbar-brand {
@@ -139,41 +55,6 @@
             z-index: 1;
         }
 
-        .tool-panel::before, .tool-panel::after {
-            content: "";
-            position: absolute;
-            width: 12px;
-            height: 12px;
-            border: 2px solid var(--primary);
-            pointer-events: none;
-            transition: border-color 0.3s ease, filter 0.3s ease;
-            z-index: 5;
-        }
-
-        .tool-panel::before {
-            top: -1px;
-            left: -1px;
-            border-right: none;
-            border-bottom: none;
-        }
-
-        .tool-panel::after {
-            bottom: -1px;
-            right: -1px;
-            border-left: none;
-            border-top: none;
-        }
-
-        @keyframes pulse-red-border {
-            0%, 100% { border-color: var(--danger); box-shadow: 0 0 10px rgba(255, 51, 51, 0.15); }
-            50% { border-color: #ff6666; box-shadow: 0 0 25px rgba(255, 51, 51, 0.35); }
-        }
-
-        @keyframes pulse-green-border {
-            0%, 100% { border-color: var(--primary); box-shadow: 0 0 10px var(--primary-glow); }
-            50% { border-color: #55ff77; box-shadow: 0 0 25px rgba(61, 251, 87, 0.35); }
-        }
-
         /* Logs & Findings Section */
         .section-title {
             color: var(--primary);
@@ -187,22 +68,18 @@
             content: '';
             flex-grow: 1;
             height: 1px;
-            background: linear-gradient(90deg, rgba(61, 251, 87, 0.3), transparent);
+            background: linear-gradient(90deg, rgba(76, 141, 255, 0.3), transparent);
         }
 
         .tool-panel {
             background: var(--bg-surface);
-            border: 1px solid rgba(61, 251, 87, 0.3);
+            border: 1px solid rgba(76, 141, 255, 0.3);
             border-radius: 2px;
             margin-bottom: 2rem;
             position: relative;
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
             transition: border-color 0.25s ease, box-shadow 0.25s ease;
-        }
-        .tool-panel:hover {
-            border-color: var(--primary);
-            box-shadow: 0 0 15px rgba(61, 251, 87, 0.1);
         }
 
         .tool-header {
@@ -214,13 +91,6 @@
             align-items: center;
         }
 
-        .tool-name {
-            font-family: 'VT323', monospace;
-            font-size: 1.8rem;
-            color: var(--primary);
-            text-shadow: 0 0 5px var(--primary-glow);
-        }
-
         .tool-status {
             font-size: 0.85rem;
             padding: 0.2rem 0.6rem;
@@ -228,12 +98,6 @@
             border: 1px solid var(--primary);
             color: var(--primary);
             text-transform: uppercase;
-        }
-
-        .tool-status.status-fail {
-            color: var(--danger);
-            border-color: var(--danger);
-            background: rgba(255, 51, 51, 0.1);
         }
 
         .findings-list {
@@ -245,7 +109,7 @@
 
         .finding-item {
             background: var(--bg-console);
-            border: 1px solid rgba(61, 251, 87, 0.2);
+            border: 1px solid rgba(76, 141, 255, 0.2);
             padding: 1rem 1.25rem;
             border-radius: 2px;
             position: relative;
@@ -258,22 +122,6 @@
             background: var(--primary);
         }
 
-        .finding-item.severity-high {
-            border-color: rgba(255, 51, 51, 0.3);
-        }
-
-        .finding-item.severity-high::before {
-            background: var(--danger);
-        }
-
-        .finding-item.severity-medium {
-            border-color: rgba(255, 176, 0, 0.3);
-        }
-
-        .finding-item.severity-medium::before {
-            background: var(--secondary);
-        }
-
         .severity-badge {
             font-size: 0.7rem;
             padding: 0.15rem 0.35rem;
@@ -283,35 +131,12 @@
             color: var(--primary);
         }
 
-        .severity-badge.badge-high {
-            color: var(--danger);
-            border-color: var(--danger);
-        }
-
-        .severity-badge.badge-medium {
-            color: var(--secondary);
-            border-color: var(--secondary);
-        }
-
         .finding-meta {
             display: flex;
             align-items: center;
             gap: 0.75rem;
             margin-bottom: 0.5rem;
             flex-wrap: wrap;
-        }
-
-        .finding-title {
-            font-size: 1rem;
-            font-weight: 700;
-            color: #fff;
-        }
-
-        .finding-location {
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 0.95rem;
-            color: var(--text-muted);
-            margin-top: 0.5rem;
         }
 
         .finding-desc {
@@ -329,7 +154,7 @@
             padding: 0.75rem 1.5rem;
             border-radius: 2px;
             font-weight: 700;
-            font-family: 'Share Tech Mono', monospace;
+            font-family: var(--report-mono);
             text-transform: uppercase;
             letter-spacing: 1px;
             text-decoration: none;
@@ -338,26 +163,9 @@
             border: 1px solid var(--primary);
             background: rgba(6, 15, 8, 0.8);
             color: var(--primary);
-            box-shadow: 0 0 8px rgba(61, 251, 87, 0.15);
+            box-shadow: 0 0 8px rgba(76, 141, 255, 0.15);
             gap: 0.5rem;
             position: relative;
-        }
-
-        .btn:hover {
-            background: var(--primary);
-            color: var(--bg-base);
-            box-shadow: 0 0 20px var(--primary-glow);
-            text-shadow: none;
-            transform: translateY(-1px);
-        }
-
-        .btn:active {
-            transform: translateY(1px);
-        }
-
-        .btn:focus-visible {
-            outline: 2px solid var(--secondary);
-            outline-offset: 2px;
         }
 
         .btn-back {
@@ -370,30 +178,14 @@
             padding: 0.5rem 1rem;
             border-radius: 2px;
             text-decoration: none;
-            font-family: 'Share Tech Mono', monospace;
+            font-family: var(--report-mono);
             font-size: 0.85rem;
             font-weight: 700;
             transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             cursor: pointer;
             text-transform: uppercase;
-            box-shadow: 0 0 8px rgba(61, 251, 87, 0.15);
+            box-shadow: 0 0 8px rgba(76, 141, 255, 0.15);
             position: relative;
-        }
-
-        .btn-back:hover {
-            background: var(--primary);
-            color: var(--bg-base);
-            box-shadow: 0 0 15px var(--primary-glow);
-            transform: translateY(-1px);
-        }
-
-        .btn-back:active {
-            transform: translateY(1px);
-        }
-
-        .btn-back:focus-visible {
-            outline: 2px solid var(--secondary);
-            outline-offset: 2px;
         }
 
         /* Utility Toggle Buttons inside report navbar */
@@ -405,32 +197,10 @@
             font-size: 0.8rem;
             cursor: pointer;
             text-transform: uppercase;
-            font-family: 'Share Tech Mono', monospace;
+            font-family: var(--report-mono);
             border-radius: 2px;
             transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             position: relative;
-        }
-
-        .btn-toggle:hover {
-            background: var(--secondary);
-            color: var(--bg-base);
-            box-shadow: 0 0 10px var(--secondary-glow);
-            transform: translateY(-1px);
-        }
-
-        .btn-toggle:active {
-            transform: translateY(1px);
-        }
-
-        .btn-toggle:focus-visible {
-            outline: 2px solid var(--primary);
-            outline-offset: 2px;
-        }
-
-        .timestamp {
-            color: var(--primary);
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 0.85rem;
         }
 
         footer {
@@ -443,69 +213,6 @@
             background: rgba(4, 8, 5, 0.95);
         }
 
-        /* Mobile and Tablet Responsiveness Updates */
-        @media (max-width: 768px) {
-            .navbar {
-                flex-direction: column;
-                padding: 1rem;
-                gap: 0.75rem;
-                text-align: center;
-            }
-            .navbar-brand {
-                font-size: 1.6rem;
-                letter-spacing: 1px;
-                white-space: normal;
-                word-break: break-word;
-            }
-            .navbar-controls {
-                width: 100%;
-                justify-content: center;
-                gap: 0.75rem !important;
-            }
-            .decision-title {
-                font-size: 1.8rem;
-                text-align: center;
-            }
-            .decision-reason {
-                font-size: 0.9rem;
-                text-align: center;
-            }
-            .metric-value {
-                font-size: 2.8rem;
-            }
-            .findings-list {
-                padding: 1rem;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .container {
-                padding: 1rem 0.75rem;
-            }
-            .tool-header {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 0.5rem;
-                padding: 0.75rem 1rem;
-            }
-            .tool-name {
-                font-size: 1.5rem;
-            }
-            .findings-list {
-                padding: 0.75rem;
-                gap: 1rem;
-            }
-            .finding-item {
-                padding: 0.75rem 1rem;
-            }
-            .finding-title {
-                font-size: 0.95rem;
-            }
-            .finding-desc {
-                font-size: 0.95rem;
-            }
-        }
-
         /* Responsive utility for navbar controls and lists */
         .navbar-controls {
             display: flex;
@@ -514,82 +221,27 @@
             flex-wrap: wrap;
         }
 
-        .finding-title {
-            word-break: break-word;
-        }
-        /* Explainer boxes styling */
-        .explainer-box {
-            display: none;
-            background: rgba(61, 251, 87, 0.05);
-            border: 1px dashed var(--primary);
-            border-radius: 4px;
-            padding: 0.95rem 1.25rem;
-            margin-bottom: 1rem;
-            font-size: 1.12rem;
-            color: var(--text-main);
-            line-height: 1.6;
-            box-shadow: inset 0 0 10px rgba(61, 251, 87, 0.05);
-            animation: pulse-glow 3s infinite ease-in-out;
-        }
-
-        .explainer-subtext {
-            display: none;
-            font-size: 1.05rem !important;
-            line-height: 1.6 !important;
-            color: var(--secondary) !important;
-            margin-top: 0.75rem;
-            border-left: 2px solid var(--secondary);
-            padding-left: 0.75rem;
-            font-weight: bold;
-        }
-        @keyframes pulse-glow {
-            0%, 100% { box-shadow: inset 0 0 5px rgba(61, 251, 87, 0.05); border-color: rgba(61, 251, 87, 0.4); }
-            50% { box-shadow: inset 0 0 12px rgba(61, 251, 87, 0.15); border-color: var(--primary); }
-        }
-        
-        .explainer-active .explainer-box {
-            display: block;
-        }
-        .explainer-active .explainer-subtext {
-            display: block !important;
-        }
-
-        /* prefers-reduced-motion compliance to prevent eye strain */
-        @media (prefers-reduced-motion: reduce) {
-            body::before, body::after {
-                animation: none !important;
-            }
-            .crt-glow {
-                animation: none !important;
-            }
-            .decision-banner {
-                animation: none !important;
-            }
-            #bg-canvas {
-                opacity: 0.3;
-            }
-            .explainer-box {
-                animation: none !important;
-            }
-        }
-
         /* Professional workbench-aligned report */
+        /* Hides controls removed from reports generated before they were dropped. */
+        #explainToggleBtn, .explainer-box, .explainer-subtext, #bg-canvas { display: none !important; }
+
         :root {
-            --bg-base: #0b0d0c;
-            --bg-surface: #111411;
-            --bg-console: #090b09;
-            --primary: #c7ff3d;
-            --primary-glow: rgba(199, 255, 61, 0.14);
+            --bg-base: #07090f;
+            --bg-surface: #0f121c;
+            --bg-console: #0b0e17;
+            --primary: #4c8dff;
+            --primary-glow: rgba(76, 141, 255, 0.14);
             --secondary: #ffb547;
             --secondary-glow: rgba(255, 181, 71, 0.14);
             --danger: #ff665e;
             --danger-glow: rgba(255, 102, 94, 0.14);
-            --text-main: #f2f1e9;
-            --text-muted: #969d94;
-            --report-line: #292e29;
-            --report-line-strong: #3a423a;
-            --report-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
-            --report-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+            --text-main: #eef1f8;
+            --text-muted: #9ca5bb;
+            --report-line: #1e2333;
+            --report-line-strong: #2c3346;
+            /* Same type and shape tokens as app/static/aegis-app.css (see DESIGN.md). */
+            --report-display: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --report-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
         }
 
         html {
@@ -598,21 +250,21 @@
         }
 
         body.report-page {
-            --bg-base: #0b0d0c;
-            --bg-surface: #111411;
-            --bg-console: #090b09;
-            --primary: #c7ff3d;
-            --primary-glow: rgba(199, 255, 61, 0.14);
+            --bg-base: #07090f;
+            --bg-surface: #0f121c;
+            --bg-console: #0b0e17;
+            --primary: #4c8dff;
+            --primary-glow: rgba(76, 141, 255, 0.14);
             --secondary: #ffb547;
             --secondary-glow: rgba(255, 181, 71, 0.14);
             --danger: #ff665e;
             --danger-glow: rgba(255, 102, 94, 0.14);
-            --text-main: #f2f1e9;
-            --text-muted: #969d94;
+            --text-main: #eef1f8;
+            --text-muted: #9ca5bb;
             background:
                 linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
                 linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px),
-                radial-gradient(circle at 78% 0%, rgba(199, 255, 61, 0.06), transparent 30rem),
+                radial-gradient(circle at 78% 0%, rgba(76, 141, 255, 0.06), transparent 30rem),
                 var(--bg-base);
             background-size: 48px 48px, 48px 48px, auto, auto;
             color: var(--text-main);
@@ -621,8 +273,7 @@
         }
 
         body.report-page::before,
-        body.report-page::after,
-        body.report-page #bg-canvas {
+        body.report-page::after {
             display: none;
         }
 
@@ -633,7 +284,7 @@
             left: 10px;
             padding: 9px 12px;
             border: 1px solid var(--primary);
-            border-radius: 7px;
+            border-radius: 8px;
             background: var(--bg-base);
             color: var(--text-main);
             font-family: var(--report-mono);
@@ -653,7 +304,7 @@
             padding: 0 max(24px, calc((100vw - 1280px) / 2));
             border: 0;
             border-bottom: 1px solid var(--report-line);
-            background: rgba(11, 13, 12, 0.9);
+            background: rgba(7, 9, 15, 0.9);
             box-shadow: none;
             backdrop-filter: blur(18px);
         }
@@ -671,26 +322,15 @@
         }
 
         .report-brand-mark {
-            position: relative;
-            display: grid;
-            width: 30px;
+            display: block;
+            width: 26px;
             height: 30px;
-            place-items: center;
-            border: 1px solid var(--primary);
-            border-radius: 50%;
-        }
-
-        .report-brand-mark::before,
-        .report-brand-mark::after,
-        .report-brand-mark span {
-            content: "";
-            position: absolute;
             background: var(--primary);
+            -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='40 28 176 204'%3E%3Cpath fill='black' d='M40 28H216V64H40ZM40 84H216V120H40ZM41.64 140H214.36C212.11 153.3 207.58 165.27 201.14 176H54.86C48.42 165.27 43.89 153.3 41.64 140ZM70.39 196H185.61C170.63 211.32 150.86 223.21 128 232C105.14 223.21 85.37 211.32 70.39 196Z'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='40 28 176 204'%3E%3Cpath fill='black' d='M40 28H216V64H40ZM40 84H216V120H40ZM41.64 140H214.36C212.11 153.3 207.58 165.27 201.14 176H54.86C48.42 165.27 43.89 153.3 41.64 140ZM70.39 196H185.61C170.63 211.32 150.86 223.21 128 232C105.14 223.21 85.37 211.32 70.39 196Z'/%3E%3C/svg%3E") center / contain no-repeat;
         }
 
-        .report-brand-mark::before { width: 1px; height: 18px; }
-        .report-brand-mark::after { width: 18px; height: 1px; }
-        .report-brand-mark span { width: 5px; height: 5px; border-radius: 50%; }
+        .report-brand-mark span { display: none; }
 
         .report-brand-copy {
             display: grid;
@@ -726,16 +366,19 @@
         body.report-page .btn-toggle,
         body.report-page .btn-back,
         body.report-page .btn {
-            min-height: 38px;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-height: 34px;
             box-sizing: border-box;
-            padding: 0 12px;
-            border: 1px solid var(--report-line-strong);
-            border-radius: 7px;
-            background: var(--bg-surface);
+            padding: 0 13px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.04);
             box-shadow: none;
             color: var(--text-main);
-            font-family: var(--report-mono);
-            font-size: 12px;
+            font-family: var(--report-display);
+            font-size: 13px;
             font-weight: 500;
             letter-spacing: 0;
             text-shadow: none;
@@ -743,13 +386,32 @@
         }
 
         body.report-page .btn-toggle:hover,
-        body.report-page .btn-back:hover,
         body.report-page .btn:hover {
-            border-color: var(--primary);
-            background: var(--bg-surface);
+            border-color: rgba(76, 141, 255, 0.45);
+            background: rgba(76, 141, 255, 0.12);
             box-shadow: none;
-            color: var(--primary);
-            transform: translateY(-1px);
+            color: #fff;
+            transform: none;
+        }
+
+        body.report-page .btn-toggle[aria-pressed="true"] {
+            border-color: rgba(76, 141, 255, 0.45);
+            background: rgba(76, 141, 255, 0.16);
+            color: #fff;
+        }
+
+        body.report-page .btn-back {
+            border-color: #3b7bff;
+            background: #2563eb;
+            color: #fff;
+        }
+
+        body.report-page .btn-back:hover {
+            border-color: #6aa0ff;
+            background: #1d4ed8;
+            box-shadow: none;
+            color: #fff;
+            transform: none;
         }
 
         body.report-page .btn:focus-visible,
@@ -803,7 +465,7 @@
             font-family: var(--report-display);
             font-size: clamp(46px, 6vw, 76px);
             font-weight: 500;
-            letter-spacing: -0.055em;
+            letter-spacing: -0.035em;
             line-height: 0.95;
             text-transform: none;
         }
@@ -817,18 +479,38 @@
 
         .report-heading-actions {
             display: flex;
-            gap: 8px;
-            padding-bottom: 3px;
+            gap: 2px;
+            padding: 4px;
+            border: 1px solid var(--report-line);
+            border-radius: 14px;
+            background: rgba(15, 18, 28, 0.7);
+        }
+
+        body.report-page .report-heading-actions .btn {
+            border-color: transparent;
+            background: transparent;
+            color: var(--text-muted);
+        }
+
+        body.report-page .report-heading-actions .btn:hover {
+            border-color: transparent;
+            background: rgba(76, 141, 255, 0.14);
+            color: #fff;
         }
 
         .report-review-strip {
             display: grid;
             grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 0.75fr));
+            gap: 12px;
             margin: 24px 0 12px;
+            padding: 20px;
             overflow: hidden;
-            border: 1px solid var(--report-line);
-            border-radius: 7px;
-            background: var(--bg-surface);
+            border: 1px solid rgba(76, 141, 255, 0.35);
+            border-radius: 18px;
+            background:
+                radial-gradient(90% 140% at 72% -10%, rgba(96, 165, 255, 0.55), transparent 60%),
+                radial-gradient(60% 90% at 100% 100%, rgba(37, 99, 235, 0.7), transparent 70%),
+                linear-gradient(120deg, #0a1124 0%, #0c1f55 55%, #1747c7 100%);
         }
 
         .report-review-card {
@@ -837,12 +519,40 @@
             align-content: center;
             gap: 8px;
             padding: 18px;
-            border-right: 1px solid var(--report-line);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            background: rgba(6, 9, 20, 0.62);
+            backdrop-filter: blur(10px);
         }
 
-        .report-review-card:last-child {
-            border-right: 0;
+        .report-review-card:first-child {
+            --c: var(--secondary);
+            --p: 55;
+            grid-template-columns: 96px minmax(0, 1fr);
+            grid-template-rows: repeat(3, auto);
+            column-gap: 16px;
         }
+
+        .report-review-card:first-child::before {
+            content: "!";
+            display: grid;
+            grid-row: 1 / -1;
+            width: 96px;
+            height: 96px;
+            place-items: center;
+            border-radius: 50%;
+            background:
+                radial-gradient(closest-side, #0a0e1c 80%, transparent 82%),
+                conic-gradient(from 225deg, var(--c) 0deg calc(var(--p) * 2.7deg), rgba(255, 255, 255, 0.1) 0 270deg, transparent 0);
+            color: var(--c);
+            font-size: 32px;
+            font-weight: 700;
+        }
+
+        .report-review-card.status-blocked { --c: var(--danger); --p: 22; }
+        .report-review-card.status-blocked::before { content: "✕"; }
+        .report-review-card.status-passed { --c: #3ddc97; --p: 100; }
+        .report-review-card.status-passed::before { content: "✓"; }
 
         .report-review-card > span {
             color: var(--text-muted);
@@ -864,7 +574,7 @@
         }
 
         .report-review-card.status-passed strong {
-            color: var(--primary);
+            color: #3ddc97;
         }
 
         .report-review-card.status-error strong {
@@ -882,8 +592,8 @@
             margin-bottom: 12px;
             overflow: hidden;
             border: 1px solid var(--report-line);
-            border-radius: 12px;
-            background: linear-gradient(145deg, #171a17, var(--bg-surface));
+            border-radius: 14px;
+            background: linear-gradient(145deg, #141826, var(--bg-surface));
             box-shadow: none;
             backdrop-filter: none;
         }
@@ -903,7 +613,7 @@
             box-sizing: border-box;
             padding: 0 18px;
             border-bottom: 1px solid var(--report-line) !important;
-            background: rgba(9, 11, 9, 0.35);
+            background: rgba(6, 9, 20, 0.35);
         }
 
         body.report-page .tool-name {
@@ -918,9 +628,9 @@
 
         body.report-page .tool-status {
             padding: 4px 7px;
-            border: 1px solid rgba(199, 255, 61, 0.25);
+            border: 1px solid rgba(76, 141, 255, 0.25);
             border-radius: 4px;
-            background: rgba(199, 255, 61, 0.08);
+            background: rgba(76, 141, 255, 0.08);
             color: var(--primary);
             font-family: var(--report-mono);
             font-size: 10px;
@@ -955,8 +665,8 @@
         body.report-page .finding-item {
             padding: 16px 16px 16px 20px;
             border: 1px solid var(--report-line);
-            border-radius: 7px;
-            background: rgba(7, 9, 7, 0.6);
+            border-radius: 8px;
+            background: rgba(8, 11, 20, 0.6);
         }
 
         body.report-page .finding-item::before {
@@ -975,7 +685,7 @@
             padding: 3px 6px;
             border: 0;
             border-radius: 4px;
-            background: rgba(199, 255, 61, 0.1);
+            background: rgba(76, 141, 255, 0.1);
             color: var(--primary);
             font-family: var(--report-mono);
             font-size: 10px;
@@ -1021,7 +731,7 @@
         .table-scroll {
             overflow-x: auto;
             border: 1px solid var(--report-line);
-            border-radius: 7px;
+            border-radius: 8px;
             background: var(--bg-surface);
         }
 
@@ -1058,6 +768,52 @@
             font-family: var(--report-mono);
             font-size: 11px;
         }
+
+        .severity-filter {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 0 0 14px;
+        }
+
+        body.report-page .severity-filter .btn[aria-pressed="true"] {
+            border-color: rgba(76, 141, 255, 0.45);
+            background: rgba(76, 141, 255, 0.16);
+            color: #fff;
+        }
+
+        body.report-page .finding-item[hidden],
+        body.report-page .tool-panel[hidden] {
+            display: none;
+        }
+
+        .severity-split {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px 12px;
+        }
+
+        .severity-count {
+            display: flex;
+            align-items: baseline;
+            gap: 7px;
+        }
+
+        .report-review-card .severity-count strong {
+            font-size: 20px;
+        }
+
+        .severity-count small {
+            color: var(--text-muted);
+            font-family: var(--report-mono);
+            font-size: 9px;
+            letter-spacing: 0.06em;
+        }
+
+        .report-review-card .level-critical strong,
+        .report-review-card .level-high strong { color: var(--danger); }
+        .report-review-card .level-medium strong { color: var(--secondary); }
+        .report-review-card .level-low strong { color: #79a8ff; }
 
         .findings-note {
             max-width: 760px;
@@ -1103,7 +859,7 @@
             overflow-x: auto;
             white-space: pre-wrap;
             border: 1px solid var(--report-line);
-            border-radius: 7px;
+            border-radius: 8px;
             background: rgba(0, 0, 0, 0.25);
             color: var(--text-main);
             font-family: var(--report-mono);
@@ -1151,28 +907,6 @@
             font-size: 12px;
         }
 
-        body.report-page .explainer-box h2 {
-            margin: 0 0 8px;
-            color: var(--secondary);
-            font-family: var(--report-display);
-            font-size: 18px;
-        }
-
-        body.report-page .explainer-box p {
-            margin: 0 0 6px;
-            font-family: var(--report-display);
-            font-size: 14px;
-        }
-
-        body.report-page .explainer-box {
-            border: 1px solid rgba(255, 181, 71, 0.22) !important;
-            border-radius: 8px;
-            background: rgba(255, 181, 71, 0.04) !important;
-            box-shadow: none;
-            color: var(--text-muted);
-            animation: none;
-        }
-
         body.report-page footer {
             margin: 0;
             padding: 28px;
@@ -1212,15 +946,11 @@
             }
 
             .report-review-strip {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-columns: repeat(3, minmax(0, 1fr));
             }
 
-            .report-review-card:nth-child(2) {
-                border-right: 0;
-            }
-
-            .report-review-card:nth-child(-n+2) {
-                border-bottom: 1px solid var(--report-line);
+            .report-review-card:first-child {
+                grid-column: 1 / -1;
             }
         }
 
@@ -1259,16 +989,7 @@
 
             .report-review-strip {
                 grid-template-columns: 1fr;
-            }
-
-            .report-review-card,
-            .report-review-card:nth-child(2) {
-                border-right: 0;
-                border-bottom: 1px solid var(--report-line);
-            }
-
-            .report-review-card:last-child {
-                border-bottom: 0;
+                padding: 12px;
             }
 
             body.report-page .tool-header {
@@ -1291,6 +1012,7 @@
 
             body.report-page .navbar,
             .report-heading-actions,
+            .severity-filter,
             body.report-page footer,
             .report-skip-link {
                 display: none !important;
@@ -1321,6 +1043,7 @@
             }
 
             .report-review-strip,
+            .report-review-card,
             body.report-page .tool-panel,
             body.report-page .finding-item {
                 break-inside: avoid;
@@ -1333,16 +1056,14 @@
 </head>
 <body class="report-page">
     <a class="report-skip-link" href="#report-content">Skip to report content</a>
-    <canvas id="bg-canvas"></canvas>
 
     <nav class="navbar" aria-label="Report navigation">
         <a class="navbar-brand" href="/projects" aria-label="Aegis workbench">
-            <span class="report-brand-mark" aria-hidden="true"><span></span></span>
+            <span class="report-brand-mark" aria-hidden="true"></span>
             <span class="report-brand-copy"><strong>Aegis</strong><small data-i18n="brand_note">Security evidence</small></span>
         </a>
         <div class="navbar-controls">
             <span class="timestamp"><span data-i18n="generated">Generated</span> {{ timestamp }}</span>
-            <button id="explainToggleBtn" class="btn-toggle" type="button" aria-pressed="false">Explain: off</button>
             <button id="langToggleBtn" class="btn-toggle" type="button" lang="ko" aria-label="한국어로 보기">한국어</button>
             <a href="/projects" class="btn-back" data-app-only>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1354,10 +1075,15 @@
     </nav>
 
     <main id="report-content" class="container" tabindex="-1">
-        {% set totals = namespace(issues=0, blocking=0) %}
+        {% set totals = namespace(issues=0, blocking=0, CRITICAL=0, HIGH=0, MEDIUM=0, LOW=0) %}
         {% for r in results %}
             {% set totals.issues = totals.issues + r.total_issues %}
             {% set totals.blocking = totals.blocking + r.blocking_issues %}
+            {% set counts = r.severity_counts or {} %}
+            {% set totals.CRITICAL = totals.CRITICAL + (counts.CRITICAL or 0) %}
+            {% set totals.HIGH = totals.HIGH + (counts.HIGH or 0) %}
+            {% set totals.MEDIUM = totals.MEDIUM + (counts.MEDIUM or 0) %}
+            {% set totals.LOW = totals.LOW + (counts.LOW or 0) %}
         {% endfor %}
         <header class="report-heading">
             <div>
@@ -1390,18 +1116,14 @@
                 <p><span data-i18n="total_note">Scanners run:</span> {{ results | length }}</p>
             </article>
             <article class="report-review-card">
-                <span data-i18n="risk">Heuristic risk index</span>
-                <strong>{{ exploitability_score }}/100</strong>
-                <p data-i18n="risk_note">Relative severity signal, not a probability.</p>
+                <span data-i18n="by_severity">By severity</span>
+                <div class="severity-split">
+                    {% for level in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] %}
+                    <span class="severity-count level-{{ level | lower }}"><strong>{{ totals[level] }}</strong><small data-severity="{{ level }}">{{ level }}</small></span>
+                    {% endfor %}
+                </div>
             </article>
         </section>
-
-        <div class="explainer-box" id="reportExplainerHeader">
-            <h2 data-i18n="exp_report_title">How to read this report</h2>
-            <p data-i18n="exp_report_summary">Automated scanners checked the source code and its dependencies. If a scanner finds a blocking issue, the release gate stops the deployment until the issue is fixed or formally accepted.</p>
-            <p data-i18n="exp_report_risk">The risk index is a relative severity signal derived from the findings. It is not a probability of exploitation and does not override the release decision.</p>
-            <p data-i18n="exp_report_leads">CodeQL paths and signature matches are leads for review, not proof of an exploit or malware.</p>
-        </div>
 
         <section aria-labelledby="scanners-title">
             <h2 class="section-title" id="scanners-title" data-i18n="scanners">Scanners</h2>
@@ -1433,6 +1155,12 @@
 
         <section aria-labelledby="findings-title">
             <h2 class="section-title" id="findings-title" data-i18n="findings">Findings</h2>
+            <div class="severity-filter" role="group" aria-label="Filter findings by severity">
+                <button type="button" class="btn" data-filter="all" aria-pressed="true" data-i18n="all">All</button>
+                {% for level in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] if totals[level] %}
+                <button type="button" class="btn" data-filter="{{ level }}" aria-pressed="false"><span data-severity="{{ level }}">{{ level }}</span></button>
+                {% endfor %}
+            </div>
             <p class="findings-note" data-i18n="findings_note">Up to five findings per scanner are listed, blocking ones first. This standalone report cannot tell new findings from existing ones. Suppress a finding only after a named owner accepts the risk, confirms it is not exploitable, or names a compensating control.</p>
             {% for result in results if result.examples %}
             <section class="tool-panel" aria-label="{{ result.tool }}">
@@ -1444,7 +1172,7 @@
                     {% for example in result.examples %}
                     {% set rule = example.test_id or example.id or example.vulnerability_id or example.rule or example.type or result.tool %}
                     {% set text = ((example.issue_text or '') ~ ' ' ~ (rule or '')) | lower %}
-                    <article class="finding-item {% if example.severity in ('HIGH', 'CRITICAL') %}severity-high{% elif example.severity == 'MEDIUM' %}severity-medium{% endif %}">
+                    <article data-level="{{ example.severity or '' }}" class="finding-item {% if example.severity in ('HIGH', 'CRITICAL') %}severity-high{% elif example.severity == 'MEDIUM' %}severity-medium{% endif %}">
                         <div class="finding-meta">
                             {% if example.severity %}
                             <span class="severity-badge {% if example.severity in ('HIGH', 'CRITICAL') %}badge-high{% elif example.severity == 'MEDIUM' %}badge-medium{% endif %}" data-severity="{{ example.severity }}">{{ example.severity }}</span>
@@ -1495,31 +1223,6 @@
                             <pre><code>{{ example.suppression_example }}</code></pre>
                         </details>
                         {% endif %}
-                        <div class="explainer-subtext">
-                            {% if result.tool == 'OSV Dependency Audit' %}
-                                <span data-i18n="exp_report_osv">This dependency version has known security bugs listed in public vulnerability databases. Update to a patched version.</span>
-                            {% elif result.tool in ('Ruff (SAST)', 'Semgrep', 'CodeQL') %}
-                                {% if 'subprocess' in text or 'shell' in text or 'rce' in text or 'command' in text %}
-                                    <span data-i18n="exp_report_rce">Command execution: the code builds shell commands from variables. An attacker could add shell punctuation (such as ;) to run their own commands.</span>
-                                {% elif 'sql' in text %}
-                                    <span data-i18n="exp_report_sqli">SQL injection: the query is built with string formatting. An attacker could change the query to bypass permissions or read data.</span>
-                                {% elif 'eval' in text %}
-                                    <span data-i18n="exp_report_eval">Code execution: input is run as code (eval). An attacker could run their own Python code.</span>
-                                {% elif 'pickle' in text or 'deserializ' in text %}
-                                    <span data-i18n="exp_report_pickle">Unsafe deserialization: loading untrusted pickle data can run code hidden inside it.</span>
-                                {% elif 'md5' in text or 'hash' in text %}
-                                    <span data-i18n="exp_report_md5">Weak hashing: MD5 and SHA-1 are broken for security use. Use SHA-256, or bcrypt/argon2 for passwords.</span>
-                                {% elif 'xss' in text or 'html' in text %}
-                                    <span data-i18n="exp_report_xss">Cross-site scripting: untrusted text may be rendered as HTML, letting an attacker run script in a user's browser.</span>
-                                {% else %}
-                                    <span data-i18n="exp_report_other">Security weakness: the code uses an unsafe default or a dangerous function. Validate input and use the safe API.</span>
-                                {% endif %}
-                            {% elif result.tool == 'Secrets Scanner' %}
-                                <span data-i18n="exp_report_secrets">Possible hardcoded secret: anyone with access to the code or its history can copy a real key. Load secrets from the environment or a secret manager.</span>
-                            {% elif result.tool == 'YARA Scanner' %}
-                                <span data-i18n="exp_report_yara">Suspicious code pattern: a signature for backdoors, shells, or obfuscated code matched. Confirm where the file came from.</span>
-                            {% endif %}
-                        </div>
                     </article>
                     {% endfor %}
                 </div>
@@ -1534,134 +1237,7 @@
         <span data-i18n="footer">Generated by Aegis</span> · {{ timestamp }}
     </footer>
 
-    <!-- Animated Retro Scanning Grid Canvas -->
-    <script>
-        const canvas = document.getElementById('bg-canvas');
-        const ctx = canvas.getContext('2d');
-        let width, height;
-        
-        let mouseX = 0;
-        let mouseY = 0;
-
-        window.addEventListener('mousemove', (event) => {
-            mouseX = event.clientX;
-            mouseY = event.clientY;
-        });
-
-        // Matrix Rain Setup
-        const matrixFontSize = 14;
-        let matrixColumns = Math.floor(window.innerWidth / matrixFontSize) + 1;
-        let drops = Array(matrixColumns).fill(1).map(() => Math.floor(Math.random() * -50));
-        const matrixChars = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
-        function resize() {
-            width = canvas.width = window.innerWidth;
-            height = canvas.height = window.innerHeight;
-            mouseX = width / 2;
-            mouseY = height / 2;
-
-            // Re-setup Matrix columns
-            matrixColumns = Math.floor(width / matrixFontSize) + 1;
-            drops = Array(matrixColumns).fill(1).map(() => Math.floor(Math.random() * -50));
-        }
-
-        window.addEventListener('resize', resize);
-        resize();
-
-        let offset = 0;
-        function animate() {
-            requestAnimationFrame(animate);
-            
-            const isMatrix = document.body.classList.contains('theme-matrix');
-            const primaryColor = getComputedStyle(document.body).getPropertyValue('--primary').trim();
-
-            if (isMatrix) {
-                // Matrix Digital Rain
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.06)';
-                ctx.fillRect(0, 0, width, height);
-
-                ctx.fillStyle = primaryColor;
-                ctx.font = matrixFontSize + 'px monospace';
-
-                for (let i = 0; i < drops.length; i++) {
-                    const text = matrixChars.charAt(Math.floor(Math.random() * matrixChars.length));
-                    const x = i * matrixFontSize;
-                    const y = drops[i] * matrixFontSize;
-
-                    ctx.fillText(text, x, y);
-
-                    if (y > height && Math.random() > 0.975) {
-                        drops[i] = 0;
-                    }
-                    drops[i]++;
-                }
-            } else {
-                ctx.clearRect(0, 0, width, height);
-                ctx.strokeStyle = primaryColor === '#060a07' ? 'rgba(6, 10, 7, 0.15)' : 'rgba(61, 251, 87, 0.08)';
-                ctx.lineWidth = 1;
-
-                const cols = 26;
-                const spacing = width / cols;
-                const horizon = height * 0.15;
-
-                // Animate horizontal lines scrolling forward
-                offset = (offset + 0.8) % 60;
-
-                // Horizontal scrolling grid lines
-                for (let y = horizon; y < height; y += 30) {
-                    let currentY = y + offset;
-                    if (currentY > height) continue;
-
-                    // Perspective scaling factor
-                    let k = (currentY - horizon) / (height - horizon);
-                    let warpedY = horizon + Math.pow(k, 1.8) * (height - horizon);
-
-                    // Add interactive mouse warp
-                    let distToMouseY = Math.abs(warpedY - mouseY);
-                    if (distToMouseY < 150) {
-                        let factor = (150 - distToMouseY) / 150;
-                        warpedY += (mouseY > warpedY ? 15 : -15) * factor;
-                    }
-
-                    ctx.beginPath();
-                    ctx.moveTo(0, warpedY);
-                    ctx.lineTo(width, warpedY);
-                    ctx.stroke();
-                }
-
-                // Vertical perspective grid lines vanishing to the horizon
-                const centerX = width / 2;
-                for (let i = -cols; i <= cols; i++) {
-                    ctx.beginPath();
-                    ctx.moveTo(centerX + i * 10, horizon);
-
-                    // Expand lines as they reach the viewport bottom
-                    let endX = centerX + i * spacing * 2.2;
-                    
-                    // Mouse interactive distortion
-                    let distToMouseX = Math.abs(endX - mouseX);
-                    if (distToMouseX < 150) {
-                        let factor = (150 - distToMouseX) / 150;
-                        endX += (mouseX > endX ? 25 : -25) * factor;
-                    }
-
-                    ctx.lineTo(endX, height);
-                    ctx.stroke();
-                }
-
-                // Draw a faint green grid horizon sweep line
-                ctx.strokeStyle = primaryColor === '#060a07' ? 'rgba(6, 10, 7, 0.3)' : 'rgba(61, 251, 87, 0.15)';
-                ctx.beginPath();
-                ctx.moveTo(0, horizon);
-                ctx.lineTo(width, horizon);
-                ctx.stroke();
-            }
-        }
-
-        animate();
-    </script>
-
-    <!-- Language, explain mode, print, and copy -->
+    <!-- Language, print, and copy -->
     <script>
         const i18n = {
             en: {
@@ -1683,8 +1259,8 @@
                 blocking_note: "Resolve or accept before release.",
                 total: "Total findings",
                 total_note: "Scanners run:",
-                risk: "Heuristic risk index",
-                risk_note: "Relative severity signal, not a probability.",
+                by_severity: "By severity",
+                all: "All",
                 scanners: "Scanners",
                 col_scanner: "Scanner",
                 col_status: "Status",
@@ -1702,24 +1278,8 @@
                 flow: "Source-to-sink path",
                 suppression: "Suppression example",
                 footer: "Generated by Aegis",
-                explain_on: "Explain: on",
-                explain_off: "Explain: off",
                 reason_passed: "No blocking issues found.",
                 reason_blocked: "Blocking security issues found by:",
-                exp_report_title: "How to read this report",
-                exp_report_summary: "Automated scanners checked the source code and its dependencies. If a scanner finds a blocking issue, the release gate stops the deployment until the issue is fixed or formally accepted.",
-                exp_report_risk: "The risk index is a relative severity signal derived from the findings. It is not a probability of exploitation and does not override the release decision.",
-                exp_report_leads: "CodeQL paths and signature matches are leads for review, not proof of an exploit or malware.",
-                exp_report_osv: "This dependency version has known security bugs listed in public vulnerability databases. Update to a patched version.",
-                exp_report_rce: "Command execution: the code builds shell commands from variables. An attacker could add shell punctuation (such as ;) to run their own commands.",
-                exp_report_sqli: "SQL injection: the query is built with string formatting. An attacker could change the query to bypass permissions or read data.",
-                exp_report_eval: "Code execution: input is run as code (eval). An attacker could run their own Python code.",
-                exp_report_pickle: "Unsafe deserialization: loading untrusted pickle data can run code hidden inside it.",
-                exp_report_md5: "Weak hashing: MD5 and SHA-1 are broken for security use. Use SHA-256, or bcrypt/argon2 for passwords.",
-                exp_report_xss: "Cross-site scripting: untrusted text may be rendered as HTML, letting an attacker run script in a user's browser.",
-                exp_report_other: "Security weakness: the code uses an unsafe default or a dangerous function. Validate input and use the safe API.",
-                exp_report_secrets: "Possible hardcoded secret: anyone with access to the code or its history can copy a real key. Load secrets from the environment or a secret manager.",
-                exp_report_yara: "Suspicious code pattern: a signature for backdoors, shells, or obfuscated code matched. Confirm where the file came from.",
                 status: { FAIL: "Fail", ERROR: "Error", SKIPPED: "Skipped", MISSING: "Missing", PASS: "Pass" },
                 severity: { CRITICAL: "CRITICAL", HIGH: "HIGH", MEDIUM: "MEDIUM", LOW: "LOW" },
             },
@@ -1742,8 +1302,8 @@
                 blocking_note: "릴리스 전에 해결하거나 위험을 승인해야 합니다.",
                 total: "전체 발견 사항",
                 total_note: "실행된 스캐너:",
-                risk: "휴리스틱 위험 지수",
-                risk_note: "상대적인 심각도 지표이며 확률이 아닙니다.",
+                by_severity: "심각도별",
+                all: "전체",
                 scanners: "스캐너",
                 col_scanner: "스캐너",
                 col_status: "상태",
@@ -1761,24 +1321,8 @@
                 flow: "소스에서 싱크까지의 경로",
                 suppression: "예외 처리 예시",
                 footer: "Aegis가 생성함",
-                explain_on: "설명: 켬",
-                explain_off: "설명: 끔",
                 reason_passed: "차단 이슈가 없습니다.",
                 reason_blocked: "차단 보안 이슈를 발견한 스캐너:",
-                exp_report_title: "이 보고서를 읽는 방법",
-                exp_report_summary: "자동화된 스캐너가 소스 코드와 의존성을 검사했습니다. 차단 이슈가 발견되면 해결되거나 공식적으로 승인될 때까지 릴리스 게이트가 배포를 막습니다.",
-                exp_report_risk: "위험 지수는 발견 사항에서 계산한 상대적인 심각도 지표입니다. 악용 확률이 아니며 릴리스 결정을 바꾸지 않습니다.",
-                exp_report_leads: "CodeQL 경로와 시그니처 일치는 검토할 단서이며, 공격이나 악성코드의 증거는 아닙니다.",
-                exp_report_osv: "이 의존성 버전에는 공개 취약점 데이터베이스에 등록된 보안 버그가 있습니다. 패치된 버전으로 업데이트하세요.",
-                exp_report_rce: "명령 실행 위험: 변수로 셸 명령을 만듭니다. 공격자가 셸 기호(예: ;)를 넣어 임의 명령을 실행할 수 있습니다.",
-                exp_report_sqli: "SQL 인젝션: 문자열 포매팅으로 쿼리를 만듭니다. 공격자가 쿼리를 바꿔 권한을 우회하거나 데이터를 읽을 수 있습니다.",
-                exp_report_eval: "코드 실행 위험: 입력을 코드로 실행(eval)합니다. 공격자가 임의의 파이썬 코드를 실행할 수 있습니다.",
-                exp_report_pickle: "안전하지 않은 역직렬화: 신뢰할 수 없는 pickle 데이터를 불러오면 숨겨진 코드가 실행될 수 있습니다.",
-                exp_report_md5: "약한 해시: MD5와 SHA-1은 보안 용도로 안전하지 않습니다. SHA-256을, 비밀번호에는 bcrypt나 argon2를 사용하세요.",
-                exp_report_xss: "크로스 사이트 스크립팅: 신뢰할 수 없는 텍스트가 HTML로 렌더링되어 사용자 브라우저에서 스크립트가 실행될 수 있습니다.",
-                exp_report_other: "보안 약점: 안전하지 않은 기본값이나 위험한 함수를 사용합니다. 입력을 검증하고 안전한 API를 사용하세요.",
-                exp_report_secrets: "하드코딩된 비밀정보 가능성: 코드나 이력에 접근할 수 있는 누구나 실제 키를 복사할 수 있습니다. 환경 변수나 시크릿 매니저에서 불러오세요.",
-                exp_report_yara: "의심스러운 코드 패턴: 백도어, 셸, 난독화 코드 시그니처가 일치했습니다. 파일의 출처를 확인하세요.",
                 status: { FAIL: "실패", ERROR: "오류", SKIPPED: "건너뜀", MISSING: "누락", PASS: "통과" },
                 severity: { CRITICAL: "치명적", HIGH: "높음", MEDIUM: "중간", LOW: "낮음" },
             }
@@ -1790,7 +1334,6 @@
             set(key, value) { try { localStorage.setItem(key, value); } catch { /* not persisted */ } },
         };
         let currentLang = store.get('lang') === 'ko' ? 'ko' : 'en';
-        let explainEnabled = store.get('explainMode') === 'true';
 
         function setLanguage(lang) {
             currentLang = lang;
@@ -1827,20 +1370,6 @@
             langButton.textContent = other === 'ko' ? '한국어' : 'English';
             langButton.lang = other;
             langButton.setAttribute('aria-label', other === 'ko' ? '한국어로 보기' : 'View in English');
-            updateExplainButton();
-        }
-
-        function updateExplainButton() {
-            const button = document.getElementById('explainToggleBtn');
-            button.textContent = i18n[currentLang][explainEnabled ? 'explain_on' : 'explain_off'];
-            button.setAttribute('aria-pressed', String(explainEnabled));
-        }
-
-        function setExplainMode(enabled) {
-            explainEnabled = enabled;
-            store.set('explainMode', String(enabled));
-            document.body.classList.toggle('explainer-active', enabled);
-            updateExplainButton();
         }
 
         async function copyText(value) {
@@ -1869,10 +1398,15 @@
         document.getElementById('langToggleBtn').addEventListener('click', () => {
             setLanguage(currentLang === 'en' ? 'ko' : 'en');
         });
-        document.getElementById('explainToggleBtn').addEventListener('click', () => {
-            setExplainMode(!explainEnabled);
-        });
         document.getElementById('printReportBtn').addEventListener('click', () => window.print());
+        document.querySelectorAll('[data-filter]').forEach((button) => {
+            button.addEventListener('click', () => {
+                const level = button.dataset.filter;
+                document.querySelectorAll('[data-filter]').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+                document.querySelectorAll('.finding-item').forEach((item) => { item.hidden = level !== 'all' && item.dataset.level !== level; });
+                document.querySelectorAll('.tool-panel').forEach((panel) => { panel.hidden = !panel.querySelector('.finding-item:not([hidden])'); });
+            });
+        });
         document.querySelectorAll('.copy-fix-btn').forEach((button) => {
             button.addEventListener('click', async () => {
                 const label = button.querySelector('[data-i18n]');
@@ -1891,7 +1425,6 @@
         }
 
         setLanguage(currentLang);
-        setExplainMode(explainEnabled);
     </script>
 </body>
 </html>

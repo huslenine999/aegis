@@ -92,6 +92,7 @@ test("BAC import sends eight original files with CSRF, reports duplicates, and r
       scan_run_id: researchScan.id, imported: requests === 1, research_only: true
     } });
   });
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
   const input = page.getByLabel("BAC run artifacts");
   await expect(input).toHaveAttribute("multiple", "");
   await expect(input).toHaveAttribute("accept", ".json,.md,.html");
@@ -120,6 +121,7 @@ test("BAC import reports missing files and validation errors, then recovers with
       ? { status: 400, json: { detail: "Artifact signature or inventory is invalid." } }
       : { status: 201, json: { scan_run_id: 21, imported: true, research_only: true } });
   });
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
   const input = page.getByLabel("BAC run artifacts");
   const submit = page.getByRole("button", { name: "Import research run", exact: true });
   await input.setInputFiles(artifacts.slice(0, 1));

@@ -81,7 +81,7 @@ def test_s3_download_without_local_run_streams_verified_bytes_and_cleans_up(remo
     assert staging and all(path.is_dir() for path in staging)
     expected = content[name]
     if name == "report.html":
-        expected += artifact_routes.REPORT_VIEW_STYLE
+        expected += artifact_routes.REPORT_THEME_STYLE + artifact_routes.REPORT_VIEW_STYLE
         assert response.headers["content-security-policy"] == artifact_routes.REPORT_CSP
     assert asyncio.run(read_response(response)) == expected
     assert len(client.calls) == 1
@@ -118,12 +118,13 @@ def test_s3_inline_response_budget_failure_cleans_verified_staging(remote_run, m
 @pytest.mark.parametrize("failure", ["before-body", "during-body", "stream-budget", "cancelled"])
 def test_s3_stream_failures_clean_up_without_background_task(remote_run, monkeypatch, name, failure):
     scans, _, _, _, staging = remote_run
-    monkeypatch.setenv("AEGIS_MAX_RESPONSE_BYTES", "4096")
+    limit = 4096 + len(artifact_routes.REPORT_THEME_STYLE) + len(artifact_routes.REPORT_VIEW_STYLE)
+    monkeypatch.setenv("AEGIS_MAX_RESPONSE_BYTES", str(limit))
     response = artifact_routes.project_scan_artifact(11, 1, name, principal=object())
     bundle_paths = list(scans.glob(".aegis-bundle-*.zip"))
     if failure == "stream-budget":
         source_path = bundle_paths[0] if bundle_paths else staging[0] / "report.html"
-        source_path.write_bytes(b"x" * 4097)
+        source_path.write_bytes(b"x" * (limit + 1))
 
     async def receive():
         return {"type": "http.disconnect"}

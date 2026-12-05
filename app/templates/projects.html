@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Aegis project security workbench for release decisions, findings, policy, and evidence.">
-  <meta name="theme-color" content="#0a0d0b">
+  <meta name="theme-color" content="#07090f">
   <meta name="color-scheme" content="dark">
   <title>Security workbench | Aegis</title>
-  <link rel="stylesheet" href="/static/aegis-app.css?v=3.0.1">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/aegis-app.css?v=3.4.0">
 </head>
 <body class="app-page">
   <a class="skip-link" href="#workspace-content">Skip to workspace</a>
@@ -48,7 +49,7 @@
             <div class="section-heading"><div><h2>Your projects</h2><p>Repository boundaries stay separate.</p></div><span id="project-count" class="badge">0</span></div>
             <div id="projects" class="project-list stack"><div class="empty-state"><strong>No projects yet</strong>Create one or connect GitHub.</div></div>
             <section id="github-repositories" hidden>
-              <div class="section-heading" style="margin-top:20px"><div><h3>Import from GitHub</h3></div></div>
+              <div class="section-heading github-import-heading"><div><h3>Import from GitHub</h3></div></div>
               <div id="repositories" class="stack"></div>
             </section>
           </aside>
@@ -57,17 +58,25 @@
             <div id="empty-project" class="panel empty-state"><strong>Select a project</strong>Choose a repository to review its release decision, findings, and evidence.</div>
             <div id="project-detail" hidden>
               <div class="project-hero">
-                <article class="panel project-intro">
+                <article class="project-intro">
                   <span class="eyebrow">Active project</span>
                   <h2 id="project-name"></h2>
                   <p id="project-repository"></p>
                   <div class="project-meta"><span id="project-branch" class="badge">main</span><span id="project-role" class="badge"></span><span id="project-preset" class="badge">standard</span></div>
                 </article>
-                <article class="panel release-decision" aria-labelledby="decision-title">
-                  <small id="decision-title">Latest release decision</small>
-                  <strong id="release-decision">Not evaluated</strong>
-                  <p id="release-reason">Run a scan to bind evidence to the current policy.</p>
-                </article>
+                <section class="panel posture-banner">
+                  <article class="release-decision" aria-labelledby="decision-title">
+                    <small id="decision-title">Latest release decision</small>
+                    <strong id="release-decision">Not evaluated</strong>
+                    <p id="release-reason">Run a scan to bind evidence to the current policy.</p>
+                  </article>
+                  <div class="summary-grid" role="group" aria-label="Project security summary">
+                    <div class="summary-metric"><span>Open findings</span><strong id="summary-open">0</strong><small id="summary-open-note">Requires triage</small></div>
+                    <div class="summary-metric"><span>Blockers</span><strong id="summary-blockers">0</strong><small id="summary-blockers-note">High and critical</small></div>
+                    <div class="summary-metric"><span>New findings</span><strong id="summary-new">0</strong><small>Latest scan delta</small></div>
+                    <div class="summary-metric"><span>Last scan</span><strong id="summary-last">—</strong><small id="summary-last-note">No evidence yet</small></div>
+                  </div>
+                </section>
               </div>
 
               <nav class="workspace-tabs" role="tablist" aria-label="Project sections">
@@ -79,22 +88,19 @@
               </nav>
 
               <div id="panel-overview" class="workspace-section" role="tabpanel" data-workspace-panel="overview">
-                <section class="panel summary-grid" aria-label="Project security summary">
-                  <div class="summary-metric"><span>Open findings</span><strong id="summary-open">0</strong><small>Requires triage</small></div>
-                  <div class="summary-metric"><span>Blockers</span><strong id="summary-blockers">0</strong><small>High and critical</small></div>
-                  <div class="summary-metric"><span>New findings</span><strong id="summary-new">0</strong><small>Latest scan delta</small></div>
-                  <div class="summary-metric"><span>Last scan</span><strong id="summary-last">—</strong><small id="summary-last-note">No evidence yet</small></div>
-                </section>
+                <div class="insight-grid">
+                  <section class="panel section-card" aria-labelledby="top-blockers-title">
+                    <div class="section-heading"><div><h2 id="top-blockers-title">Next best actions</h2><p>Highest-severity open blockers, worst first.</p></div><button id="view-findings" class="button subtle" type="button">View all</button></div>
+                    <ol id="top-blockers" class="blocker-list"></ol>
+                  </section>
+                  <section class="panel section-card" aria-labelledby="categories-title">
+                    <div class="section-heading"><div><h2 id="categories-title">Risk by scanner</h2><p>Open findings per scanner.</p></div></div>
+                    <div class="category-chart"><div id="category-donut" class="donut" role="img" aria-label="No open findings"><strong id="category-total">0</strong><small>open</small></div><ul id="category-legend" class="legend"></ul></div>
+                  </section>
+                </div>
                 <section class="panel section-card">
                   <div class="section-heading"><div><h2>Scan history</h2><p>Every decision remains bound to its evidence and policy version.</p></div><button id="start-scan" class="primary" type="button">Run scan</button></div>
                   <div id="scan-history"><div class="empty-state"><strong>No scans yet</strong>Run a scan to create the first release decision.</div></div>
-                </section>
-                <section id="bac-import" class="panel section-card" aria-labelledby="bac-import-title" hidden>
-                  <div class="section-heading"><div><h2 id="bac-import-title">Import BAC research</h2><p id="bac-import-help">Select all eight original exported files from one BAC run. Benchmark summaries are not supported. Synthetic lab evidence stays separate from release decisions and source coverage.</p></div></div>
-                  <form id="bac-import-form" class="form-grid">
-                    <label class="full">BAC run artifacts<input id="bac-import-files" name="files" type="file" multiple accept=".json,.md,.html" aria-describedby="bac-import-help" required></label>
-                    <div class="full row"><button type="submit">Import research run</button><p id="bac-import-status" role="status" aria-live="polite"></p></div>
-                  </form>
                 </section>
               </div>
 
@@ -143,6 +149,13 @@
                 <section class="panel section-card">
                   <div class="section-heading"><div><h2>Project settings</h2><p>Choose the default scan depth for this repository.</p></div></div>
                   <div class="form-grid"><label class="full">GitHub HTTPS URL<input id="repository-url" type="url" placeholder="https://github.com/org/repository.git" aria-describedby="repository-note"><small id="repository-note">Add a repository before scanning. Once saved, create a new project to scan a different repository.</small></label><label>Scan preset<select id="scan-preset"><option value="quick">Quick — local/dev feedback</option><option value="standard">Standard — PR gate</option><option value="deep">Deep — CodeQL runtime required</option></select></label><div><span id="preset-note" class="muted">Standard checks are recommended for pull requests.</span></div><div class="full row"><button id="save-project" type="button">Save settings</button><button id="delete-project" class="danger" type="button">Delete project</button></div></div>
+                </section>
+                <section id="bac-import" class="panel section-card" aria-labelledby="bac-import-title" hidden>
+                  <div class="section-heading"><div><h2 id="bac-import-title">Import BAC research</h2><p id="bac-import-help">Select all eight original exported files from one BAC run. Benchmark summaries are not supported. Synthetic lab evidence stays separate from release decisions and source coverage.</p></div></div>
+                  <form id="bac-import-form" class="form-grid">
+                    <label class="full">BAC run artifacts<input id="bac-import-files" name="files" type="file" multiple accept=".json,.md,.html" aria-describedby="bac-import-help" required></label>
+                    <div class="full row"><button type="submit">Import research run</button><p id="bac-import-status" role="status" aria-live="polite"></p></div>
+                  </form>
                 </section>
               </div>
             </div>
@@ -327,6 +340,7 @@
       findingsOffset = 0;
       findingsTotal = 0;
       findingsSummary = null;
+      renderInsights(null);
       ["scan-history", "findings", "members", "policies", "notifications"].forEach((name) => byId(name).textContent = "Loading…");
       byId("findings-page-status").textContent = "";
       byId("findings-previous").disabled = true;
@@ -406,6 +420,14 @@
       byId("summary-new").textContent = Number(latest?.new_findings || 0);
       byId("summary-last").textContent = latest ? formatDate(latest.completed_at || latest.created_at, true) : "—";
       byId("summary-last-note").textContent = latest ? `${latest.preset} · ${latest.state}` : "No evidence yet";
+      const done = latest?.state === "completed";
+      byId("summary-open-note").textContent = done ? `+${Number(latest.new_findings || 0)} new${latest.fixed == null ? "" : ` · −${Number(latest.fixed)} fixed`} last scan` : "Requires triage";
+      const previous = done && Number.isFinite(latest.blockers)
+        ? cachedScans.find((scan) => !isResearchScan(scan) && scan.id < latest.id && scan.state === "completed" && Number.isFinite(scan.blockers))
+        : null;
+      const change = previous ? latest.blockers - previous.blockers : 0;
+      byId("summary-blockers-note").textContent = !previous ? "High and critical"
+        : change === 0 ? "Same as previous scan" : `${change > 0 ? "▲" : "▼"} ${Math.abs(change)} vs previous scan`;
       const decisionCard = byId("release-decision").parentElement;
       decisionCard.dataset.state = !latest || !["completed", "failed", "cancelled"].includes(latest.state) ? "pending"
         : latest.state !== "completed" || !["ALLOWED", "BLOCKED"].includes(latest.decision) ? "warning" : latest.decision.toLowerCase();
@@ -463,6 +485,7 @@
         findingsOffset = data.offset ?? offset;
         findingsTotal = data.total ?? cachedFindings.length;
         findingsSummary = data.summary || null;
+        renderInsights(data);
         byId("findings").setAttribute("aria-busy", "false");
         renderFindings();
         updateProjectSummary();
@@ -472,6 +495,31 @@
         renderFindings();
         message(error.message || "Findings could not be loaded. Try again.", true);
       }
+    }
+    function renderInsights(data) {
+      const categories = data?.categories || [];
+      const top = data?.top_blockers || [];
+      const total = categories.reduce((sum, item) => sum + Number(item.count), 0);
+      const colors = ["#4c8dff", "#a78bfa", "#3ddc97", "#ffa63d", "#ff6b6b", "#38bdf8", "#f472b6", "#facc15"];
+      let angle = 0;
+      const stops = categories.map((item, index) => {
+        const start = angle;
+        angle += Number(item.count) / total * 360;
+        return `${colors[index % colors.length]} ${start}deg ${angle}deg`;
+      });
+      byId("category-donut").style.background = total ? `conic-gradient(${stops.join(",")})` : "";
+      byId("category-donut").setAttribute("aria-label", total ? `${total} open findings: ${categories.map((item) => `${item.tool} ${item.count}`).join(", ")}` : "No open findings");
+      byId("category-total").textContent = total;
+      byId("category-legend").innerHTML = categories.map((item, index) => `<li><span class="swatch" style="background:${colors[index % colors.length]}"></span>${escapeHtml(item.tool)}<strong>${Number(item.count)}</strong></li>`).join("");
+      byId("top-blockers").innerHTML = top.map((finding) => `<li><button type="button" class="blocker" data-blocker="${escapeHtml(finding.title)}">
+        <span class="badge severity-${escapeHtml(finding.severity.toLowerCase())}">${escapeHtml(finding.severity)}</span>
+        <span><strong>${escapeHtml(finding.title)}</strong><small class="mono">${escapeHtml(finding.tool)} · ${escapeHtml(finding.path || "no path")}${finding.line_number ? `:${Number(finding.line_number)}` : ""}</small></span>
+      </button></li>`).join("") || '<li class="empty-state"><strong>No open blockers</strong>Nothing high or critical is waiting on you.</li>';
+      document.querySelectorAll("[data-blocker]").forEach((button) => button.onclick = () => {
+        byId("findings-search").value = button.dataset.blocker;
+        activateWorkspaceTab("findings");
+        loadFindings();
+      });
     }
     function renderFindings() {
       if (!selected) return;
@@ -639,6 +687,7 @@
       byId("create-name").focus();
     }
     byId("new-project").onclick = openProjectDialog;
+    byId("view-findings").onclick = () => activateWorkspaceTab("findings");
     byId("onboarding-create").onclick = openProjectDialog;
     byId("close-dialog").onclick = () => byId("project-dialog").close();
     byId("bac-import-form").onsubmit = async (event) => {

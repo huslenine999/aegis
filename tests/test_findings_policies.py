@@ -308,6 +308,9 @@ def test_findings_summary_includes_accepted_risk_and_excludes_bac_blockers(tmp_p
     )
     assert page["findings"] == [] and page["total"] == 0
     assert page["summary"] == {"open": 3, "blockers": 2}
+    ruff_tool = next(item["tool"] for item in page["categories"] if item["tool"] != "BAC")
+    assert page["categories"] == [{"tool": ruff_tool, "count": 2}, {"tool": "BAC", "count": 1}]
+    assert [item["id"] for item in page["top_blockers"]] == [records[3][0]]
 
 
 def test_codeql_findings_in_test_folders_count_as_blockers(tmp_path, monkeypatch):

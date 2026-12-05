@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0a0d0b">
+  <meta name="theme-color" content="#07090f">
   <meta name="color-scheme" content="dark">
   <title>Operations | Aegis</title>
-  <link rel="stylesheet" href="/static/aegis-app.css?v=3.0.1">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/aegis-app.css?v=3.4.0">
 </head>
 <body class="app-page">
   <div class="app-shell">
@@ -26,11 +27,12 @@
       <section class="panel section-card wide"><div class="section-heading"><div><h2>Diagnostics</h2><p>Current dependency and service readiness.</p></div></div><div id="diagnostics" class="status"></div></section>
       <section class="panel section-card">
         <h2>Users</h2>
+        <p class="muted">Create accounts and keep roles least-privileged.</p>
         <form id="user-form" class="form-grid">
           <label>New username<input id="username" required></label>
           <label>Temporary password<input id="password" type="password" placeholder="12+ characters" autocomplete="new-password" required></label>
           <label>Role<select id="role"><option>viewer</option><option>operator</option><option>admin</option></select></label>
-          <div class="row"><button class="primary">Create user</button></div>
+          <div class="row"><button>Create user</button></div>
         </form>
         <div id="users"></div>
       </section>
@@ -54,7 +56,7 @@
       const [diagnostics,users,tokens,audit,requests]=await Promise.all([
         api("/api/admin/diagnostics").then(r=>r.json()),api("/api/users").then(r=>r.json()),api("/api/tokens").then(r=>r.json()),api("/api/admin/audit").then(r=>r.json()),api("/api/admin/requests").then(r=>r.json())
       ]);
-      el("diagnostics").innerHTML=Object.entries(diagnostics).map(([key,value])=>`<div class="metric"><small>${esc(key)}</small><strong class="${value===false?"off":value===0||/unavailable|requires|error|failed|disconnected/i.test(value)?"bad":""}">${esc(value)}</strong></div>`).join("");
+      el("diagnostics").innerHTML=Object.entries(diagnostics).map(([key,value])=>`<div class="metric"><small>${esc(key.replaceAll("_"," "))}</small><strong class="${value===false?"off":value===0||/unavailable|requires|error|failed|disconnected/i.test(value)?"bad":""}">${esc(value===true?"on":value===false?"off":value)}</strong></div>`).join("");
       el("users").innerHTML=(users.users||[]).map(user=>`<div class="item row spread"><span>${esc(user.username)} <small>${user.active?"active":"disabled"}</small></span><span class="row"><select data-user-role="${user.id}" aria-label="Role for ${esc(user.username)}">${["viewer","operator","admin"].map(role=>`<option ${role===user.role?"selected":""}>${role}</option>`).join("")}</select><button data-toggle-user="${user.id}" data-active="${user.active}">${user.active?"Disable":"Enable"}</button><button data-token-user="${user.id}" ${user.active?"":"disabled"}>Issue token</button></span></div>`).join("");
       el("tokens").innerHTML=(tokens.tokens||[]).map(token=>`<div class="item row spread"><span>${esc(token.name)} <small>${esc(token.username)}</small></span><button data-revoke="${token.id}">Revoke</button></div>`).join("")||"<p>No active tokens.</p>";
       el("audit").innerHTML=(audit.events||[]).map(event=>`<div class="item"><strong>${esc(event.action)}</strong> <small>${esc(event.resource_type)} ${esc(event.resource_id||"")} · ${esc(new Date(event.created_at).toLocaleString())}</small></div>`).join("")||"<p>No audit events.</p>";

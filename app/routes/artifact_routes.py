@@ -33,15 +33,23 @@ from .project_routes import _authorized_scan
 router = APIRouter()
 logger = logging.getLogger("aegis.main")
 REPORT_VIEW_STYLE = b"<style>.reveal{opacity:1!important;transform:none!important}</style>"
+REPORT_TEMPLATE = (BASE_DIR / "templates" / "report_template.html").read_text()
+# Stored reports keep the styles they were rendered with; re-apply the current theme when viewed.
+REPORT_THEME_STYLE = re.search(r"<style>.*?</style>", REPORT_TEMPLATE, re.S).group().encode()
 # Reports embed scanner output, so only the template's own scripts may run and nothing
 # in the page can fetch, post forms, or be framed.
 REPORT_SCRIPT_HASHES = " ".join(
     f"'sha256-{base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()}'"
     for script in re.findall(
         r"<script>(.*?)</script>",
-        (BASE_DIR / "templates" / "report_template.html").read_text(),
+        REPORT_TEMPLATE,
         re.S,
     )
+)
+# Scripts of reports stored before the explain mode and background canvas were removed.
+REPORT_SCRIPT_HASHES += (
+    " 'sha256-ZFEzltqrQQg67WRgp3xuB2vobeAu6eZAI7qO1QzA5U8='"
+    " 'sha256-VspYY/9q4va/Cp7mYIMfPWZOCb+ZEhGBRVTVKgG9sGo='"
 )
 REPORT_BASE_POLICY = (
     "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; "
@@ -128,14 +136,15 @@ def _stream_file_response(
         size = path.stat().st_size
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Artifact not found.") from exc
-    if size + (len(REPORT_VIEW_STYLE) if inline else 0) > response_limit:
+    view_style = ((REPORT_THEME_STYLE if aegis_report else b"") + REPORT_VIEW_STYLE) if inline else b""
+    if size + len(view_style) > response_limit:
         raise HTTPException(status_code=413, detail="Response exceeds configured size limit.")
     def body():
         yield from iter_file_bytes(path, max_bytes=response_limit)
         if inline:
             # The signed report remains unchanged; the browser view stays readable
             # when its untrusted inline scripts are blocked by the report CSP.
-            yield REPORT_VIEW_STYLE
+            yield view_style
 
     return _ArtifactStreamingResponse(
         body(),

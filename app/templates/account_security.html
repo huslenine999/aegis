@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0a0d0b">
+  <meta name="theme-color" content="#07090f">
   <meta name="color-scheme" content="dark">
   <title>Account security | Aegis</title>
-  <link rel="stylesheet" href="/static/aegis-app.css?v=3.0.1">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/aegis-app.css?v=3.4.0">
 </head>
 <body class="app-page">
   <div class="app-shell">
@@ -20,7 +21,7 @@
     </aside>
     <div class="app-main">
       <header class="app-topbar"><div class="topbar-context"><small>Identity protection</small><h1>Account security</h1></div><a class="button subtle" href="/projects">Back to projects</a></header>
-      <main class="app-content" style="max-width:760px">
+      <main class="app-content narrow">
         <p id="status" class="muted">Loading security status…</p>
         <p id="message" role="status" aria-live="polite"></p>
 
@@ -30,7 +31,7 @@
       <form id="reauth-form" class="stack"><label>Current password<input id="reauth-password" type="password" autocomplete="current-password" required></label><label>Authenticator or recovery code (when MFA is enabled)<input id="reauth-code" autocomplete="one-time-code"></label><button>Reauthenticate</button></form>
     </section>
 
-    <section id="enable-section" class="panel section-card" style="margin-top:18px">
+    <section id="enable-section" class="panel section-card">
       <h2>Enable authenticator MFA</h2>
       <p class="muted">Use any RFC 6238-compatible authenticator. Enabling MFA signs out every existing session.</p>
       <form id="setup-form" class="stack"><label>Current password<input id="setup-password" type="password" autocomplete="current-password" required></label><button>Start MFA setup</button></form>
@@ -38,7 +39,7 @@
       <div id="recovery" hidden><h2>Save these recovery codes now</h2><p class="muted">Each code works once and will not be shown again.</p><pre id="recovery-codes"></pre></div>
     </section>
 
-    <section id="disable-section" class="panel section-card" style="margin-top:18px" hidden>
+    <section id="disable-section" class="panel section-card" hidden>
       <h2>Disable MFA</h2>
       <p class="muted">This requires both your password and a current authenticator or recovery code.</p>
       <form id="disable-form"><label>Current password<input id="disable-password" type="password" autocomplete="current-password" required></label><label>Authenticator or recovery code<input id="disable-code" autocomplete="one-time-code" required></label><button class="danger">Disable MFA</button></form>
