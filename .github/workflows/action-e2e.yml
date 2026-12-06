@@ -32,7 +32,7 @@ jobs:
 
       - name: Run published Aegis revision
         id: aegis
-        uses: huslenine999/aegis@bcca71d4f8cb1714c70631aedc83f0b1d7bf088d
+        uses: huslenine999/aegis@78b667f35f88ee02f702a31f137f743f593a511c
         with:
           scan-target: action-e2e-target
           output-dir: action-e2e-reports
